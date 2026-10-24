@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ניהול מרכזי | שובי - Shuvi Admin</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/admin-dashboard.css">
+</head>
+<body class="dark-layout">
+
+  <!-- Header -->
+  <header class="app-header"></header>
+
+  <main class="container">
+
+    <div class="dash-header">
+      <div>
+        <h1 class="dash-title">מרכז ניהול מערכת (Admin) ⚙️</h1>
+        <p class="dash-subtitle">ניהול משתמשים, בתי ספר וקטלוג כלל הפריטים במערכת שובי</p>
+      </div>
+    </div>
+
+    <!-- Navigation Sub-Tabs -->
+    <nav class="tabs-nav" style="border-bottom-color:#30363d;">
+      <button class="tab-btn active" id="tabUsersBtn" data-target="usersSection">👥 ניהול משתמשים</button>
+      <button class="tab-btn" id="tabSchoolsBtn" data-target="schoolsSection">🏫 ניהול בתי ספר</button>
+      <button class="tab-btn" id="tabItemsBtn" data-target="itemsSection">🏷️ כלל הפריטים במערכת</button>
+    </nav>
+
+    <!-- SECTION 1: Users Table -->
+    <section id="usersSection" class="table-panel">
+      <div class="table-header-row">
+        <div>
+          <h2 style="font-size:1.2rem; font-weight:700; color:#f0f6fc;">טבלת משתמשים</h2>
+          <p style="font-size:0.8rem; color:#8b949e;">משתמשי קהילה, סגל מנהלי ומנהלי מערכת</p>
+        </div>
+        <div style="display:flex; gap:0.75rem;">
+          <input type="text" id="usersSearchInput" class="table-search-input" placeholder="חפש לפי שם או תפקיד...">
+          <button class="btn btn-primary btn-sm" id="openAddUserModalBtn">+ הוספת משתמש</button>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>תמונת פרופיל</th>
+              <th>שם פרטי ומשפחה</th>
+              <th>שם משתמש</th>
+              <th>סוג משתמש (Role)</th>
+              <th>מוסד לימודים</th>
+              <th>תאריך הצטרפות</th>
+              <th>פריטים שנסרקו</th>
+              <th>פריטים שאבדו</th>
+              <th>פעולות</th>
+            </tr>
+          </thead>
+          <tbody id="usersTableBody">
+            <!-- Rendered dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 2: Schools Table -->
+    <section id="schoolsSection" class="table-panel" style="display:none;">
+      <div class="table-header-row">
+        <div>
+          <h2 style="font-size:1.2rem; font-weight:700; color:#f0f6fc;">טבלת מוסדות חינוך ובתי ספר</h2>
+          <p style="font-size:0.8rem; color:#8b949e;">כתובות, סך תלמידים ונתוני פעילות</p>
+        </div>
+        <div style="display:flex; gap:0.75rem;">
+          <input type="text" id="schoolsSearchInput" class="table-search-input" placeholder="חפש לפי שם או עיר...">
+          <button class="btn btn-primary btn-sm" id="openAddSchoolModalBtn">+ הוספת בית ספר</button>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>מזהה</th>
+              <th>שם בית הספר</th>
+              <th>כתובת (עיר ורחוב)</th>
+              <th>מספר תלמידים</th>
+              <th>משתמשים פעילים</th>
+              <th>סך סריקות</th>
+              <th>פעולות</th>
+            </tr>
+          </thead>
+          <tbody id="schoolsTableBody">
+            <!-- Rendered dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 3: All Items Table -->
+    <section id="itemsSection" class="table-panel" style="display:none;">
+      <div class="table-header-row">
+        <div>
+          <h2 style="font-size:1.2rem; font-weight:700; color:#f0f6fc;">טבלת כלל הפריטים במערכת</h2>
+          <p style="font-size:0.8rem; color:#8b949e;">סינון ומיון לפי סטטוסים, קוד מעקב ובעלים</p>
+        </div>
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+          <select id="itemsStatusFilter" class="table-search-input" style="min-width:180px;">
+            <option value="">כל הסטטוסים</option>
+            <option value="Lost">אבוד (Lost)</option>
+            <option value="Waiting for return">ממתין להשבה (Waiting)</option>
+            <option value="In possession">בחזקת הבעלים (In possession)</option>
+            <option value="Returned">הוחזר (Returned)</option>
+          </select>
+          <input type="text" id="itemsSearchInput" class="table-search-input" placeholder="חפש פריט או קוד...">
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>קוד מעקב</th>
+              <th>שם הפריט</th>
+              <th>תמונה</th>
+              <th>קטגוריה</th>
+              <th>סטטוס נוכחי</th>
+              <th>שייך לילד / בעלים</th>
+              <th>מוסד לימודים</th>
+              <th>תאריך רישום</th>
+              <th>שינוי סטטוס</th>
+            </tr>
+          </thead>
+          <tbody id="allItemsTableBody">
+            <!-- Rendered dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal: Add / Edit User -->
+  <div class="modal-overlay" id="userModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="userModalTitle" style="font-weight:700; color:#f0f6fc;">הוספת משתמש</h3>
+        <button class="modal-close" id="closeUserModalBtn">&times;</button>
+      </div>
+      <form id="userForm">
+        <input type="hidden" id="editUserId">
+        <div class="form-group" style="margin-bottom:1rem;">
+          <label class="form-label">שם פרטי</label>
+          <input type="text" id="userFirstName" class="form-input" required>
+        </div>
+        <div class="form-group" style="margin-bottom:1rem;">
+          <label class="form-label">שם משפחה</label>
+          <input type="text" id="userLastName" class="form-input" required>
+        </div>
+        <div class="form-group" style="margin-bottom:1rem;">
+          <label class="form-label">שם משתמש</label>
+          <input type="text" id="userUsername" class="form-input" required>
+        </div>
+        <div class="form-group" style="margin-bottom:1rem;">
+          <label class="form-label">סוג משתמש (Role)</label>
+          <select id="userRole" class="form-input">
+            <option value="community">קהילה (Parent/Student)</option>
+            <option value="administrative">סגל מנהלי (Administrative)</option>
+            <option value="admin">מנהל מערכת (Admin)</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:1.25rem;">
+          <label class="form-label">תמונת פרופיל (URL)</label>
+          <input type="url" id="userProfilePic" class="form-input" placeholder="https://...">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">שמור נתוני משתמש</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit School -->
+  <div class="modal-overlay" id="schoolModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="schoolModalTitle" style="font-weight:700; color:#f0f6fc;">הוספת בית ספר</h3>
+        <button class="modal-close" id="closeSchoolModalBtn">&times;</button>
+      </div>
+      <form id="schoolForm">
+        <input type="hidden" id="editSchoolId">
+        <div class="form-group" style="margin-bottom:1rem;">
+          <label class="form-label">שם מוסד הלימודים</label>
+          <input type="text" id="schoolName" class="form-input" required>
+        </div>
+        <div class="form-group" style="margin-bottom:1rem;">
+          <label class="form-label">עיר</label>
+          <input type="text" id="schoolCity" class="form-input" required>
+        </div>
+        <div class="form-group" style="margin-bottom:1rem;">
+          <label class="form-label">רחוב ומספר</label>
+          <input type="text" id="schoolStreet" class="form-input" required>
+        </div>
+        <div class="form-group" style="margin-bottom:1.25rem;">
+          <label class="form-label">מספר תלמידים</label>
+          <input type="number" id="schoolStudents" class="form-input" min="1" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">שמור בית ספר</button>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

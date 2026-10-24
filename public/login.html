@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>התחברות | שובי - Shuvi</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+<body class="auth-page">
+
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="auth-logo">🏷️</div>
+      <h1 class="auth-title">שובי • Shuvi</h1>
+      <p class="auth-subtitle">מערכת חכמה לניהול והשבת אבדות במוסדות חינוך</p>
+    </div>
+
+    <form id="loginForm">
+      <div class="form-group">
+        <label for="username" class="form-label">שם משתמש</label>
+        <div class="input-wrapper">
+          <input type="text" id="username" class="form-input" placeholder="הזן שם משתמש" required autofocus>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="password" class="form-label">סיסמה</label>
+        <div class="input-wrapper">
+          <input type="password" id="password" class="form-input" placeholder="הזן סיסמה" required>
+          <button type="button" id="togglePasswordBtn" class="password-toggle-btn" title="הצג/הסתר סיסמה">
+            <span id="eyeIcon">👁️</span>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" id="submitBtn" class="btn btn-primary btn-block">
+        <span>התחברות למערכת</span>
+      </button>
+    </form>
+
+    <div class="divider">
+      <span>או</span>
+    </div>
+
+    <!-- Anonymous Entry Option -->
+    <button type="button" id="anonymousEntryBtn" class="btn btn-secondary btn-block">
+      <span>🚶 כניסה ללא הרשמה (עובר אורח / סריקה מהירה)</span>
+    </button>
+
+    <!-- Fast Testing Role Buttons -->
+    <div class="demo-accounts">
+      <div class="demo-title">מילוי מהיר לבדיקה לפי תפקיד (סיסמה: 123456):</div>
+      <div class="demo-badges">
+        <button type="button" class="demo-btn" data-user="admin">מנהל (Admin)</button>
+        <button type="button" class="demo-btn" data-user="michal_p">קהילה/הורה (Community)</button>
+        <button type="button" class="demo-btn" data-user="yossi_janitor">מנהלי/אב בית (Administrative)</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/auth.js"></script>
+</body>
+</html>

@@ -1,0 +1,263 @@
+/* Dark Theme Styles for Admin and Administrative Dashboards */
+
+body.dark-layout {
+  background-color: #0d1117;
+  color: #c9d1d9;
+}
+
+body.dark-layout .app-header {
+  background: #161b22;
+  border-bottom: 1px solid #30363d;
+}
+
+body.dark-layout .brand {
+  color: #58a6ff;
+}
+
+body.dark-layout .nav-link {
+  color: #8b949e;
+}
+
+body.dark-layout .nav-link:hover, body.dark-layout .nav-link.active {
+  color: #58a6ff;
+  background: rgba(88, 166, 255, 0.15);
+}
+
+body.dark-layout .user-badge strong {
+  color: #f0f6fc;
+}
+
+/* Dashboard Header & Cards */
+.dash-header {
+  margin: 1.5rem 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.dash-title {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #f0f6fc;
+}
+
+.dash-subtitle {
+  color: #8b949e;
+  font-size: 0.9rem;
+}
+
+/* Metrics 4-Grid Statuses */
+.status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.metric-card {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 12px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s, border-color 0.2s;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.metric-card:hover {
+  transform: translateY(-2px);
+}
+
+.metric-card.card-lost { border-right: 4px solid #f85149; }
+.metric-card.card-waiting { border-right: 4px solid #d29922; }
+.metric-card.card-possession { border-right: 4px solid #3fb950; }
+.metric-card.card-returned { border-right: 4px solid #a371f7; }
+
+.metric-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.metric-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #8b949e;
+}
+
+.metric-icon {
+  font-size: 1.25rem;
+}
+
+.metric-value {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: #f0f6fc;
+  margin-bottom: 0.25rem;
+}
+
+.metric-desc {
+  font-size: 0.8rem;
+  color: #8b949e;
+}
+
+/* Analytics Panels Grid */
+.analytics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+@media (max-width: 768px) {
+  .analytics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel-card {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 12px;
+  padding: 1.5rem;
+}
+
+.panel-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #f0f6fc;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Progress bar list for categories */
+.bar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.bar-item-info {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  margin-bottom: 0.25rem;
+}
+
+.progress-track {
+  height: 8px;
+  background: #21262d;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: #58a6ff;
+  border-radius: 4px;
+}
+
+/* Tables in Admin Screen */
+.table-panel {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.table-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.table-search-input {
+  background: #0d1117;
+  border: 1px solid #30363d;
+  color: #f0f6fc;
+  padding: 0.5rem 0.85rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  outline: none;
+  min-width: 240px;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font-size: 0.9rem;
+}
+
+.admin-table th {
+  background: #21262d;
+  color: #f0f6fc;
+  font-weight: 600;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #30363d;
+}
+
+.admin-table td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #21262d;
+  color: #c9d1d9;
+}
+
+.admin-table tr:hover td {
+  background: rgba(110, 118, 129, 0.08);
+}
+
+.user-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.table-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #30363d;
+}
+
+.action-btns {
+  display: flex;
+  gap: 0.4rem;
+}
+
+/* Modal inside Dark Layout */
+body.dark-layout .modal-card {
+  background: #161b22;
+  border: 1px solid #30363d;
+  color: #c9d1d9;
+}
+
+body.dark-layout .modal-header {
+  border-bottom: 1px solid #30363d;
+}
+
+body.dark-layout .form-input {
+  background: #0d1117;
+  border: 1px solid #30363d;
+  color: #f0f6fc;
+}
+
+body.dark-layout .form-label {
+  color: #f0f6fc;
+}
