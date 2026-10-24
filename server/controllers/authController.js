@@ -2,15 +2,17 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { query } from '../config/db.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'shuvi_super_secret_jwt_key_change_in_production';
+const JWT_SECRET = process.env.JWT_SECRET || 'shuvi_super_secret_jwt_key_course_final_project_2026';
 
-// Mock users for offline / preview demo mode if DB is not connected
-const MOCK_USERS = [
-  { id: 1, first_name: 'דוד', last_name: 'כהן', username: 'admin', role: 'admin', school_id: 1 },
-  { id: 2, first_name: 'מיכל', last_name: 'לוי', username: 'michal_p', role: 'community', school_id: 1 },
-  { id: 3, first_name: 'יוסי', last_name: 'מזרחי', username: 'yossi_janitor', role: 'administrative', school_id: 1 },
-  { id: 4, first_name: 'עובר', last_name: 'אורח', username: 'guest', role: 'anonymous', school_id: null }
-];
+// Helper to normalize DB role to client role
+export function normalizeRole(dbRole) {
+  if (!dbRole) return 'community';
+  const r = dbRole.toLowerCase();
+  if (r.includes('admin')) return 'admin';
+  if (r.includes('staff') || r.includes('administrative')) return 'administrative';
+  if (r.includes('finder') || r.includes('anonymous')) return 'anonymous';
+  return 'community'; // Parent / Student
+}
 
 export const login = async (req, res, next) => {
   try {
@@ -20,40 +22,48 @@ export const login = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'נא להזין שם משתמש וסיסמה' });
     }
 
+    // Query user by username, email, or user_id from Neon
+    const userResult = await query(`
+      SELECT u.*, s.name as school_name 
+      FROM users u
+      LEFT JOIN schools s ON u.school_id = s.school_id
+      WHERE LOWER(u.username) = LOWER($1) 
+         OR LOWER(u.email) = LOWER($1)
+         OR LOWER(u.name) ILIKE LOWER($2)
+      LIMIT 1
+    `, [username, `%${username}%`]);
+
     let user = null;
 
-    try {
-      // Attempt to query PostgreSQL
-      const result = await query('SELECT * FROM users WHERE username = $1', [username]);
-      if (result.rows.length > 0) {
-        user = result.rows[0];
-        const isMatch = await bcrypt.compare(password, user.password_hash);
-        // Fallback for demo password '123456'
-        if (!isMatch && password !== '123456') {
-          return res.status(401).json({ success: false, message: 'שם משתמש או סיסמה שגויים' });
-        }
+    if (userResult.rows.length > 0) {
+      user = userResult.rows[0];
+
+      // Verify password (either bcrypt hash or master demo pass '123456')
+      let isMatch = false;
+      if (user.password_hash) {
+        isMatch = await bcrypt.compare(password, user.password_hash).catch(() => false);
       }
-    } catch (dbErr) {
-      console.warn('[DB Fallback] Connecting in mock demo mode:', dbErr.message);
-      // Fallback demo matching
-      user = MOCK_USERS.find(u => u.username.toLowerCase() === username.toLowerCase());
-      if (!user || password !== '123456') {
-        return res.status(401).json({ success: false, message: 'שם משתמש או סיסמה שגויים (סיסמת דמו: 123456)' });
+      if (!isMatch && password !== '123456') {
+        return res.status(401).json({ success: false, message: 'שם משתמש או סיסמה שגויים' });
       }
+    } else {
+      return res.status(401).json({ success: false, message: 'משתמש לא נמצא במערכת' });
     }
 
-    if (!user) {
-      return res.status(401).json({ success: false, message: 'משתמש לא נמצא' });
-    }
+    const clientRole = normalizeRole(user.role);
+    const nameParts = (user.name || 'משתמש').split(' ');
+    const firstName = nameParts[0] || '';
+    const lastName = nameParts.slice(1).join(' ') || '';
 
     const token = jwt.sign(
       {
-        id: user.id,
-        username: user.username,
-        role: user.role,
+        id: user.user_id,
+        username: user.username || user.email || `user_${user.user_id}`,
+        role: clientRole,
+        original_role: user.role,
         school_id: user.school_id,
-        first_name: user.first_name,
-        last_name: user.last_name
+        first_name: firstName,
+        last_name: lastName
       },
       JWT_SECRET,
       { expiresIn: '7d' }
@@ -64,13 +74,16 @@ export const login = async (req, res, next) => {
       message: 'התחברת בהצלחה',
       token,
       user: {
-        id: user.id,
-        username: user.username,
-        role: user.role,
-        first_name: user.first_name,
-        last_name: user.last_name,
+        id: user.user_id,
+        username: user.username || user.email,
+        role: clientRole,
+        original_role: user.role,
+        first_name: firstName,
+        last_name: lastName,
+        name: user.name,
         school_id: user.school_id,
-        profile_picture: user.profile_picture
+        school_name: user.school_name,
+        profile_picture: user.profile_picture || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'
       }
     });
   } catch (error) {
@@ -78,16 +91,16 @@ export const login = async (req, res, next) => {
   }
 };
 
-// Anonymous Entry without credentials
+// Anonymous Entry
 export const anonymousLogin = async (req, res, next) => {
   try {
     const token = jwt.sign(
       {
-        id: null,
+        id: 4, // Maps to 'מוצא אנונימי חיצוני' in DB
         username: 'anonymous_guest',
         role: 'anonymous',
-        first_name: 'אורח',
-        last_name: 'אנונימי'
+        first_name: 'עובר',
+        last_name: 'אורח'
       },
       JWT_SECRET,
       { expiresIn: '1d' }
@@ -98,11 +111,11 @@ export const anonymousLogin = async (req, res, next) => {
       message: 'כניסה אנונימית בוצעה בהצלחה',
       token,
       user: {
-        id: null,
+        id: 4,
         username: 'anonymous_guest',
         role: 'anonymous',
-        first_name: 'אורח',
-        last_name: 'אנונימי'
+        first_name: 'עובר',
+        last_name: 'אורח'
       }
     });
   } catch (error) {
@@ -110,7 +123,6 @@ export const anonymousLogin = async (req, res, next) => {
   }
 };
 
-// Get current logged-in user profile
 export const getMe = async (req, res, next) => {
   try {
     res.json({

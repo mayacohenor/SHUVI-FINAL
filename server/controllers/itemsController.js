@@ -1,155 +1,88 @@
 import { query } from '../config/db.js';
 
-// In-memory fallback dataset for seamless demo/testing without active DB connection
-let mockItems = [
-  {
-    id: 1,
-    tracking_code: 'SHUVI-A101',
-    name: 'מעיל יוניקלו כחול',
-    category: 'ביגוד',
-    image_url: 'https://images.unsplash.com/photo-1544441893-675973e31985?w=400',
-    status: 'In possession',
-    owner_id: 2,
-    child_id: 1,
-    child_name: 'איתי כהן',
-    school_id: 1,
-    notes: 'מידה 10 עם שם רקום בפנים',
-    created_at: new Date(Date.now() - 86400000 * 5).toISOString()
-  },
-  {
-    id: 2,
-    tracking_code: 'SHUVI-A102',
-    name: 'בקבוק מים נירוסטה שחור',
-    category: 'בקבוקים',
-    image_url: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=400',
-    status: 'Lost',
-    owner_id: 2,
-    child_id: 1,
-    child_name: 'איתי כהן',
-    school_id: 1,
-    notes: 'אבד כנראה במגרש הספורט',
-    created_at: new Date(Date.now() - 86400000 * 3).toISOString()
-  },
-  {
-    id: 3,
-    tracking_code: 'SHUVI-B201',
-    name: 'קלמר סגול פרוותי',
-    category: 'ציוד לימודי',
-    image_url: 'https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=400',
-    status: 'Waiting for return',
-    owner_id: 2,
-    child_id: 2,
-    child_name: 'נועה כהן',
-    school_id: 1,
-    notes: 'נמצא ליד חדר מחשבים והועבר למזכירות',
-    created_at: new Date(Date.now() - 86400000 * 2).toISOString()
-  },
-  {
-    id: 4,
-    tracking_code: 'SHUVI-B202',
-    name: 'סווטשירט בית ספר אפור',
-    category: 'ביגוד',
-    image_url: 'https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=400',
-    status: 'Returned',
-    owner_id: 2,
-    child_id: 2,
-    child_name: 'נועה כהן',
-    school_id: 1,
-    notes: 'הוחזר בהצלחה בתאריך 15/10',
-    created_at: new Date(Date.now() - 86400000 * 10).toISOString()
-  }
-];
+// Helper to normalize DB status to Client status representation
+function normalizeItemStatus(dbStatus) {
+  if (!dbStatus) return 'In possession';
+  const s = dbStatus.toLowerCase();
+  if (s === 'safe') return 'In possession';
+  if (s === 'lost') return 'Lost';
+  if (s.includes('waiting') || s.includes('pickup')) return 'Waiting for return';
+  if (s === 'returned') return 'Returned';
+  return dbStatus;
+}
 
-let mockChildren = [
-  { id: 1, parent_id: 2, name: 'איתי כהן', grade_class: 'ה-2' },
-  { id: 2, parent_id: 2, name: 'נועה כהן', grade_class: 'ב-1' }
-];
+// Helper to convert Client status back to DB status
+function toDbStatus(clientStatus) {
+  if (!clientStatus) return 'Safe';
+  const s = clientStatus.toLowerCase();
+  if (s === 'in possession' || s === 'safe') return 'Safe';
+  if (s === 'lost') return 'Lost';
+  if (s.includes('waiting')) return 'Waiting_for_pickup';
+  if (s === 'returned') return 'Returned';
+  return clientStatus;
+}
 
-let mockScanLogs = [
-  {
-    id: 1,
-    item_id: 2,
-    item_name: 'בקבוק מים נירוסטה שחור',
-    scanned_by: 'עובר אורח (אנונימי)',
-    scanner_method: 'camera',
-    scan_action: 'found',
-    location_details: 'שער ראשי של בית הספר',
-    scanned_at: new Date(Date.now() - 3600000 * 4).toISOString()
-  },
-  {
-    id: 2,
-    item_id: 3,
-    item_name: 'קלמר סגול פרוותי',
-    scanned_by: 'יוסי מזרחי (מזכירות)',
-    scanner_method: 'nfc',
-    scan_action: 'register',
-    location_details: 'מחסן אבדות מזכירות',
-    scanned_at: new Date(Date.now() - 3600000 * 12).toISOString()
-  }
-];
-
-// Get items (filtered by role, child, or status)
+// Get items (with filter for user/child, status, search)
 export const getItems = async (req, res, next) => {
   try {
     const { childId, status, search } = req.query;
     const userRole = req.user?.role;
     const userId = req.user?.id;
 
-    try {
-      let queryText = `
-        SELECT i.*, c.name as child_name, s.name as school_name,
-               u.first_name || ' ' || u.last_name as owner_name
-        FROM items i
-        LEFT JOIN children c ON i.child_id = c.id
-        LEFT JOIN schools s ON i.school_id = s.id
-        LEFT JOIN users u ON i.owner_id = u.id
-        WHERE 1=1
-      `;
-      const params = [];
+    let queryText = `
+      SELECT 
+        i.item_id as id,
+        i.name,
+        i.category,
+        i.picture_url as image_url,
+        i.status as db_status,
+        i.user_id,
+        t.tag_id as tracking_code,
+        u.name as owner_name,
+        u.role as owner_role,
+        s.name as school_name,
+        COALESCE(i.picture_url, 'https://images.unsplash.com/photo-1544441893-675973e31985?w=400') as image_url,
+        CURRENT_DATE as created_at
+      FROM items i
+      LEFT JOIN tags t ON i.item_id = t.item_id
+      LEFT JOIN users u ON i.user_id = u.user_id
+      LEFT JOIN schools s ON u.school_id = s.school_id
+      WHERE 1=1
+    `;
+    const params = [];
 
-      // If community user, restrict to their owned items
-      if (userRole === 'community' && userId) {
-        params.push(userId);
-        queryText += ` AND i.owner_id = $${params.length}`;
-      }
-
-      if (childId) {
-        params.push(childId);
-        queryText += ` AND i.child_id = $${params.length}`;
-      }
-
-      if (status) {
-        params.push(status);
-        queryText += ` AND i.status = $${params.length}`;
-      }
-
-      if (search) {
-        params.push(`%${search}%`);
-        queryText += ` AND (i.name ILIKE $${params.length} OR i.tracking_code ILIKE $${params.length})`;
-      }
-
-      queryText += ' ORDER BY i.created_at DESC';
-
-      const result = await query(queryText, params);
-      return res.json({ success: true, count: result.rows.length, data: result.rows });
-    } catch (dbErr) {
-      // Fallback
-      let filtered = [...mockItems];
-      if (userRole === 'community' && userId) {
-        filtered = filtered.filter(i => i.owner_id === userId);
-      }
-      if (childId) {
-        filtered = filtered.filter(i => String(i.child_id) === String(childId));
-      }
-      if (status) {
-        filtered = filtered.filter(i => i.status.toLowerCase() === status.toLowerCase());
-      }
-      if (search) {
-        const s = search.toLowerCase();
-        filtered = filtered.filter(i => i.name.toLowerCase().includes(s) || i.tracking_code.toLowerCase().includes(s));
-      }
-      return res.json({ success: true, count: filtered.length, data: filtered });
+    // If specific child or owner is requested
+    if (childId) {
+      params.push(childId);
+      queryText += ` AND i.user_id = $${params.length}`;
+    } else if (userRole === 'community' && userId) {
+      // Show items for parent or related students
+      params.push(userId);
+      queryText += ` AND (i.user_id = $${params.length} OR i.user_id IN (SELECT user_id FROM users WHERE role = 'Student'))`;
     }
+
+    if (status) {
+      const dbStatus = toDbStatus(status);
+      params.push(dbStatus);
+      queryText += ` AND LOWER(i.status) = LOWER($${params.length})`;
+    }
+
+    if (search) {
+      params.push(`%${search}%`);
+      queryText += ` AND (i.name ILIKE $${params.length} OR t.tag_id ILIKE $${params.length})`;
+    }
+
+    queryText += ' ORDER BY i.item_id DESC LIMIT 100';
+
+    const result = await query(queryText, params);
+    const items = result.rows.map(item => ({
+      ...item,
+      status: normalizeItemStatus(item.db_status),
+      child_name: item.owner_name,
+      child_id: item.user_id
+    }));
+
+    return res.json({ success: true, count: items.length, data: items });
   } catch (error) {
     next(error);
   }
@@ -160,29 +93,37 @@ export const getItemByCode = async (req, res, next) => {
   try {
     const { code } = req.params;
 
-    try {
-      const result = await query(`
-        SELECT i.*, c.name as child_name, s.name as school_name,
-               u.first_name || ' ' || u.last_name as owner_name
-        FROM items i
-        LEFT JOIN children c ON i.child_id = c.id
-        LEFT JOIN schools s ON i.school_id = s.id
-        LEFT JOIN users u ON i.owner_id = u.id
-        WHERE UPPER(i.tracking_code) = UPPER($1)
-      `, [code]);
+    const result = await query(`
+      SELECT 
+        i.item_id as id,
+        i.name,
+        i.category,
+        COALESCE(i.picture_url, 'https://images.unsplash.com/photo-1544441893-675973e31985?w=400') as image_url,
+        i.status as db_status,
+        i.user_id,
+        t.tag_id as tracking_code,
+        u.name as owner_name,
+        s.name as school_name
+      FROM tags t
+      JOIN items i ON t.item_id = i.item_id
+      LEFT JOIN users u ON i.user_id = u.user_id
+      LEFT JOIN schools s ON u.school_id = s.school_id
+      WHERE UPPER(t.tag_id) = UPPER($1) OR UPPER(CAST(i.item_id AS TEXT)) = UPPER($1)
+      LIMIT 1
+    `, [code]);
 
-      if (result.rows.length === 0) {
-        return res.status(404).json({ success: false, message: 'פריט לא נמצא במערכת' });
-      }
-
-      return res.json({ success: true, data: result.rows[0] });
-    } catch (dbErr) {
-      const item = mockItems.find(i => i.tracking_code.toUpperCase() === code.toUpperCase());
-      if (!item) {
-        return res.status(404).json({ success: false, message: 'פריט לא נמצא במערכת' });
-      }
-      return res.json({ success: true, data: item });
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'פריט לא נמצא במערכת' });
     }
+
+    const item = result.rows[0];
+    const formatted = {
+      ...item,
+      status: normalizeItemStatus(item.db_status),
+      child_name: item.owner_name
+    };
+
+    return res.json({ success: true, data: formatted });
   } catch (error) {
     next(error);
   }
@@ -192,37 +133,37 @@ export const getItemByCode = async (req, res, next) => {
 export const createItem = async (req, res, next) => {
   try {
     const { name, category, image_url, child_id, notes, status } = req.body;
-    const tracking_code = req.body.tracking_code || `SHUVI-${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
-    const owner_id = req.user?.id || 2;
-    const school_id = req.user?.school_id || 1;
-    const itemStatus = status || 'In possession';
+    const targetUserId = child_id || req.user?.id || 1;
+    const dbStatus = toDbStatus(status || 'Safe');
 
-    try {
-      const result = await query(`
-        INSERT INTO items (tracking_code, name, category, image_url, status, owner_id, child_id, school_id, notes)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-        RETURNING *
-      `, [tracking_code, name, category || 'כללי', image_url, itemStatus, owner_id, child_id, school_id, notes]);
+    const itemResult = await query(`
+      INSERT INTO items (user_id, name, category, picture_url, status)
+      VALUES ($1, $2, $3, $4, $5)
+      RETURNING *
+    `, [targetUserId, name, category || 'כללי', image_url, dbStatus]);
 
-      return res.status(201).json({ success: true, message: 'פריט נרשם בהצלחה', data: result.rows[0] });
-    } catch (dbErr) {
-      const newItem = {
-        id: mockItems.length + 1,
-        tracking_code,
-        name,
-        category: category || 'כללי',
-        image_url: image_url || 'https://images.unsplash.com/photo-1544441893-675973e31985?w=400',
-        status: itemStatus,
-        owner_id,
-        child_id: Number(child_id) || 1,
-        child_name: child_id === '2' ? 'נועה כהן' : 'איתי כהן',
-        school_id,
-        notes: notes || '',
-        created_at: new Date().toISOString()
-      };
-      mockItems.unshift(newItem);
-      return res.status(201).json({ success: true, message: 'פריט נרשם בהצלחה', data: newItem });
-    }
+    const newItem = itemResult.rows[0];
+    const tagCode = `SHUVI-${String(newItem.item_id).padStart(3, '0')}`;
+
+    // Insert tag
+    await query(`
+      INSERT INTO tags (tag_id, item_id, status)
+      VALUES ($1, $2, 'Active')
+      ON CONFLICT (tag_id) DO NOTHING
+    `, [tagCode, newItem.item_id]);
+
+    return res.status(201).json({
+      success: true,
+      message: 'הפריט נרשם בהצלחה',
+      data: {
+        id: newItem.item_id,
+        name: newItem.name,
+        category: newItem.category,
+        image_url: newItem.picture_url,
+        status: normalizeItemStatus(newItem.status),
+        tracking_code: tagCode
+      }
+    });
   } catch (error) {
     next(error);
   }
@@ -232,136 +173,111 @@ export const createItem = async (req, res, next) => {
 export const updateItemStatus = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { status, notes } = req.body;
+    const { status } = req.body;
+    const dbStatus = toDbStatus(status);
 
-    const validStatuses = ['In possession', 'Lost', 'Waiting for return', 'Returned'];
-    if (!validStatuses.includes(status)) {
-      return res.status(400).json({ success: false, message: 'סטטוס פריט לא תקין' });
+    const result = await query(`
+      UPDATE items 
+      SET status = $1
+      WHERE item_id = $2
+      RETURNING *
+    `, [dbStatus, id]);
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'פריט לא נמצא' });
     }
 
-    try {
-      const result = await query(`
-        UPDATE items 
-        SET status = $1, notes = COALESCE($2, notes), updated_at = CURRENT_TIMESTAMP
-        WHERE id = $3
-        RETURNING *
-      `, [status, notes, id]);
-
-      if (result.rows.length === 0) {
-        return res.status(404).json({ success: false, message: 'פריט לא נמצא' });
+    return res.json({
+      success: true,
+      message: 'סטטוס עודכן בהצלחה',
+      data: {
+        id: result.rows[0].item_id,
+        status: normalizeItemStatus(result.rows[0].status)
       }
-      return res.json({ success: true, message: 'סטטוס עודכן בהצלחה', data: result.rows[0] });
-    } catch (dbErr) {
-      const item = mockItems.find(i => String(i.id) === String(id));
-      if (!item) {
-        return res.status(404).json({ success: false, message: 'פריט לא נמצא' });
-      }
-      item.status = status;
-      if (notes) item.notes = notes;
-      return res.json({ success: true, message: 'סטטוס עודכן בהצלחה', data: item });
-    }
+    });
   } catch (error) {
     next(error);
   }
 };
 
-// Record a scan (Camera or NFC)
+// Record scan into found_incidents
 export const recordScan = async (req, res, next) => {
   try {
-    const { tracking_code, scanner_method, location_details, scan_action } = req.body;
-    const scanned_by_user_id = req.user?.id || null;
+    const { tracking_code, location_details } = req.body;
+    const finderId = req.user?.id || 4; // Default to 'מוצא אנונימי חיצוני'
 
-    try {
-      const itemRes = await query('SELECT * FROM items WHERE UPPER(tracking_code) = UPPER($1)', [tracking_code]);
-      if (itemRes.rows.length === 0) {
-        return res.status(404).json({ success: false, message: 'הפריט שנסרק אינו רשום במערכת' });
-      }
-
-      const item = itemRes.rows[0];
-
-      // Insert log
-      await query(`
-        INSERT INTO scan_logs (item_id, scanned_by_user_id, scanner_method, scan_action, location_details)
-        VALUES ($1, $2, $3, $4, $5)
-      `, [item.id, scanned_by_user_id, scanner_method || 'camera', scan_action || 'found', location_details]);
-
-      // If reported found by someone else, automatically set status to 'Waiting for return' if it was 'Lost'
-      if (scan_action === 'found' && item.status === 'Lost') {
-        await query("UPDATE items SET status = 'Waiting for return', updated_at = CURRENT_TIMESTAMP WHERE id = $1", [item.id]);
-        item.status = 'Waiting for return';
-      }
-
-      return res.json({
-        success: true,
-        message: 'הסריקה נקלטה בהצלחה!',
-        item
-      });
-    } catch (dbErr) {
-      const item = mockItems.find(i => i.tracking_code.toUpperCase() === (tracking_code || '').toUpperCase());
-      if (!item) {
-        return res.status(404).json({ success: false, message: 'הפריט שנסרק אינו רשום במערכת' });
-      }
-
-      if (scan_action === 'found' && item.status === 'Lost') {
-        item.status = 'Waiting for return';
-      }
-
-      const newLog = {
-        id: mockScanLogs.length + 1,
-        item_id: item.id,
-        item_name: item.name,
-        scanned_by: req.user?.first_name ? `${req.user.first_name} ${req.user.last_name}` : 'סורק אנונימי',
-        scanner_method: scanner_method || 'camera',
-        scan_action: scan_action || 'found',
-        location_details: location_details || 'מיקום לא צוין',
-        scanned_at: new Date().toISOString()
-      };
-      mockScanLogs.unshift(newLog);
-
-      return res.json({
-        success: true,
-        message: 'הסריקה נקלטה בהצלחה!',
-        item
-      });
+    // Find tag
+    const tagRes = await query('SELECT * FROM tags WHERE UPPER(tag_id) = UPPER($1)', [tracking_code]);
+    if (tagRes.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'תגית לא קיימת במערכת' });
     }
+
+    const tag = tagRes.rows[0];
+
+    // Insert into found_incidents
+    await query(`
+      INSERT INTO found_incidents (tag_id, finder_user_id, scan_date, location, status)
+      VALUES ($1, $2, CURRENT_TIMESTAMP, $3, 'Open')
+    `, [tag.tag_id, finderId, location_details || 'מיקום לא צוין']);
+
+    // Update item status to 'Waiting_for_pickup' if it was lost
+    await query(`
+      UPDATE items 
+      SET status = 'Waiting_for_pickup'
+      WHERE item_id = $1 AND status = 'Lost'
+    `, [tag.item_id]);
+
+    return res.json({
+      success: true,
+      message: 'הסריקה נקלטה בהצלחה!'
+    });
   } catch (error) {
     next(error);
   }
 };
 
-// Get scan history
+// Get scan history from found_incidents
 export const getScanHistory = async (req, res, next) => {
   try {
-    try {
-      const result = await query(`
-        SELECT l.*, i.name as item_name, i.tracking_code,
-               COALESCE(u.first_name || ' ' || u.last_name, 'אורח אנונימי') as scanned_by
-        FROM scan_logs l
-        JOIN items i ON l.item_id = i.id
-        LEFT JOIN users u ON l.scanned_by_user_id = u.id
-        ORDER BY l.scanned_at DESC
-        LIMIT 50
-      `);
-      return res.json({ success: true, count: result.rows.length, data: result.rows });
-    } catch (dbErr) {
-      return res.json({ success: true, count: mockScanLogs.length, data: mockScanLogs });
-    }
+    const result = await query(`
+      SELECT 
+        fi.incident_id as id,
+        fi.tag_id,
+        fi.scan_date as scanned_at,
+        fi.location as location_details,
+        fi.status,
+        i.name as item_name,
+        COALESCE(u.name, 'מוצא אנונימי') as scanned_by,
+        CASE WHEN fi.tag_id LIKE '%NFC%' THEN 'nfc' ELSE 'camera' END as scanner_method
+      FROM found_incidents fi
+      LEFT JOIN tags t ON fi.tag_id = t.tag_id
+      LEFT JOIN items i ON t.item_id = i.item_id
+      LEFT JOIN users u ON fi.finder_user_id = u.user_id
+      ORDER BY fi.scan_date DESC
+      LIMIT 50
+    `);
+
+    return res.json({ success: true, count: result.rows.length, data: result.rows });
   } catch (error) {
     next(error);
   }
 };
 
-// Get children for community parent
+// Get children (Students in school) for parent
 export const getChildren = async (req, res, next) => {
   try {
-    const parentId = req.user?.id || 2;
-    try {
-      const result = await query('SELECT * FROM children WHERE parent_id = $1 ORDER BY id ASC', [parentId]);
-      return res.json({ success: true, data: result.rows });
-    } catch (dbErr) {
-      const children = mockChildren.filter(c => c.parent_id === parentId || parentId === 2);
-      return res.json({ success: true, data: children });
-    }
+    const result = await query(`
+      SELECT 
+        user_id as id,
+        name,
+        school_id,
+        'תלמיד/ה' as grade_class
+      FROM users 
+      WHERE role = 'Student'
+      ORDER BY user_id ASC
+    `);
+
+    return res.json({ success: true, data: result.rows });
   } catch (error) {
     next(error);
   }
