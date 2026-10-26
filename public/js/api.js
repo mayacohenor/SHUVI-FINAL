@@ -94,25 +94,28 @@ export function setupNavigation(activePage = '') {
   const user = AuthState.getUser();
 
   header.innerHTML = `
-    <div style="display: flex; align-items: center; gap: 1rem;">
+    <div style="display: flex; align-items: center; gap: 1.25rem;">
       <a href="/login.html" class="brand">
-        <span>🏷️ שובי</span>
-        <span class="tag">Shuvi</span>
+        <img src="assets/images/shuvi-logo.jpg" alt="שובי" class="brand-logo-img">
+        <div class="brand-info">
+          <span class="brand-title">שובי</span>
+          <span class="brand-slogan">כי לכל דבר יש בית</span>
+        </div>
       </a>
       <nav class="nav-links">
-        <a href="/scans.html" class="nav-link ${activePage === 'scans' ? 'active' : ''}">סריקות ופריטים</a>
+        <a href="/scans.html" class="nav-link ${activePage === 'scans' ? 'active' : ''}">🔍 סריקות ופריטים</a>
         ${(user?.role === 'admin' || user?.role === 'administrative') ? `
-          <a href="/dashboard.html" class="nav-link ${activePage === 'dashboard' ? 'active' : ''}">לוח בקרה</a>
+          <a href="/dashboard.html" class="nav-link ${activePage === 'dashboard' ? 'active' : ''}">📊 לוח בקרה</a>
         ` : ''}
         ${user?.role === 'admin' ? `
-          <a href="/admin.html" class="nav-link ${activePage === 'admin' ? 'active' : ''}">ניהול מערכת</a>
+          <a href="/admin.html" class="nav-link ${activePage === 'admin' ? 'active' : ''}">⚙️ ניהול מערכת</a>
         ` : ''}
       </nav>
     </div>
 
     <div class="user-badge">
       ${user ? `
-        <img src="${user.profile_picture || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100'}" class="user-avatar" alt="User">
+        <img src="${user.profile_picture || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}" class="user-avatar" alt="User">
         <div>
           <strong style="display:block; font-size:0.85rem;">${user.first_name || 'משתמש'} ${user.last_name || ''}</strong>
           <span style="font-size:0.75rem; color:var(--text-muted); text-transform:capitalize;">${user.role}</span>

@@ -1,4 +1,4 @@
-/* Login & Auth Styles */
+/* Shuvi (שובי) - Warm Brand Auth & Login Styles */
 
 .auth-page {
   display: flex;
@@ -6,40 +6,85 @@
   justify-content: center;
   min-height: 100vh;
   padding: 1.5rem;
-  background: radial-gradient(circle at top right, #e0e7ff, #f8fafc);
+  background: radial-gradient(circle at top right, #F7EDE2 0%, #FAF6F0 50%, #EFE5D8 100%);
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* Subtle warm background elements */
+.auth-page::before {
+  content: '';
+  position: absolute;
+  width: 380px;
+  height: 380px;
+  background: radial-gradient(circle, rgba(212, 155, 85, 0.12) 0%, transparent 70%);
+  top: -80px;
+  right: -80px;
+  border-radius: 50%;
+  pointer-events: none;
 }
 
 .auth-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  box-shadow: var(--shadow-lg);
+  background: #FFFDFB;
+  border: 2px solid var(--border);
+  border-radius: 24px;
+  box-shadow: 0 16px 40px rgba(109, 76, 61, 0.12), 0 4px 12px rgba(109, 76, 61, 0.06);
   width: 100%;
-  max-width: 440px;
+  max-width: 460px;
   padding: 2.25rem 2rem;
   text-align: right;
+  position: relative;
+  z-index: 10;
 }
 
 .auth-header {
   text-align: center;
-  margin-bottom: 2rem;
+  margin-bottom: 1.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
-.auth-logo {
-  font-size: 2.5rem;
-  margin-bottom: 0.5rem;
+.auth-logo-img {
+  width: 135px;
+  height: 135px;
+  object-fit: cover;
+  border-radius: 22px;
+  border: 3px solid var(--secondary);
+  box-shadow: 0 8px 20px rgba(109, 76, 61, 0.18);
+  margin-bottom: 0.85rem;
+  transition: transform 0.3s ease;
+}
+
+.auth-logo-img:hover {
+  transform: scale(1.03) rotate(-1deg);
 }
 
 .auth-title {
   font-size: 1.75rem;
   font-weight: 800;
   color: var(--primary);
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.35rem;
+  letter-spacing: -0.5px;
+}
+
+.auth-ribbon {
+  background: linear-gradient(90deg, #F5EFEB, #FFF5E6, #F5EFEB);
+  border: 1.5px dashed var(--secondary);
+  color: var(--primary);
+  font-size: 0.88rem;
+  font-weight: 700;
+  padding: 0.35rem 1rem;
+  border-radius: 9999px;
+  display: inline-block;
+  margin-bottom: 0.5rem;
+  box-shadow: 0 2px 6px rgba(109, 76, 61, 0.06);
 }
 
 .auth-subtitle {
   color: var(--text-muted);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
 }
 
 .form-group {
@@ -49,9 +94,9 @@
 .form-label {
   display: block;
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: 700;
   margin-bottom: 0.4rem;
-  color: var(--text-main);
+  color: var(--primary);
 }
 
 .input-wrapper {
@@ -62,32 +107,41 @@
 
 .form-input {
   width: 100%;
-  padding: 0.75rem 1rem;
+  padding: 0.8rem 1.1rem;
   border: 1.5px solid var(--border);
-  border-radius: 10px;
+  border-radius: 12px;
   font-size: 1rem;
   outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
-  background: #ffffff;
+  transition: all 0.2s ease;
+  background: #FFFFFF;
+  color: var(--text-main);
+  font-family: inherit;
 }
 
 .form-input:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+  background: #FFFDF9;
+  box-shadow: 0 0 0 3px rgba(212, 155, 85, 0.22);
 }
 
 .password-toggle-btn {
   position: absolute;
-  left: 0.75rem;
-  background: none;
-  border: none;
+  left: 0.85rem;
+  background: var(--primary-light);
+  border: 1px solid var(--border);
+  border-radius: 8px;
   cursor: pointer;
-  color: var(--text-muted);
-  font-size: 1.2rem;
+  color: var(--primary);
+  font-size: 1.1rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0.25rem;
+  padding: 0.35rem 0.5rem;
+  transition: background 0.2s;
+}
+
+.password-toggle-btn:hover {
+  background: var(--secondary-light);
 }
 
 .divider {
@@ -102,47 +156,67 @@
 .divider::before, .divider::after {
   content: '';
   flex: 1;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1.5px dashed var(--border);
 }
 
 .divider span {
-  padding: 0 0.75rem;
+  padding: 0 0.85rem;
+  font-weight: 600;
 }
 
-/* Demo buttons for easy testing of 4 roles */
+/* Anonymous Button */
+.btn-anonymous {
+  background: linear-gradient(135deg, #FFF9F2, #F8EFE4);
+  border: 1.5px solid var(--secondary);
+  color: var(--primary);
+  font-weight: 700;
+  box-shadow: 0 3px 8px rgba(109, 76, 61, 0.08);
+}
+
+.btn-anonymous:hover {
+  background: linear-gradient(135deg, #F3E5D3, #EAD7BF);
+  color: var(--primary-hover);
+  transform: translateY(-1px);
+}
+
+/* Demo box */
 .demo-accounts {
   margin-top: 1.5rem;
-  background: #f8fafc;
-  border: 1px dashed var(--border);
-  padding: 0.85rem;
-  border-radius: 10px;
+  background: var(--primary-light);
+  border: 1.5px dashed var(--secondary);
+  padding: 0.9rem;
+  border-radius: 14px;
 }
 
 .demo-title {
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 700;
-  color: var(--text-muted);
+  color: var(--primary);
   margin-bottom: 0.5rem;
 }
 
 .demo-badges {
   display: flex;
-  gap: 0.4rem;
+  gap: 0.45rem;
   flex-wrap: wrap;
 }
 
 .demo-btn {
-  font-size: 0.78rem;
-  padding: 0.3rem 0.6rem;
-  border-radius: 6px;
-  background: white;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.35rem 0.65rem;
+  border-radius: 8px;
+  background: #FFFFFF;
   border: 1px solid var(--border);
+  color: var(--primary);
   cursor: pointer;
-  transition: all 0.15s;
+  transition: all 0.2s;
+  font-family: inherit;
 }
 
 .demo-btn:hover {
-  background: var(--primary-light);
-  border-color: var(--primary);
-  color: var(--primary);
+  background: var(--secondary-light);
+  border-color: var(--secondary);
+  color: var(--primary-hover);
+  transform: translateY(-1px);
 }

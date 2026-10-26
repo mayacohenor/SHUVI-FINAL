@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Password visibility toggle
-  togglePasswordBtn.addEventListener('click', () => {
+  togglePasswordBtn?.addEventListener('click', () => {
     const isPassword = passwordInput.getAttribute('type') === 'password';
     passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
     eyeIcon.textContent = isPassword ? '🙈' : '👁️';
@@ -27,13 +27,13 @@ document.addEventListener('DOMContentLoaded', () => {
   demoButtons.forEach(btn => {
     btn.addEventListener('click', () => {
       usernameInput.value = btn.dataset.user;
-      passwordInput.value = '123456';
+      passwordInput.value = btn.dataset.pass || '123456';
       showToast(`נטענו פרטי משתמש: ${btn.dataset.user}`, 'info');
     });
   });
 
   // Handle standard login
-  loginForm.addEventListener('submit', async (e) => {
+  loginForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const username = usernameInput.value.trim();
     const password = passwordInput.value;
@@ -53,21 +53,21 @@ document.addEventListener('DOMContentLoaded', () => {
       AuthState.setToken(data.token);
       AuthState.setUser(data.user);
 
-      showToast(`ברוך הבא, ${data.user.first_name}!`, 'success');
+      showToast(`ברוך הבא, ${data.user.first_name || data.user.name}!`, 'success');
 
       setTimeout(() => {
         redirectByRole(data.user.role);
-      }, 600);
+      }, 500);
     } catch (err) {
       showToast(err.message || 'שם משתמש או סיסמה שגויים', 'error');
       const submitBtn = document.getElementById('submitBtn');
       submitBtn.disabled = false;
-      submitBtn.innerHTML = '<span>התחברות למערכת</span>';
+      submitBtn.innerHTML = '<span>התחברות למערכת ➔</span>';
     }
   });
 
   // Handle Anonymous Entry (No credentials required)
-  anonymousEntryBtn.addEventListener('click', async () => {
+  anonymousEntryBtn?.addEventListener('click', async () => {
     try {
       anonymousEntryBtn.disabled = true;
       const data = await API.post('/auth/anonymous', {});
@@ -79,7 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       setTimeout(() => {
         window.location.href = '/scans.html';
-      }, 500);
+      }, 400);
     } catch (err) {
       showToast('שגיאה בכניסה כאנונימי', 'error');
       anonymousEntryBtn.disabled = false;

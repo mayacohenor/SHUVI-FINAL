@@ -1,35 +1,47 @@
-/* Dark Theme Styles for Admin and Administrative Dashboards */
+/* Shuvi (שובי) - Warm Brand Dark Theme for Admin & Dashboard Screens */
 
 body.dark-layout {
-  background-color: #0d1117;
-  color: #c9d1d9;
+  background-color: #181310;
+  color: #EFE6DC;
 }
 
 body.dark-layout .app-header {
-  background: #161b22;
-  border-bottom: 1px solid #30363d;
+  background: #251E19;
+  border-bottom: 2px solid #3A2F27;
 }
 
-body.dark-layout .brand {
-  color: #58a6ff;
+body.dark-layout .brand-title {
+  color: #FAF6F0;
+}
+
+body.dark-layout .brand-slogan {
+  background: rgba(212, 155, 85, 0.15);
+  color: #E8B878;
+  border-color: rgba(212, 155, 85, 0.35);
 }
 
 body.dark-layout .nav-link {
-  color: #8b949e;
+  color: #BBAAA0;
 }
 
-body.dark-layout .nav-link:hover, body.dark-layout .nav-link.active {
-  color: #58a6ff;
-  background: rgba(88, 166, 255, 0.15);
+body.dark-layout .nav-link:hover {
+  color: #FAF6F0;
+  background: rgba(212, 155, 85, 0.15);
+}
+
+body.dark-layout .nav-link.active {
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #7D5745, #5A3C2F);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
 }
 
 body.dark-layout .user-badge strong {
-  color: #f0f6fc;
+  color: #FAF6F0;
 }
 
 /* Dashboard Header & Cards */
 .dash-header {
-  margin: 1.5rem 0;
+  margin: 1.75rem 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -38,43 +50,47 @@ body.dark-layout .user-badge strong {
 }
 
 .dash-title {
-  font-size: 1.6rem;
+  font-size: 1.75rem;
   font-weight: 800;
-  color: #f0f6fc;
+  color: #FAF6F0;
+  letter-spacing: -0.5px;
 }
 
 .dash-subtitle {
-  color: #8b949e;
-  font-size: 0.9rem;
+  color: #BBAAA0;
+  font-size: 0.92rem;
 }
 
 /* Metrics 4-Grid Statuses */
 .status-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 1.25rem;
   margin-bottom: 2rem;
 }
 
 .metric-card {
-  background: #161b22;
-  border: 1px solid #30363d;
-  border-radius: 12px;
-  padding: 1.25rem;
+  background: #251E19;
+  border: 1.5px solid #3A2F27;
+  border-radius: 18px;
+  padding: 1.35rem;
   display: flex;
   flex-direction: column;
-  transition: transform 0.2s, border-color 0.2s;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+  position: relative;
+  overflow: hidden;
 }
 
 .metric-card:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
+  border-color: var(--secondary);
 }
 
-.metric-card.card-lost { border-right: 4px solid #f85149; }
-.metric-card.card-waiting { border-right: 4px solid #d29922; }
-.metric-card.card-possession { border-right: 4px solid #3fb950; }
-.metric-card.card-returned { border-right: 4px solid #a371f7; }
+.metric-card.card-lost { border-right: 5px solid #C84B42; }
+.metric-card.card-waiting { border-right: 5px solid #D49B55; }
+.metric-card.card-possession { border-right: 5px solid #2E7D5B; }
+.metric-card.card-returned { border-right: 5px solid #5A7D9A; }
 
 .metric-header {
   display: flex;
@@ -84,25 +100,26 @@ body.dark-layout .user-badge strong {
 }
 
 .metric-title {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #8b949e;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #BBAAA0;
 }
 
 .metric-icon {
-  font-size: 1.25rem;
+  font-size: 1.4rem;
 }
 
 .metric-value {
-  font-size: 2.2rem;
+  font-size: 2.4rem;
   font-weight: 800;
-  color: #f0f6fc;
+  color: #FAF6F0;
   margin-bottom: 0.25rem;
+  line-height: 1.1;
 }
 
 .metric-desc {
-  font-size: 0.8rem;
-  color: #8b949e;
+  font-size: 0.82rem;
+  color: #BBAAA0;
 }
 
 /* Analytics Panels Grid */
@@ -120,17 +137,18 @@ body.dark-layout .user-badge strong {
 }
 
 .panel-card {
-  background: #161b22;
-  border: 1px solid #30363d;
-  border-radius: 12px;
+  background: #251E19;
+  border: 1.5px solid #3A2F27;
+  border-radius: 18px;
   padding: 1.5rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
 }
 
 .panel-title {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #f0f6fc;
-  margin-bottom: 1rem;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #FAF6F0;
+  margin-bottom: 1.25rem;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -140,36 +158,38 @@ body.dark-layout .user-badge strong {
 .bar-list {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 1rem;
 }
 
 .bar-item-info {
   display: flex;
   justify-content: space-between;
-  font-size: 0.85rem;
-  margin-bottom: 0.25rem;
+  font-size: 0.88rem;
+  margin-bottom: 0.3rem;
 }
 
 .progress-track {
-  height: 8px;
-  background: #21262d;
-  border-radius: 4px;
+  height: 9px;
+  background: #181310;
+  border-radius: 6px;
   overflow: hidden;
+  border: 1px solid #3A2F27;
 }
 
 .progress-fill {
   height: 100%;
-  background: #58a6ff;
-  border-radius: 4px;
+  background: linear-gradient(90deg, #D49B55, #E8B878);
+  border-radius: 6px;
 }
 
 /* Tables in Admin Screen */
 .table-panel {
-  background: #161b22;
-  border: 1px solid #30363d;
-  border-radius: 12px;
+  background: #251E19;
+  border: 1.5px solid #3A2F27;
+  border-radius: 20px;
   padding: 1.5rem;
   margin-bottom: 2rem;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
 }
 
 .table-header-row {
@@ -182,14 +202,20 @@ body.dark-layout .user-badge strong {
 }
 
 .table-search-input {
-  background: #0d1117;
-  border: 1px solid #30363d;
-  color: #f0f6fc;
-  padding: 0.5rem 0.85rem;
-  border-radius: 8px;
-  font-size: 0.85rem;
+  background: #181310;
+  border: 1.5px solid #3A2F27;
+  color: #FAF6F0;
+  padding: 0.6rem 0.95rem;
+  border-radius: 12px;
+  font-size: 0.88rem;
   outline: none;
   min-width: 240px;
+  font-family: inherit;
+  transition: border-color 0.2s;
+}
+
+.table-search-input:focus {
+  border-color: var(--secondary);
 }
 
 .table-responsive {
@@ -201,25 +227,25 @@ body.dark-layout .user-badge strong {
   width: 100%;
   border-collapse: collapse;
   text-align: right;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
 }
 
 .admin-table th {
-  background: #21262d;
-  color: #f0f6fc;
-  font-weight: 600;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid #30363d;
+  background: #1E1713;
+  color: #FAF6F0;
+  font-weight: 700;
+  padding: 0.85rem 1rem;
+  border-bottom: 2px solid #3A2F27;
 }
 
 .admin-table td {
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid #21262d;
-  color: #c9d1d9;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid #2E251E;
+  color: #EFE6DC;
 }
 
 .admin-table tr:hover td {
-  background: rgba(110, 118, 129, 0.08);
+  background: rgba(212, 155, 85, 0.06);
 }
 
 .user-cell {
@@ -229,11 +255,11 @@ body.dark-layout .user-badge strong {
 }
 
 .table-avatar {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   object-fit: cover;
-  border: 1px solid #30363d;
+  border: 1.5px solid var(--secondary);
 }
 
 .action-btns {
@@ -241,23 +267,23 @@ body.dark-layout .user-badge strong {
   gap: 0.4rem;
 }
 
-/* Modal inside Dark Layout */
+/* Modal in Dark Layout */
 body.dark-layout .modal-card {
-  background: #161b22;
-  border: 1px solid #30363d;
-  color: #c9d1d9;
+  background: #251E19;
+  border: 2px solid #3A2F27;
+  color: #EFE6DC;
 }
 
 body.dark-layout .modal-header {
-  border-bottom: 1px solid #30363d;
+  border-bottom: 1.5px solid #3A2F27;
 }
 
 body.dark-layout .form-input {
-  background: #0d1117;
-  border: 1px solid #30363d;
-  color: #f0f6fc;
+  background: #181310;
+  border: 1.5px solid #3A2F27;
+  color: #FAF6F0;
 }
 
 body.dark-layout .form-label {
-  color: #f0f6fc;
+  color: #FAF6F0;
 }
