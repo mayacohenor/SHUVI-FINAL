@@ -22,6 +22,71 @@ function toDbStatus(clientStatus) {
   return clientStatus;
 }
 
+// Helper to return an intelligent matching image based on item name and category
+export function getSmartFallbackImage(name = '', category = '') {
+  const text = `${name} ${category}`.toLowerCase();
+  
+  if (text.includes('אוזניות') || text.includes('headphone') || text.includes('airpod') || text.includes('earbud')) {
+    return 'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=500&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('מעיל') || text.includes('גשם') || text.includes('חורף')) {
+    return 'https://images.unsplash.com/photo-1544022613-e87ca75a784a?w=500&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('סוודר') || text.includes('סווטשירט') || text.includes('קפוצ') || text.includes('פוקס')) {
+    return 'https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=500&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('כובע') || text.includes('צמר')) {
+    return 'https://images.unsplash.com/photo-1576871337622-98d48d1cf531?w=500&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('צעיף')) {
+    return 'https://images.unsplash.com/photo-1608256246200-53e635b5b65f?w=500&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('כפפות')) {
+    return 'https://images.unsplash.com/photo-1584285418504-0051b3d37704?w=500&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('בקבוק') || text.includes('תרמי') || text.includes('תרמוס')) {
+    return 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=500&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('קלמר')) {
+    return 'https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=500&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('מחשבון')) {
+    return 'https://images.unsplash.com/photo-1594980596870-8aa52a78d8cd?w=500&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('טושים') || text.includes('מרקר') || text.includes('צבעים')) {
+    return 'https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?w=500&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('מחברת') || text.includes('יומן') || text.includes('פנקס') || text.includes('קלסר')) {
+    return 'https://images.unsplash.com/photo-1531346878377-a5be20888e57?w=500&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('תיק') || text.includes('ילקוט') || text.includes('פאוץ')) {
+    return 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=500&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('מפתח') || text.includes('מפתחות')) {
+    return 'https://images.unsplash.com/photo-1582139329536-e7284fece509?w=500&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('כדור') || text.includes('ספורט')) {
+    return 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=500&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('משקפי')) {
+    return 'https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=500&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('דיסק') || text.includes('usb')) {
+    return 'https://images.unsplash.com/photo-1617042375876-a13e36732a04?w=500&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('שעון')) {
+    return 'https://images.unsplash.com/photo-1524805444758-089113d48a6d?w=500&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('מטריה') || text.includes('מטרייה')) {
+    return 'https://images.unsplash.com/photo-1517685352821-92cf88aee5a5?w=500&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('אוכל') || text.includes('בנטו')) {
+    return 'https://images.unsplash.com/photo-1590496793929-36417d3117de?w=500&auto=format&fit=crop&q=80';
+  }
+
+  return 'https://images.unsplash.com/photo-1544022613-e87ca75a784a?w=500&auto=format&fit=crop&q=80';
+}
+
 // Get items (with filter for user/child, status, search)
 export const getItems = async (req, res, next) => {
   try {
@@ -34,14 +99,13 @@ export const getItems = async (req, res, next) => {
         i.item_id as id,
         i.name,
         i.category,
-        i.picture_url as image_url,
+        i.picture_url,
         i.status as db_status,
         i.user_id,
         t.tag_id as tracking_code,
         u.name as owner_name,
         u.role as owner_role,
         s.name as school_name,
-        COALESCE(i.picture_url, 'https://images.unsplash.com/photo-1544441893-675973e31985?w=400') as image_url,
         CURRENT_DATE as created_at
       FROM items i
       LEFT JOIN tags t ON i.item_id = t.item_id
@@ -77,6 +141,7 @@ export const getItems = async (req, res, next) => {
     const result = await query(queryText, params);
     const items = result.rows.map(item => ({
       ...item,
+      image_url: item.picture_url || getSmartFallbackImage(item.name, item.category),
       status: normalizeItemStatus(item.db_status),
       child_name: item.owner_name,
       child_id: item.user_id
@@ -98,7 +163,7 @@ export const getItemByCode = async (req, res, next) => {
         i.item_id as id,
         i.name,
         i.category,
-        COALESCE(i.picture_url, 'https://images.unsplash.com/photo-1544441893-675973e31985?w=400') as image_url,
+        i.picture_url,
         i.status as db_status,
         i.user_id,
         t.tag_id as tracking_code,
@@ -119,6 +184,7 @@ export const getItemByCode = async (req, res, next) => {
     const item = result.rows[0];
     const formatted = {
       ...item,
+      image_url: item.picture_url || getSmartFallbackImage(item.name, item.category),
       status: normalizeItemStatus(item.db_status),
       child_name: item.owner_name
     };
@@ -135,12 +201,13 @@ export const createItem = async (req, res, next) => {
     const { name, category, image_url, child_id, notes, status } = req.body;
     const targetUserId = child_id || req.user?.id || 1;
     const dbStatus = toDbStatus(status || 'Safe');
+    const finalImageUrl = image_url || getSmartFallbackImage(name, category);
 
     const itemResult = await query(`
       INSERT INTO items (user_id, name, category, picture_url, status)
       VALUES ($1, $2, $3, $4, $5)
       RETURNING *
-    `, [targetUserId, name, category || 'כללי', image_url, dbStatus]);
+    `, [targetUserId, name, category || 'כללי', finalImageUrl, dbStatus]);
 
     const newItem = itemResult.rows[0];
     const tagCode = `SHUVI-${String(newItem.item_id).padStart(3, '0')}`;
@@ -159,7 +226,7 @@ export const createItem = async (req, res, next) => {
         id: newItem.item_id,
         name: newItem.name,
         category: newItem.category,
-        image_url: newItem.picture_url,
+        image_url: newItem.picture_url || finalImageUrl,
         status: normalizeItemStatus(newItem.status),
         tracking_code: tagCode
       }
