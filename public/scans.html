@@ -17,34 +17,32 @@
 
     <!-- Top Action / Scan Hub -->
     <section class="scan-section">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <div>
-          <h2 style="font-size:1.4rem; font-weight:800;">מרכז סריקות חכם 🔍</h2>
-          <p style="color:var(--text-muted); font-size:0.9rem;">סרוק פריט שנמצא באמצעות מצלמת הטלפון או בהצמדת NFC</p>
-        </div>
+      <div class="scan-header-text">
+        <h2>🔍 מרכז סריקות והשבה הביתה 🏠</h2>
+        <p>מצאת פריט של תלמיד או תלמידה? סרוק אותו להשבה מיידית למשפחתו — כי לכל דבר יש בית ❤️</p>
       </div>
 
       <div class="scan-modes-grid">
         <!-- Camera Scan Card -->
         <div class="scan-card" id="openCameraBtn">
           <div class="scan-icon">📷</div>
-          <h3>סריקה באמצעות מצלמה</h3>
-          <p>סריקת קוד QR המודבק על גבי הציוד</p>
+          <h3>סריקת QR במצלמה</h3>
+          <p>סריקה מהירה של קוד ה-QR המוטבע על הציוד 🏷️</p>
         </div>
 
         <!-- NFC Scan Card -->
         <div class="scan-card" id="tapNfcBtn">
           <div class="scan-icon">📡</div>
           <h3>הצמדת תגית NFC</h3>
-          <p>הצמד את גב המכשיר אל התגית בפריט</p>
+          <p>הצמד את גב הנייד אל תגית ה-NFC בפריט 🧸</p>
         </div>
       </div>
     </section>
 
     <!-- Navigation Tabs -->
     <nav class="tabs-nav">
-      <button class="tab-btn active" id="tabMyItemsBtn" data-tab="my-items">🎒 הפריטים שלי (לפי ילד)</button>
-      <button class="tab-btn" id="tabHistoryBtn" data-tab="history">🕒 היסטוריית סריקות</button>
+      <button class="tab-btn active" id="tabMyItemsBtn" data-tab="my-items">🧸 הפריטים של הילדים שלי 🏠</button>
+      <button class="tab-btn" id="tabHistoryBtn" data-tab="history">🕒 היסטוריית סריקות ומציאות 📜</button>
     </nav>
 
     <!-- TAB 1: My Items (For Community Users) -->
@@ -55,8 +53,8 @@
           <!-- Loaded dynamically -->
         </div>
 
-        <button class="btn btn-primary btn-sm" id="openAddItemModalBtn">
-          <span>+ הוספת פריט חדש לילד</span>
+        <button class="btn btn-accent btn-sm" id="openAddItemModalBtn">
+          <span>+ רישום פריט חדש לילד 🧸</span>
         </button>
       </div>
 
@@ -79,23 +77,25 @@
   <div class="modal-overlay" id="cameraModal">
     <div class="modal-card">
       <div class="modal-header">
-        <h3 style="font-weight:700;">סריקת QR במצלמה</h3>
+        <h3 style="font-weight:800; color:var(--primary);">📷 סריקת QR במצלמה</h3>
         <button class="modal-close" id="closeCameraModalBtn">&times;</button>
       </div>
       <div class="scanner-viewport">
         <video id="scannerVideo" class="scanner-video" playsinline></video>
         <div class="scanner-reticle"></div>
       </div>
-      <p style="text-align:center; font-size:0.85rem; color:var(--text-muted); margin-bottom:1rem;">
-        כוון את המצלמה אל הברקוד / QR של הפריט
+      <p style="text-align:center; font-size:0.88rem; color:var(--text-muted); margin-bottom:1rem;">
+        כוון את המצלמה אל קוד ה-QR שעל גבי הפריט
       </p>
 
       <!-- Fallback or Direct Code Input -->
-      <div style="border-top: 1px solid var(--border); padding-top: 1rem;">
-        <label style="font-size:0.85rem; display:block; margin-bottom:0.35rem;">או הזן קוד ידנית (למשל: SHUVI-A102):</label>
+      <div style="border-top: 1.5px dashed var(--border); padding-top: 1rem;">
+        <label style="font-size:0.88rem; display:block; margin-bottom:0.4rem; font-weight:700; color:var(--primary);">
+          או הזן קוד פריט ידנית (למשל: SHUVI-001):
+        </label>
         <div style="display:flex; gap:0.5rem;">
-          <input type="text" id="manualCodeInput" class="form-input" placeholder="הקלד קוד זיהוי...">
-          <button class="btn btn-primary" id="submitManualCodeBtn">בדוק</button>
+          <input type="text" id="manualCodeInput" class="form-input" placeholder="הקלד קוד תגית...">
+          <button class="btn btn-primary" id="submitManualCodeBtn">בדוק פריט ➔</button>
         </div>
       </div>
     </div>
@@ -105,7 +105,7 @@
   <div class="modal-overlay" id="itemDetailsModal">
     <div class="modal-card">
       <div class="modal-header">
-        <h3 style="font-weight:700;">פרטי הפריט שנסרק</h3>
+        <h3 style="font-weight:800; color:var(--primary);">פרטי הפריט שנמצא 🧸</h3>
         <button class="modal-close" id="closeDetailsModalBtn">&times;</button>
       </div>
       <div id="scannedItemContent">
@@ -118,13 +118,13 @@
   <div class="modal-overlay" id="addItemModal">
     <div class="modal-card">
       <div class="modal-header">
-        <h3 style="font-weight:700;">רישום פריט חדש למערכת</h3>
+        <h3 style="font-weight:800; color:var(--primary);">רישום פריט חדש למשפחה 🎒</h3>
         <button class="modal-close" id="closeAddItemModalBtn">&times;</button>
       </div>
       <form id="addItemForm">
         <div class="form-group" style="margin-bottom:1rem;">
           <label class="form-label">שם הפריט</label>
-          <input type="text" id="newItemName" class="form-input" placeholder="למשל: מעיל ספורט כחול" required>
+          <input type="text" id="newItemName" class="form-input" placeholder="למשל: מעיל חורף כחול" required>
         </div>
         <div class="form-group" style="margin-bottom:1rem;">
           <label class="form-label">שיוך לילד</label>
@@ -133,11 +133,11 @@
         <div class="form-group" style="margin-bottom:1rem;">
           <label class="form-label">קטגוריה</label>
           <select id="newItemCategory" class="form-input">
-            <option value="ביגוד">ביגוד ומעילים</option>
-            <option value="בקבוקים">בקבוקים וכלי אוכל</option>
-            <option value="ציוד לימודי">קלמרים וספרים</option>
-            <option value="אלקטרוניקה">שעונים ואלקטרוניקה</option>
-            <option value="אחר">אחר</option>
+            <option value="ביגוד">🧥 ביגוד ומעילים</option>
+            <option value="בקבוקים">🍶 בקבוקים וכלי אוכל</option>
+            <option value="ציוד לימודי">✏️ קלמרים וספרים</option>
+            <option value="אלקטרוניקה">⌚ שעונים ואלקטרוניקה</option>
+            <option value="אחר">🧸 אחר / צעצועים</option>
           </select>
         </div>
         <div class="form-group" style="margin-bottom:1rem;">
@@ -146,9 +146,9 @@
         </div>
         <div class="form-group" style="margin-bottom:1.5rem;">
           <label class="form-label">הערות וסימני זיהוי</label>
-          <textarea id="newItemNotes" class="form-input" rows="2" placeholder="למשל: רשום 'יונתן' על התווית"></textarea>
+          <textarea id="newItemNotes" class="form-input" rows="2" placeholder="למשל: רשום 'יונתן' על התווית הפנימית"></textarea>
         </div>
-        <button type="submit" class="btn btn-primary btn-block">שמור פריט למערכת</button>
+        <button type="submit" class="btn btn-primary btn-block">שמור פריט למערכת ➔</button>
       </form>
     </div>
   </div>

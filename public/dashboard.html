@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/admin-dashboard.css">
 </head>
-<body class="dark-layout">
+<body>
 
   <!-- Header -->
   <header class="app-header"></header>
@@ -17,20 +17,20 @@
 
     <div class="dash-header">
       <div>
-        <h1 class="dash-title">מרכז שליטה ובקרה לוגיסטי 📊</h1>
-        <p class="dash-subtitle">תמונת מצב עדכנית בזמן אמת של כלל האבדות והפריטים במוסד הלימודי</p>
+        <h1 class="dash-title">🏠 מרכז שליטה ובקרה לוגיסטי</h1>
+        <p class="dash-subtitle">תמונת מצב עדכנית וחמה של כלל האבדות והפריטים במוסד הלימודי — כי לכל דבר יש בית ❤️</p>
       </div>
       <div>
         <button id="refreshDashboardBtn" class="btn btn-secondary btn-sm">🔄 רענן נתונים</button>
       </div>
     </div>
 
-    <!-- 4-Grid Statuses -->
+    <!-- 4-Grid Statuses with Warm Icons -->
     <div class="status-grid">
       <!-- Lost -->
       <div class="metric-card card-lost">
         <div class="metric-header">
-          <span class="metric-title">פריטים אבודים</span>
+          <span class="metric-title">💔 פריטים אבודים</span>
           <span class="metric-icon">⚠️</span>
         </div>
         <div class="metric-value" id="statLostCount">0</div>
@@ -40,7 +40,7 @@
       <!-- Waiting for Return -->
       <div class="metric-card card-waiting">
         <div class="metric-header">
-          <span class="metric-title">ממתינים להשבה</span>
+          <span class="metric-title">🏡 ממתינים להשבה</span>
           <span class="metric-icon">📦</span>
         </div>
         <div class="metric-value" id="statWaitingCount">0</div>
@@ -50,7 +50,7 @@
       <!-- In Owner Possession -->
       <div class="metric-card card-possession">
         <div class="metric-header">
-          <span class="metric-title">בחזקת הבעלים</span>
+          <span class="metric-title">🧸 בטוחים אצל הילד</span>
           <span class="metric-icon">🛡️</span>
         </div>
         <div class="metric-value" id="statPossessionCount">0</div>
@@ -60,7 +60,7 @@
       <!-- Returned -->
       <div class="metric-card card-returned">
         <div class="metric-header">
-          <span class="metric-title">הוחזרו בהצלחה</span>
+          <span class="metric-title">❤️ הושבו הביתה</span>
           <span class="metric-icon">🎉</span>
         </div>
         <div class="metric-value" id="statReturnedCount">0</div>
@@ -76,31 +76,31 @@
           <span>🏷️ פילוח פריטים לפי קטגוריות</span>
         </div>
         <div class="bar-list" id="categoryBarsList">
-          <div style="color:#8b949e; text-align:center; padding:1rem;">טוען נתונים...</div>
+          <div style="color:var(--text-muted); text-align:center; padding:1rem;">טוען נתונים...</div>
         </div>
       </div>
 
       <!-- Overall System Health -->
       <div class="panel-card">
         <div class="panel-title">
-          <span>⚡ מדדי מערכת מרכזיים</span>
+          <span>🌟 מדדי מערכת מרכזיים</span>
         </div>
-        <div style="display:flex; flex-direction:column; gap:1.25rem;">
-          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #30363d; padding-bottom:0.75rem;">
-            <span style="color:#8b949e;">סך כל הפריטים הרשומים:</span>
-            <strong style="font-size:1.2rem; color:#f0f6fc;" id="statTotalItems">0</strong>
+        <div style="display:flex; flex-direction:column; gap:1.35rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1.5px dashed var(--border); padding-bottom:0.85rem;">
+            <span style="color:var(--text-muted); font-weight:600;">🧸 סך כל הפריטים הרשומים במערכת:</span>
+            <strong style="font-size:1.3rem; color:var(--primary);" id="statTotalItems">0</strong>
           </div>
-          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #30363d; padding-bottom:0.75rem;">
-            <span style="color:#8b949e;">סך כל פעולות הסריקה (QR & NFC):</span>
-            <strong style="font-size:1.2rem; color:#f0f6fc;" id="statTotalScans">0</strong>
+          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1.5px dashed var(--border); padding-bottom:0.85rem;">
+            <span style="color:var(--text-muted); font-weight:600;">🔍 סך כל פעולות הסריקה (QR & NFC):</span>
+            <strong style="font-size:1.3rem; color:var(--primary);" id="statTotalScans">0</strong>
           </div>
-          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #30363d; padding-bottom:0.75rem;">
-            <span style="color:#8b949e;">משתמשים פעילים במערכת:</span>
-            <strong style="font-size:1.2rem; color:#f0f6fc;" id="statTotalUsers">0</strong>
+          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1.5px dashed var(--border); padding-bottom:0.85rem;">
+            <span style="color:var(--text-muted); font-weight:600;">👨‍👩‍👧 משתמשים ומשפחות פעילות:</span>
+            <strong style="font-size:1.3rem; color:var(--primary);" id="statTotalUsers">0</strong>
           </div>
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span style="color:#8b949e;">בתי ספר מחוברים:</span>
-            <strong style="font-size:1.2rem; color:#f0f6fc;" id="statTotalSchools">0</strong>
+            <span style="color:var(--text-muted); font-weight:600;">🏫 מוסדות חינוך ובתי ספר מחוברים:</span>
+            <strong style="font-size:1.3rem; color:var(--primary);" id="statTotalSchools">0</strong>
           </div>
         </div>
       </div>

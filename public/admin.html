@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/admin-dashboard.css">
 </head>
-<body class="dark-layout">
+<body>
 
   <!-- Header -->
   <header class="app-header"></header>
@@ -17,28 +17,28 @@
 
     <div class="dash-header">
       <div>
-        <h1 class="dash-title">מרכז ניהול מערכת (Admin) ⚙️</h1>
-        <p class="dash-subtitle">ניהול משתמשים, בתי ספר וקטלוג כלל הפריטים במערכת שובי</p>
+        <h1 class="dash-title">⚙️ מרכז ניהול מערכת (Admin) 🧸</h1>
+        <p class="dash-subtitle">ניהול משתמשים, בתי ספר וקטלוג כלל הפריטים במערכת שובי — כי לכל דבר יש בית ❤️</p>
       </div>
     </div>
 
     <!-- Navigation Sub-Tabs -->
-    <nav class="tabs-nav" style="border-bottom-color:#30363d;">
-      <button class="tab-btn active" id="tabUsersBtn" data-target="usersSection">👥 ניהול משתמשים</button>
-      <button class="tab-btn" id="tabSchoolsBtn" data-target="schoolsSection">🏫 ניהול בתי ספר</button>
-      <button class="tab-btn" id="tabItemsBtn" data-target="itemsSection">🏷️ כלל הפריטים במערכת</button>
+    <nav class="tabs-nav">
+      <button class="tab-btn active" id="tabUsersBtn" data-target="usersSection">👥 ניהול משתמשים ומשפחות</button>
+      <button class="tab-btn" id="tabSchoolsBtn" data-target="schoolsSection">🏫 בתי ספר ומוסדות</button>
+      <button class="tab-btn" id="tabItemsBtn" data-target="itemsSection">🧸 כלל הפריטים במערכת</button>
     </nav>
 
     <!-- SECTION 1: Users Table -->
     <section id="usersSection" class="table-panel">
       <div class="table-header-row">
         <div>
-          <h2 style="font-size:1.2rem; font-weight:700; color:#f0f6fc;">טבלת משתמשים</h2>
-          <p style="font-size:0.8rem; color:#8b949e;">משתמשי קהילה, סגל מנהלי ומנהלי מערכת</p>
+          <h2 style="font-size:1.3rem; font-weight:800; color:var(--primary);">טבלת משתמשים ומשפחות 👨‍👩‍👧</h2>
+          <p style="font-size:0.86rem; color:var(--text-muted);">משתמשי קהילה, סגל מנהלי ומנהלי מערכת</p>
         </div>
         <div style="display:flex; gap:0.75rem;">
           <input type="text" id="usersSearchInput" class="table-search-input" placeholder="חפש לפי שם או תפקיד...">
-          <button class="btn btn-primary btn-sm" id="openAddUserModalBtn">+ הוספת משתמש</button>
+          <button class="btn btn-primary btn-sm" id="openAddUserModalBtn">+ הוספת משתמש חדש</button>
         </div>
       </div>
 
@@ -46,10 +46,10 @@
         <table class="admin-table">
           <thead>
             <tr>
-              <th>תמונת פרופיל</th>
-              <th>שם פרטי ומשפחה</th>
+              <th>פרופיל</th>
+              <th>שם מלא</th>
               <th>שם משתמש</th>
-              <th>סוג משתמש (Role)</th>
+              <th>תפקיד (Role)</th>
               <th>מוסד לימודים</th>
               <th>תאריך הצטרפות</th>
               <th>פריטים שנסרקו</th>
@@ -68,8 +68,8 @@
     <section id="schoolsSection" class="table-panel" style="display:none;">
       <div class="table-header-row">
         <div>
-          <h2 style="font-size:1.2rem; font-weight:700; color:#f0f6fc;">טבלת מוסדות חינוך ובתי ספר</h2>
-          <p style="font-size:0.8rem; color:#8b949e;">כתובות, סך תלמידים ונתוני פעילות</p>
+          <h2 style="font-size:1.3rem; font-weight:800; color:var(--primary);">טבלת מוסדות חינוך ובתי ספר 🏫</h2>
+          <p style="font-size:0.86rem; color:var(--text-muted);">כתובות, נקודות איסוף ונתוני פעילות</p>
         </div>
         <div style="display:flex; gap:0.75rem;">
           <input type="text" id="schoolsSearchInput" class="table-search-input" placeholder="חפש לפי שם או עיר...">
@@ -101,16 +101,16 @@
     <section id="itemsSection" class="table-panel" style="display:none;">
       <div class="table-header-row">
         <div>
-          <h2 style="font-size:1.2rem; font-weight:700; color:#f0f6fc;">טבלת כלל הפריטים במערכת</h2>
-          <p style="font-size:0.8rem; color:#8b949e;">סינון ומיון לפי סטטוסים, קוד מעקב ובעלים</p>
+          <h2 style="font-size:1.3rem; font-weight:800; color:var(--primary);">טבלת כלל הפריטים במערכת 🧸</h2>
+          <p style="font-size:0.86rem; color:var(--text-muted);">סינון ומיון לפי סטטוסים, קוד מעקב ובעלים</p>
         </div>
         <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
           <select id="itemsStatusFilter" class="table-search-input" style="min-width:180px;">
             <option value="">כל הסטטוסים</option>
-            <option value="Lost">אבוד (Lost)</option>
-            <option value="Waiting for return">ממתין להשבה (Waiting)</option>
-            <option value="In possession">בחזקת הבעלים (In possession)</option>
-            <option value="Returned">הוחזר (Returned)</option>
+            <option value="Lost">💔 אבוד (Lost)</option>
+            <option value="Waiting for return">🏡 ממתין להשבה (Waiting)</option>
+            <option value="In possession">🧸 בטוח / בחזקת הבעלים</option>
+            <option value="Returned">❤️ הוחזר הביתה (Returned)</option>
           </select>
           <input type="text" id="itemsSearchInput" class="table-search-input" placeholder="חפש פריט או קוד...">
         </div>
@@ -144,7 +144,7 @@
   <div class="modal-overlay" id="userModal">
     <div class="modal-card">
       <div class="modal-header">
-        <h3 id="userModalTitle" style="font-weight:700; color:#f0f6fc;">הוספת משתמש</h3>
+        <h3 id="userModalTitle" style="font-weight:800; color:var(--primary);">הוספת משתמש חדש</h3>
         <button class="modal-close" id="closeUserModalBtn">&times;</button>
       </div>
       <form id="userForm">
@@ -182,7 +182,7 @@
   <div class="modal-overlay" id="schoolModal">
     <div class="modal-card">
       <div class="modal-header">
-        <h3 id="schoolModalTitle" style="font-weight:700; color:#f0f6fc;">הוספת בית ספר</h3>
+        <h3 id="schoolModalTitle" style="font-weight:800; color:var(--primary);">הוספת בית ספר</h3>
         <button class="modal-close" id="closeSchoolModalBtn">&times;</button>
       </div>
       <form id="schoolForm">

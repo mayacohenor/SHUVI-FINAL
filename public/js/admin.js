@@ -414,10 +414,10 @@ function getStatusBadgeClass(status) {
 
 function translateStatus(status) {
   switch (status) {
-    case 'In possession': return 'בחזקת הבעלים';
-    case 'Lost': return 'אבוד';
-    case 'Waiting for return': return 'ממתין להשבה';
-    case 'Returned': return 'הוחזר';
+    case 'In possession': return '🧸 בטוח אצל הילד';
+    case 'Lost': return '💔 אבוד';
+    case 'Waiting for return': return '🏡 ממתין להשבה';
+    case 'Returned': return '❤️ הושב הביתה';
     default: return status;
   }
 }

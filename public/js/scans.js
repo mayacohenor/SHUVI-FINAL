@@ -107,12 +107,12 @@ async function loadItems() {
           ${item.notes ? `<p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0.75rem;">📝 ${item.notes}</p>` : ''}
           <div class="item-actions">
             ${item.status === 'In possession' ? `
-              <button class="btn btn-outline btn-sm btn-block toggle-status-btn" data-id="${item.id}" data-target="Lost">
-                ⚠️ דווח כאבוד
+              <button class="btn btn-secondary btn-sm btn-block toggle-status-btn" data-id="${item.id}" data-target="Lost">
+                💔 דווח כאבוד
               </button>
             ` : `
               <button class="btn btn-primary btn-sm btn-block toggle-status-btn" data-id="${item.id}" data-target="In possession">
-                ✅ הפריט אצלי
+                🧸 הפריט אצלי בבית
               </button>
             `}
           </div>
@@ -399,10 +399,10 @@ function getStatusBadgeClass(status) {
 
 function translateStatus(status) {
   switch (status) {
-    case 'In possession': return 'בחזקת הבעלים';
-    case 'Lost': return 'אבוד';
-    case 'Waiting for return': return 'ממתין להשבה';
-    case 'Returned': return 'הוחזר';
+    case 'In possession': return '🧸 בטוח אצל הילד';
+    case 'Lost': return '💔 אבוד';
+    case 'Waiting for return': return '🏡 ממתין להשבה';
+    case 'Returned': return '❤️ הושב הביתה';
     default: return status;
   }
 }
