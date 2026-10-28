@@ -5,9 +5,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const usernameInput = document.getElementById('username');
   const passwordInput = document.getElementById('password');
   const togglePasswordBtn = document.getElementById('togglePasswordBtn');
-  const eyeIcon = document.getElementById('eyeIcon');
   const anonymousEntryBtn = document.getElementById('anonymousEntryBtn');
-  const demoButtons = document.querySelectorAll('.demo-btn');
 
   // If already logged in, redirect based on role
   const existingUser = AuthState.getUser();
@@ -16,20 +14,21 @@ document.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
-  // Password visibility toggle
+  // Standard SVG Password visibility toggle
   togglePasswordBtn?.addEventListener('click', () => {
     const isPassword = passwordInput.getAttribute('type') === 'password';
     passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
-    eyeIcon.textContent = isPassword ? '🙈' : '👁️';
-  });
-
-  // Demo account quick filler
-  demoButtons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      usernameInput.value = btn.dataset.user;
-      passwordInput.value = btn.dataset.pass || '123456';
-      showToast(`נטענו פרטי משתמש: ${btn.dataset.user}`, 'info');
-    });
+    const eyeIcon = document.getElementById('eyeIcon');
+    const eyeSlashIcon = document.getElementById('eyeSlashIcon');
+    if (eyeIcon && eyeSlashIcon) {
+      if (isPassword) {
+        eyeIcon.classList.add('eye-hidden');
+        eyeSlashIcon.classList.remove('eye-hidden');
+      } else {
+        eyeIcon.classList.remove('eye-hidden');
+        eyeSlashIcon.classList.add('eye-hidden');
+      }
+    }
   });
 
   // Handle standard login
