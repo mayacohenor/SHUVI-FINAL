@@ -77,7 +77,7 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast('נכנסת כאורח אנונימי (Passerby)', 'info');
 
       setTimeout(() => {
-        window.location.href = '/scans.html';
+        window.location.href = '/scan.html';
       }, 400);
     } catch (err) {
       showToast('שגיאה בכניסה כאנונימי', 'error');
@@ -91,8 +91,10 @@ function redirectByRole(role) {
     window.location.href = '/admin.html';
   } else if (role === 'administrative') {
     window.location.href = '/dashboard.html';
+  } else if (role === 'anonymous') {
+    window.location.href = '/scan.html';
   } else {
-    // Community or Anonymous
+    // Community Parent/Student
     window.location.href = '/scans.html';
   }
 }

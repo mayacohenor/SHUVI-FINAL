@@ -86,39 +86,40 @@ export function showToast(message, type = 'info') {
   }, 3500);
 }
 
-// Navigation Header Renderer
+// Navigation Header & RTL Off-Canvas Drawer Renderer
 export function setupNavigation(activePage = '') {
   const header = document.querySelector('.app-header');
   if (!header) return;
 
   const user = AuthState.getUser();
 
+  // 1. Render Top App Header
   header.innerHTML = `
-    <div style="display: flex; align-items: center; gap: 1.25rem;">
-      <a href="/login.html" class="brand">
+    <div style="display: flex; align-items: center; gap: 1rem;">
+      <button type="button" class="menu-toggle-btn" id="openMenuBtn" aria-label="פתח תפריט ניווט">
+        <svg class="menu-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" width="22" height="22" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <span>תפריט</span>
+      </button>
+
+      <a href="/scans.html" class="brand">
         <img src="assets/images/shuvi-logo.jpg" alt="שובי" class="brand-logo-img">
         <div class="brand-info">
           <span class="brand-title">שובי</span>
-          <span class="brand-slogan">כי לכל דבר יש בית</span>
+          <span class="brand-slogan">כי לכל דבר יש בית ❤️</span>
         </div>
       </a>
-      <nav class="nav-links">
-        <a href="/scans.html" class="nav-link ${activePage === 'scans' ? 'active' : ''}">🔍 סריקות ופריטים</a>
-        ${(user?.role === 'admin' || user?.role === 'administrative') ? `
-          <a href="/dashboard.html" class="nav-link ${activePage === 'dashboard' ? 'active' : ''}">📊 לוח בקרה</a>
-        ` : ''}
-        ${user?.role === 'admin' ? `
-          <a href="/admin.html" class="nav-link ${activePage === 'admin' ? 'active' : ''}">⚙️ ניהול מערכת</a>
-        ` : ''}
-      </nav>
     </div>
 
     <div class="user-badge">
       ${user ? `
         <img src="${user.profile_picture || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}" class="user-avatar" alt="User">
-        <div>
-          <strong style="display:block; font-size:0.85rem;">${user.first_name || 'משתמש'} ${user.last_name || ''}</strong>
-          <span style="font-size:0.75rem; color:var(--text-muted); text-transform:capitalize;">${user.role}</span>
+        <div class="user-details-text">
+          <strong style="display:block; font-size:0.85rem; color:var(--primary);">${user.first_name || 'משתמש'} ${user.last_name || ''}</strong>
+          <span style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">${translateRole(user.role)}</span>
         </div>
         <button id="logoutBtn" class="btn btn-secondary btn-sm" style="margin-right:0.5rem;">יציאה</button>
       ` : `
@@ -127,8 +128,163 @@ export function setupNavigation(activePage = '') {
     </div>
   `;
 
-  const logoutBtn = document.getElementById('logoutBtn');
-  if (logoutBtn) {
-    logoutBtn.addEventListener('click', () => AuthState.logout());
+  // 2. Remove any existing off-canvas elements to prevent duplicates
+  document.getElementById('shuviOffcanvasDrawer')?.remove();
+  document.getElementById('shuviOffcanvasBackdrop')?.remove();
+
+  // 3. Inject Global RTL Off-Canvas Drawer Container
+  const drawerMarkup = `
+    <div class="offcanvas-backdrop" id="shuviOffcanvasBackdrop"></div>
+    <aside class="offcanvas-drawer" id="shuviOffcanvasDrawer" aria-label="תפריט ניווט ראשי">
+      <!-- Drawer Header with prominent large retro logo -->
+      <div class="offcanvas-header">
+        <button type="button" class="offcanvas-close-btn" id="closeMenuBtn" aria-label="סגור תפריט">✕</button>
+        <img src="assets/images/shuvi-logo.jpg" alt="שובי לוגו" class="offcanvas-logo-img">
+        <h2 class="offcanvas-title">שובי • Shuvi</h2>
+        <div class="offcanvas-ribbon">כי לכל דבר יש בית ❤️</div>
+      </div>
+
+      <!-- Navigation Links with Child-Friendly Retro SVG Icons -->
+      <nav class="offcanvas-nav">
+        <!-- 1. My Items (הפריטים שלי) -->
+        <a href="/scans.html" class="offcanvas-link ${activePage === 'items' || activePage === 'scans' ? 'active' : ''}">
+          <div class="offcanvas-link-icon-box">
+            <!-- Retro House & Heart SVG -->
+            <svg class="retro-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9.5L12 3l9 6.5V20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9.5z"></path>
+              <path d="M9 22V12h6v10"></path>
+              <circle cx="12" cy="7.5" r="1.5" fill="currentColor"></circle>
+            </svg>
+          </div>
+          <div class="offcanvas-link-text">
+            <span class="offcanvas-link-label">הפריטים שלי</span>
+            <span class="offcanvas-link-desc">צפייה בציוד הילדים, סטטוסים וניהול 🧸</span>
+          </div>
+          <svg class="offcanvas-link-arrow-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </a>
+
+        <!-- 2. Scan New Item (סריקת פריט חדש) -->
+        <a href="/scan.html" class="offcanvas-link ${activePage === 'scan' ? 'active' : ''}">
+          <div class="offcanvas-link-icon-box">
+            <!-- Retro Camera & Smart QR Tag SVG -->
+            <svg class="retro-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+              <path d="M12 11v4M10 13h4" stroke-width="1.8"></path>
+            </svg>
+          </div>
+          <div class="offcanvas-link-text">
+            <span class="offcanvas-link-label">סריקת פריט חדש</span>
+            <span class="offcanvas-link-desc">סריקת קוד QR או הצמדת NFC להשבה 📷</span>
+          </div>
+          <svg class="offcanvas-link-arrow-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </a>
+
+        ${(user?.role === 'admin' || user?.role === 'administrative') ? `
+          <!-- Dashboard for Staff & Admin -->
+          <a href="/dashboard.html" class="offcanvas-link ${activePage === 'dashboard' ? 'active' : ''}">
+            <div class="offcanvas-link-icon-box">
+              <svg class="retro-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+                <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+                <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+                <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+              </svg>
+            </div>
+            <div class="offcanvas-link-text">
+              <span class="offcanvas-link-label">לוח בקרה מוסדי</span>
+              <span class="offcanvas-link-desc">מדדי אבדות, השבות ופילוחים 📊</span>
+            </div>
+            <svg class="offcanvas-link-arrow-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          </a>
+        ` : ''}
+
+        ${user?.role === 'admin' ? `
+          <!-- Admin Center -->
+          <a href="/admin.html" class="offcanvas-link ${activePage === 'admin' ? 'active' : ''}">
+            <div class="offcanvas-link-icon-box">
+              <svg class="retro-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+            </div>
+            <div class="offcanvas-link-text">
+              <span class="offcanvas-link-label">ניהול מערכת</span>
+              <span class="offcanvas-link-desc">משתמשים, בתי ספר וכלל הפריטים ⚙️</span>
+            </div>
+            <svg class="offcanvas-link-arrow-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          </a>
+        ` : ''}
+      </nav>
+
+      <!-- Drawer Footer with User info & Logout -->
+      <div class="offcanvas-footer">
+        ${user ? `
+          <div class="offcanvas-user-card">
+            <img src="${user.profile_picture || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}" class="offcanvas-user-avatar" alt="${user.name}">
+            <div>
+              <strong style="display:block; font-size:0.92rem; color:var(--primary);">${user.first_name || 'משתמש'} ${user.last_name || ''}</strong>
+              <span style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">${translateRole(user.role)} • בית ספר: ${user.school_name || 'כללי'}</span>
+            </div>
+          </div>
+          <button type="button" id="drawerLogoutBtn" class="offcanvas-logout-btn">
+            <span>🚪 יציאה מהחשבון</span>
+          </button>
+        ` : `
+          <a href="/login.html" class="btn btn-primary btn-block">התחברות למערכת ➔</a>
+        `}
+      </div>
+    </aside>
+  `;
+
+  document.body.insertAdjacentHTML('beforeend', drawerMarkup);
+
+  // 4. Attach Event Listeners
+  const openBtn = document.getElementById('openMenuBtn');
+  const closeBtn = document.getElementById('closeMenuBtn');
+  const drawer = document.getElementById('shuviOffcanvasDrawer');
+  const backdrop = document.getElementById('shuviOffcanvasBackdrop');
+
+  function openDrawer() {
+    drawer?.classList.add('open');
+    backdrop?.classList.add('open');
+    document.body.style.overflow = 'hidden';
   }
+
+  function closeDrawer() {
+    drawer?.classList.remove('open');
+    backdrop?.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  openBtn?.addEventListener('click', openDrawer);
+  closeBtn?.addEventListener('click', closeDrawer);
+  backdrop?.addEventListener('click', closeDrawer);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && drawer?.classList.contains('open')) {
+      closeDrawer();
+    }
+  });
+
+  document.getElementById('logoutBtn')?.addEventListener('click', () => AuthState.logout());
+  document.getElementById('drawerLogoutBtn')?.addEventListener('click', () => AuthState.logout());
+}
+
+function translateRole(role) {
+  if (!role) return 'אורח';
+  const r = role.toLowerCase();
+  if (r.includes('admin')) return 'מנהל מערכת';
+  if (r.includes('staff') || r.includes('administrative')) return 'סגל בית ספר';
+  if (r.includes('parent') || r.includes('community')) return 'הורה';
+  if (r.includes('student')) return 'תלמיד/ה';
+  return 'עובר אורח';
 }

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>סריקת פריט חדש | שובי - כי לכל דבר יש בית</title>
+  <link rel="icon" type="image/jpeg" href="assets/images/shuvi-logo.jpg">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/scans.css">
+</head>
+<body>
+
+  <!-- Navigation Header (Rendered with RTL Off-Canvas Trigger) -->
+  <header class="app-header"></header>
+
+  <main class="container">
+
+    <!-- Hero Banner for Scanning Hub -->
+    <section class="scan-hero-banner">
+      <div class="hero-badge">🔍 מרכז סריקות והשבה הביתה</div>
+      <h1 class="hero-title">סריקת פריט חדש 📷🏷️</h1>
+      <p class="hero-desc">מצאת פריט של תלמיד או תלמידה? סרוק אותו להשבה מיידית למשפחתו — כי לכל דבר יש בית ❤️</p>
+    </section>
+
+    <!-- Scan Modes Grid -->
+    <section class="scan-modes-section">
+      <div class="scan-modes-grid">
+        <!-- 1. Camera Scan Card -->
+        <div class="scan-card" id="openCameraBtn" role="button" tabindex="0">
+          <div class="scan-icon-badge">📷</div>
+          <h2 class="scan-card-title">סריקת QR במצלמה</h2>
+          <p class="scan-card-desc">סריקה מהירה של קוד ה-QR המוטבע על הציוד או המדבקה 🏷️</p>
+          <span class="scan-card-action">פתח מצלמת סריקה ➔</span>
+        </div>
+
+        <!-- 2. NFC Tap Card -->
+        <div class="scan-card" id="tapNfcBtn" role="button" tabindex="0">
+          <div class="scan-icon-badge">📡</div>
+          <h2 class="scan-card-title">הצמדת תגית NFC</h2>
+          <p class="scan-card-desc">הצמד את גב הנייד אל שבב ה-NFC בפריט לזיהוי מיידי 🧸</p>
+          <span class="scan-card-action">הפעל קורא NFC ➔</span>
+        </div>
+      </div>
+
+      <!-- Quick Manual Code Fallback Card -->
+      <div class="manual-lookup-card">
+        <div class="manual-lookup-header">
+          <span class="manual-lookup-icon">⌨️</span>
+          <div>
+            <h3 class="manual-lookup-title">הזנת קוד תגית ידנית</h3>
+            <p class="manual-lookup-desc">אם המצלמה אינה זמינה, ניתן להקליד את קוד הפריט המוטבע (לדוגמה: SHUVI-001 או SHUVI-044):</p>
+          </div>
+        </div>
+        <div class="manual-lookup-form">
+          <input type="text" id="manualCodeInput" class="form-input" placeholder="למשל: SHUVI-001" dir="ltr" style="text-transform: uppercase;">
+          <button type="button" class="btn btn-primary" id="submitManualCodeBtn">
+            <span>בדוק פריט ➔</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scan History Section -->
+    <section class="scan-history-section">
+      <div class="section-header-row">
+        <h2 class="section-title">🕒 היסטוריית סריקות ומציאות אחרונות</h2>
+        <span class="section-subtitle">יומן תיעוד של סריקות שבוצעו במערכת</span>
+      </div>
+
+      <div class="history-list" id="historyList">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal: Camera Scanner -->
+  <div class="modal-overlay" id="cameraModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 style="font-weight:800; color:var(--primary);">📷 סריקת QR במצלמה</h3>
+        <button type="button" class="modal-close" id="closeCameraModalBtn">&times;</button>
+      </div>
+      <div class="scanner-viewport">
+        <video id="scannerVideo" class="scanner-video" playsinline></video>
+        <div class="scanner-reticle"></div>
+      </div>
+      <p style="text-align:center; font-size:0.88rem; color:var(--text-muted); margin-bottom:1rem;">
+        כוון את המצלמה אל קוד ה-QR שעל גבי הפריט
+      </p>
+
+      <!-- In-modal code entry -->
+      <div style="border-top: 1.5px dashed var(--border); padding-top: 1rem;">
+        <label style="font-size:0.88rem; display:block; margin-bottom:0.4rem; font-weight:700; color:var(--primary);">
+          או הזן קוד פריט ידנית (למשל: SHUVI-001):
+        </label>
+        <div style="display:flex; gap:0.5rem;">
+          <input type="text" id="modalManualInput" class="form-input" placeholder="הקלד קוד תגית..." dir="ltr" style="text-transform: uppercase;">
+          <button type="button" class="btn btn-primary" id="modalManualSubmitBtn">בדוק פריט ➔</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Item Scanned Found Report -->
+  <div class="modal-overlay" id="itemDetailsModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 style="font-weight:800; color:var(--primary);">פרטי הפריט שנמצא 🧸</h3>
+        <button type="button" class="modal-close" id="closeDetailsModalBtn">&times;</button>
+      </div>
+      <div id="scannedItemContent">
+        <!-- Filled dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/scan.js"></script>
+</body>
+</html>

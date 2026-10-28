@@ -3,110 +3,66 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>סריקות ופריטים | שובי - כי לכל דבר יש בית</title>
+  <title>הפריטים שלי | שובי - כי לכל דבר יש בית</title>
   <link rel="icon" type="image/jpeg" href="assets/images/shuvi-logo.jpg">
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/scans.css">
 </head>
 <body>
 
-  <!-- Navigation Header -->
+  <!-- Navigation Header (Rendered with RTL Off-Canvas Trigger) -->
   <header class="app-header"></header>
 
   <main class="container">
 
-    <!-- Top Action / Scan Hub -->
-    <section class="scan-section">
-      <div class="scan-header-text">
-        <h2>🔍 מרכז סריקות והשבה הביתה 🏠</h2>
-        <p>מצאת פריט של תלמיד או תלמידה? סרוק אותו להשבה מיידית למשפחתו — כי לכל דבר יש בית ❤️</p>
+    <!-- Hero Banner for My Items -->
+    <section class="items-hero-banner">
+      <div class="hero-text-content">
+        <div class="hero-badge">🧸 אזור הורים ותלמידים</div>
+        <h1 class="hero-title">הפריטים של הילדים שלי 🏠</h1>
+        <p class="hero-desc">מעקב וניהול כל הציוד האישי של ילדי המשפחה, דיווח על אבדות וסימון פריטים שהושבו הביתה</p>
       </div>
-
-      <div class="scan-modes-grid">
-        <!-- Camera Scan Card -->
-        <div class="scan-card" id="openCameraBtn">
-          <div class="scan-icon">📷</div>
-          <h3>סריקת QR במצלמה</h3>
-          <p>סריקה מהירה של קוד ה-QR המוטבע על הציוד 🏷️</p>
-        </div>
-
-        <!-- NFC Scan Card -->
-        <div class="scan-card" id="tapNfcBtn">
-          <div class="scan-icon">📡</div>
-          <h3>הצמדת תגית NFC</h3>
-          <p>הצמד את גב הנייד אל תגית ה-NFC בפריט 🧸</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Navigation Tabs -->
-    <nav class="tabs-nav">
-      <button class="tab-btn active" id="tabMyItemsBtn" data-tab="my-items">🧸 הפריטים של הילדים שלי 🏠</button>
-      <button class="tab-btn" id="tabHistoryBtn" data-tab="history">🕒 היסטוריית סריקות ומציאות 📜</button>
-    </nav>
-
-    <!-- TAB 1: My Items (For Community Users) -->
-    <section id="myItemsSection">
-      <div class="child-tabs-container">
-        <!-- Dynamic Children Tabs (e.g. איתי, נועה) -->
-        <div class="child-pills" id="childrenPillsContainer">
-          <!-- Loaded dynamically -->
-        </div>
-
-        <button class="btn btn-accent btn-sm" id="openAddItemModalBtn">
+      <div class="hero-actions-group">
+        <a href="/scan.html" class="btn btn-secondary btn-hero-scan" title="מעבר למרכז סריקות">
+          <span>🔍 סריקת פריט חדש</span>
+        </a>
+        <button type="button" class="btn btn-primary" id="openAddItemModalBtn">
           <span>+ רישום פריט חדש לילד 🧸</span>
         </button>
       </div>
-
-      <!-- Items Grid -->
-      <div class="items-grid" id="itemsList">
-        <!-- Rendered dynamically -->
-      </div>
     </section>
 
-    <!-- TAB 2: Scan History -->
-    <section id="historySection" style="display: none;">
-      <div class="history-list" id="historyList">
+    <!-- Children Selector Pills & Status Filter -->
+    <section class="items-controls-section">
+      <div class="child-tabs-container">
+        <div class="child-pills" id="childrenPillsContainer">
+          <!-- Loaded dynamically (e.g. יעל, איתי) -->
+        </div>
+
+        <!-- Filter items by status -->
+        <div class="status-filters" id="statusFiltersContainer">
+          <button type="button" class="filter-pill active" data-status="all">הכל</button>
+          <button type="button" class="filter-pill" data-status="Safe">🧸 אצל הילד</button>
+          <button type="button" class="filter-pill" data-status="Lost">💔 אבוד</button>
+          <button type="button" class="filter-pill" data-status="Waiting_for_pickup">🏡 ממתין להשבה</button>
+          <button type="button" class="filter-pill" data-status="Returned">❤️ הושב הביתה</button>
+        </div>
+      </div>
+
+      <!-- Items Grid: Default & Only view on this screen -->
+      <div class="items-grid" id="itemsList">
         <!-- Rendered dynamically -->
       </div>
     </section>
 
   </main>
 
-  <!-- Modal: Camera Scanner -->
-  <div class="modal-overlay" id="cameraModal">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 style="font-weight:800; color:var(--primary);">📷 סריקת QR במצלמה</h3>
-        <button class="modal-close" id="closeCameraModalBtn">&times;</button>
-      </div>
-      <div class="scanner-viewport">
-        <video id="scannerVideo" class="scanner-video" playsinline></video>
-        <div class="scanner-reticle"></div>
-      </div>
-      <p style="text-align:center; font-size:0.88rem; color:var(--text-muted); margin-bottom:1rem;">
-        כוון את המצלמה אל קוד ה-QR שעל גבי הפריט
-      </p>
-
-      <!-- Fallback or Direct Code Input -->
-      <div style="border-top: 1.5px dashed var(--border); padding-top: 1rem;">
-        <label style="font-size:0.88rem; display:block; margin-bottom:0.4rem; font-weight:700; color:var(--primary);">
-          או הזן קוד פריט ידנית (למשל: SHUVI-001):
-        </label>
-        <div style="display:flex; gap:0.5rem;">
-          <input type="text" id="manualCodeInput" class="form-input" placeholder="הקלד קוד תגית...">
-          <button class="btn btn-primary" id="submitManualCodeBtn">בדוק פריט ➔</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Item Scanned Found Report -->
+  <!-- Modal: Item Scanned / Found Report / Status Details -->
   <div class="modal-overlay" id="itemDetailsModal">
     <div class="modal-card">
       <div class="modal-header">
-        <h3 style="font-weight:800; color:var(--primary);">פרטי הפריט שנמצא 🧸</h3>
-        <button class="modal-close" id="closeDetailsModalBtn">&times;</button>
+        <h3 style="font-weight:800; color:var(--primary);">פרטי הפריט 🧸</h3>
+        <button type="button" class="modal-close" id="closeDetailsModalBtn">&times;</button>
       </div>
       <div id="scannedItemContent">
         <!-- Filled dynamically -->
@@ -119,7 +75,7 @@
     <div class="modal-card">
       <div class="modal-header">
         <h3 style="font-weight:800; color:var(--primary);">רישום פריט חדש למשפחה 🎒</h3>
-        <button class="modal-close" id="closeAddItemModalBtn">&times;</button>
+        <button type="button" class="modal-close" id="closeAddItemModalBtn">&times;</button>
       </div>
       <form id="addItemForm">
         <div class="form-group" style="margin-bottom:1rem;">
