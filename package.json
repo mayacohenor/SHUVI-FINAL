@@ -2,11 +2,11 @@
   "name": "shuvi",
   "version": "1.0.0",
   "description": "Shuvi (שובי) - Cloud-based Lost and Found System for Educational Institutions",
-  "main": "server/index.js",
+  "main": "server/server.js",
   "type": "module",
   "scripts": {
-    "start": "node server/index.js",
-    "dev": "nodemon server/index.js",
+    "start": "node server/server.js",
+    "dev": "nodemon server/server.js",
     "migrate": "node server/db/migrate.js",
     "seed": "node server/db/seed.js"
   },

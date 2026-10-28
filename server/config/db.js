@@ -5,7 +5,7 @@ dotenv.config();
 
 const { Pool } = pkg;
 
-const connectionString = process.env.DATABASE_URL;
+const connectionString = process.env.NEON_DATABASE_URL || process.env.DATABASE_URL;
 
 // Configure connection pool with Neon SSL support
 export const pool = new Pool({
