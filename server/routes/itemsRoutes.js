@@ -3,10 +3,14 @@ import {
   getItems,
   getItemByCode,
   createItem,
+  updateItem,
+  deleteItem,
   updateItemStatus,
   recordScan,
   getScanHistory,
-  getChildren
+  getChildren,
+  createChild,
+  deleteChild
 } from '../controllers/itemsController.js';
 import { authenticateToken } from '../middleware/authMiddleware.js';
 
@@ -20,7 +24,13 @@ router.get('/history', getScanHistory);
 // Protected routes (Community / Admin / Administrative)
 router.get('/', authenticateToken, getItems);
 router.post('/', authenticateToken, createItem);
+router.put('/:id', authenticateToken, updateItem);
+router.delete('/:id', authenticateToken, deleteItem);
 router.patch('/:id/status', authenticateToken, updateItemStatus);
+
+// Children endpoints
 router.get('/children', authenticateToken, getChildren);
+router.post('/children', authenticateToken, createChild);
+router.delete('/children/:id', authenticateToken, deleteChild);
 
 export default router;

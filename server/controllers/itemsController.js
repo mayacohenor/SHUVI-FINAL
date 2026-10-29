@@ -353,16 +353,137 @@ export const getChildren = async (req, res, next) => {
   try {
     const result = await query(`
       SELECT 
-        user_id as id,
-        name,
-        school_id,
-        'תלמיד/ה' as grade_class
-      FROM users 
-      WHERE role = 'Student'
-      ORDER BY user_id ASC
+        u.user_id as id,
+        u.name,
+        u.school_id,
+        COALESCE(s.name, 'מוסד חינוכי') as school_name,
+        'תלמיד/ה' as grade_class,
+        CASE 
+          WHEN u.name ILIKE '%יעל%' OR u.name ILIKE '%שירה%' OR u.name ILIKE '%נועה%' OR u.name ILIKE '%תלמידה%' OR u.name ILIKE '%מאיה%' THEN 'female'
+          ELSE 'male'
+        END as gender,
+        (SELECT COUNT(*) FROM items i WHERE i.user_id = u.user_id)::int as items_count
+      FROM users u
+      LEFT JOIN schools s ON u.school_id = s.school_id
+      WHERE u.role = 'Student'
+      ORDER BY u.user_id ASC
     `);
 
     return res.json({ success: true, data: result.rows });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Create / register new child for parent
+export const createChild = async (req, res, next) => {
+  try {
+    const { first_name, last_name, school_id, grade, class_number, gender } = req.body;
+    const fullName = `${first_name} ${last_name}`.trim();
+    const username = `student_${Date.now().toString(36)}`;
+
+    const result = await query(`
+      INSERT INTO users (name, username, role, school_id, status)
+      VALUES ($1, $2, 'Student', $3, 'Active')
+      RETURNING user_id as id, name, school_id
+    `, [fullName, username, school_id ? parseInt(school_id, 10) : 1]);
+
+    const newChild = result.rows[0];
+
+    let schoolName = '';
+    if (newChild.school_id) {
+      const sRes = await query('SELECT name FROM schools WHERE school_id = $1', [newChild.school_id]);
+      if (sRes.rows.length > 0) schoolName = sRes.rows[0].name;
+    }
+
+    const gradeClass = grade ? `${grade} ${class_number ? 'כיתה ' + class_number : ''}`.trim() : 'גן ילדים';
+
+    return res.status(201).json({
+      success: true,
+      message: 'הילד/ה נוספו בהצלחה למשפחה 🧸',
+      data: {
+        id: newChild.id,
+        name: newChild.name,
+        gender: gender || 'male',
+        school_id: newChild.school_id,
+        school_name: schoolName,
+        grade_class: gradeClass,
+        items_count: 0
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Delete child
+export const deleteChild = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    await query(`
+      DELETE FROM found_incidents 
+      WHERE tag_id IN (SELECT tag_id FROM tags WHERE item_id IN (SELECT item_id FROM items WHERE user_id = $1))
+    `, [id]);
+    await query(`
+      DELETE FROM tags 
+      WHERE item_id IN (SELECT item_id FROM items WHERE user_id = $1)
+    `, [id]);
+    await query('DELETE FROM items WHERE user_id = $1', [id]);
+    await query('DELETE FROM users WHERE user_id = $1 AND role = \'Student\'', [id]);
+    return res.json({ success: true, message: 'הילד/ה ופריטיהם הוסרו בהצלחה' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Update item details
+export const updateItem = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { name, category, image_url, status } = req.body;
+    const dbStatus = status ? toDbStatus(status) : null;
+    const finalImg = image_url || (name ? getSmartFallbackImage(name, category) : null);
+
+    const result = await query(`
+      UPDATE items
+      SET name = COALESCE($1, name),
+          category = COALESCE($2, category),
+          picture_url = COALESCE($3, picture_url),
+          status = COALESCE($4, status)
+      WHERE item_id = $5
+      RETURNING *
+    `, [name, category, finalImg, dbStatus, id]);
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'פריט לא נמצא' });
+    }
+
+    return res.json({
+      success: true,
+      message: 'הפריט עודכן בהצלחה',
+      data: {
+        ...result.rows[0],
+        image_url: result.rows[0].picture_url,
+        status: normalizeItemStatus(result.rows[0].status)
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Delete item
+export const deleteItem = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    await query('DELETE FROM found_incidents WHERE tag_id IN (SELECT tag_id FROM tags WHERE item_id = $1)', [id]);
+    await query('DELETE FROM tags WHERE item_id = $1', [id]);
+    const result = await query('DELETE FROM items WHERE item_id = $1 RETURNING item_id', [id]);
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'פריט לא נמצא' });
+    }
+    return res.json({ success: true, message: 'הפריט נמחק בהצלחה' });
   } catch (error) {
     next(error);
   }

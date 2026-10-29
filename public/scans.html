@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>הפריטים שלי | שובי - כי לכל דבר יש בית</title>
   <link rel="icon" type="image/jpeg" href="assets/images/shuvi-logo.jpg">
+  <!-- Rounded Retro Font: Varela Round -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Varela+Round&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/scans.css">
 </head>
@@ -18,16 +22,31 @@
     <!-- Hero Banner for My Items -->
     <section class="items-hero-banner">
       <div class="hero-text-content">
+        <!-- 1. Dynamic Greeting Header based on current time (e.g., ערב טוב משפחה כהן) -->
+        <div class="greeting-badge-row">
+          <div class="dynamic-greeting-header" id="dynamicGreetingHeader">
+            <span id="greetingPrefix">ערב טוב</span>
+            <span id="greetingFamilyName">משפחה כהן</span>
+            <span class="greeting-icon">🏡</span>
+          </div>
+        </div>
+
         <div class="hero-badge">🧸 אזור הורים ותלמידים</div>
         <h1 class="hero-title">הפריטים של הילדים שלי 🏠</h1>
         <p class="hero-desc">מעקב וניהול כל הציוד האישי של ילדי המשפחה, דיווח על אבדות וסימון פריטים שהושבו הביתה</p>
       </div>
+
       <div class="hero-actions-group">
         <a href="/scan.html" class="btn btn-secondary btn-hero-scan" title="מעבר למרכז סריקות">
           <span>🔍 סריקת פריט חדש</span>
         </a>
+        <!-- 3. 'My Children' Tab / Button -->
+        <button type="button" class="btn btn-secondary btn-my-children" id="openMyChildrenModalBtn" title="ניהול ילדי המשפחה">
+          <span>👨‍👩‍👧‍👦 הילדים שלי</span>
+        </button>
+        <!-- 2. Text Update: 'הוספת פריטים חדשים' (previously 'רישום פריט חדש לילד') -->
         <button type="button" class="btn btn-primary" id="openAddItemModalBtn">
-          <span>+ רישום פריט חדש לילד 🧸</span>
+          <span>+ הוספת פריטים חדשים 🧸</span>
         </button>
       </div>
     </section>
@@ -35,8 +54,14 @@
     <!-- Children Selector Pills & Status Filter -->
     <section class="items-controls-section">
       <div class="child-tabs-container">
-        <div class="child-pills" id="childrenPillsContainer">
-          <!-- Loaded dynamically (e.g. יעל, איתי) -->
+        <div class="child-pills-row">
+          <div class="child-pills" id="childrenPillsContainer">
+            <!-- Loaded dynamically (e.g. יעל, איתי) -->
+          </div>
+          <!-- Additional quick pill for My Children -->
+          <button type="button" class="btn-child-tab-pill" id="childPillManageBtn" title="פתיחת מסך הילדים שלי">
+            <span>👨‍👩‍👧‍👦 הילדים שלי</span>
+          </button>
         </div>
 
         <!-- Filter items by status -->
@@ -57,7 +82,297 @@
 
   </main>
 
-  <!-- Modal: Item Scanned / Found Report / Status Details -->
+  <!-- Modal 1: 'My Children' (הילדים שלי) List & Management -->
+  <div class="modal-overlay" id="myChildrenModal" aria-hidden="true">
+    <div class="modal-card modal-children-card">
+      <div class="modal-header">
+        <div class="modal-header-text">
+          <h3 class="modal-title" style="font-weight:900; color:var(--primary); font-size:1.35rem;">
+            <span>👨‍👩‍👧‍👦 הילדים שלי</span>
+          </h3>
+          <p class="modal-subtitle" style="font-size:0.86rem; color:var(--text-muted); margin-top:0.25rem;">
+            ניהול הילדים הרשומים במשפחה, צפייה ועריכת הפריטים שלהם
+          </p>
+        </div>
+        <button type="button" class="modal-close" id="closeMyChildrenModalBtn" aria-label="סגור חלון">&times;</button>
+      </div>
+
+      <!-- 4. Prominent 'הוספת ילד/ה' button inside My Children area -->
+      <div class="add-child-banner-box">
+        <button type="button" class="btn btn-primary btn-add-child-prominent" id="openAddChildModalBtn">
+          <!-- Teddy bear SVG icon -->
+          <svg class="bear-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 11a4 4 0 0 0-4-4 4 4 0 0 0-6 0 4 4 0 0 0-4 4c0 3 2.5 5 2.5 7h13c0-2 2.5-4 2.5-7Z"/>
+            <path d="M10 13a1.5 1.5 0 0 0 4 0"/>
+            <circle cx="8" cy="11" r="1" fill="currentColor"/>
+            <circle cx="16" cy="11" r="1" fill="currentColor"/>
+            <path d="M6 5.5a2.5 2.5 0 0 1 3.5 1"/>
+            <path d="M18 5.5a2.5 2.5 0 0 0-3.5 1"/>
+          </svg>
+          <span>הוספת ילד/ה חדש/ה למשפחה</span>
+        </button>
+      </div>
+
+      <!-- Children Cards Dynamic Container -->
+      <div class="children-cards-list" id="myChildrenCardsList">
+        <!-- Rendered dynamically via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: 'Add Child' Form (הוספת ילד/ה) -->
+  <div class="modal-overlay" id="addChildModal" aria-hidden="true">
+    <div class="modal-card modal-form-card">
+      <div class="modal-header">
+        <div class="modal-header-text">
+          <h3 class="modal-title" style="font-weight:900; color:var(--primary); font-size:1.3rem;">
+            <span>🧸 הוספת ילד/ה למשפחה</span>
+          </h3>
+          <p class="modal-subtitle" style="font-size:0.85rem; color:var(--text-muted); margin-top:0.2rem;">
+            הגדרת ילד/ה חדש/ה לשיוך פריטים וסריקות מהירות
+          </p>
+        </div>
+        <button type="button" class="modal-close" id="closeAddChildModalBtn" aria-label="סגור חלון">&times;</button>
+      </div>
+
+      <form id="addChildForm">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="childFirstName">שם פרטי *</label>
+            <input type="text" id="childFirstName" class="form-input" placeholder="למשל: נועם" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="childLastName">שם משפחה *</label>
+            <input type="text" id="childLastName" class="form-input" placeholder="למשל: כהן" required>
+          </div>
+        </div>
+
+        <div class="form-grid-2" style="margin-top:0.85rem;">
+          <div class="form-group">
+            <label class="form-label" for="childGenderSelect">מגדר (Gender) *</label>
+            <select id="childGenderSelect" class="form-input">
+              <option value="female">👧 בת / נקבה</option>
+              <option value="male">👦 בן / זכר</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="childSchoolSelect">מוסד חינוכי *</label>
+            <select id="childSchoolSelect" class="form-input" required>
+              <!-- Populated dynamically from schools list -->
+            </select>
+          </div>
+        </div>
+
+        <!-- Grade & Class Number (Conditional: Only enabled/shown if NOT a kindergarten) -->
+        <div class="form-grid-2 conditional-school-fields" id="schoolClassFieldsRow" style="margin-top:0.85rem;">
+          <div class="form-group" id="childGradeGroup">
+            <label class="form-label" for="childGradeSelect">שכבת גיל / כיתה (Grade) *</label>
+            <select id="childGradeSelect" class="form-input">
+              <option value="כיתה א'">כיתה א'</option>
+              <option value="כיתה ב'">כיתה ב'</option>
+              <option value="כיתה ג'">כיתה ג'</option>
+              <option value="כיתה ד'" selected>כיתה ד'</option>
+              <option value="כיתה ה'">כיתה ה'</option>
+              <option value="כיתה ו'">כיתה ו'</option>
+              <option value="כיתה ז'">כיתה ז'</option>
+              <option value="כיתה ח'">כיתה ח'</option>
+              <option value="כיתה ט'">כיתה ט'</option>
+              <option value="כיתה י'">כיתה י'</option>
+              <option value="כיתה יא'">כיתה י"א</option>
+              <option value="כיתה יב'">כיתה י"ב</option>
+            </select>
+          </div>
+          <div class="form-group" id="childClassNumberGroup">
+            <label class="form-label" for="childClassNumberSelect">מספר כיתה (Class Number) *</label>
+            <select id="childClassNumberSelect" class="form-input">
+              <option value="1">1</option>
+              <option value="2" selected>2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+              <option value="7">7</option>
+              <option value="8">8</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Kindergarten Notice banner (shown when kindergarten selected) -->
+        <div class="kindergarten-notice" id="kindergartenNotice" style="display:none;">
+          <span style="font-size:1.25rem;">🏡</span>
+          <span>במוסד זה (גן ילדים/פעוטון) אין חלוקה לכיתות ומספרי כיתה — שדות אלו מבוטלים אוטומטית.</span>
+        </div>
+
+        <div class="modal-actions" style="margin-top:1.5rem; display:flex; justify-content:flex-end; gap:0.75rem;">
+          <button type="button" class="btn btn-secondary" id="cancelAddChildModalBtn">ביטול</button>
+          <button type="submit" class="btn btn-primary" id="saveChildSubmitBtn">
+            <span>💾 שמור ילד/ה במערכת</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 3: Child Items Management (Opened when clicking Edit ✏️ on a child) -->
+  <div class="modal-overlay" id="childItemsManageModal" aria-hidden="true">
+    <div class="modal-card modal-children-card">
+      <div class="modal-header">
+        <div class="modal-header-text">
+          <div style="display:flex; align-items:center; gap:0.5rem;">
+            <button type="button" class="btn-back-link" id="backToChildrenBtn" title="חזרה לרשימת הילדים">← חזרה לילדים</button>
+            <h3 class="modal-title" style="font-weight:900; color:var(--primary); font-size:1.35rem;">
+              <span>ניהול פריטים עבור: <span id="managedChildNameTitle" style="color:var(--secondary-hover);">יעל</span> 🎒</span>
+            </h3>
+          </div>
+          <p class="modal-subtitle" style="font-size:0.86rem; color:var(--text-muted); margin-top:0.25rem;">
+            עריכת פריטים קיימים, מחיקת פריטים והוספת פריט חדש עבור ילד/ה זה
+          </p>
+        </div>
+        <button type="button" class="modal-close" id="closeChildItemsManageBtn" aria-label="סגור חלון">&times;</button>
+      </div>
+
+      <!-- Action bar to add item directly for this child -->
+      <div class="manage-child-actions-bar">
+        <button type="button" class="btn btn-primary btn-sm" id="addChildDirectItemBtn">
+          <span>+ הוספת פריט חדש לילד/ה זה 🧸</span>
+        </button>
+        <span class="managed-child-count-pill" id="managedChildCountPill">0 פריטים</span>
+      </div>
+
+      <!-- List of items for this child with Edit and Delete options -->
+      <div class="child-managed-items-list" id="childManagedItemsList">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Edit Single Item Details -->
+  <div class="modal-overlay" id="editItemModal" aria-hidden="true">
+    <div class="modal-card modal-form-card">
+      <div class="modal-header">
+        <h3 style="font-weight:800; color:var(--primary);">עריכת פריט ✏️</h3>
+        <button type="button" class="modal-close" id="closeEditItemModalBtn">&times;</button>
+      </div>
+      <form id="editItemForm">
+        <input type="hidden" id="editItemId">
+        <div class="form-group" style="margin-bottom:1rem;">
+          <label class="form-label" for="editItemName">שם הפריט</label>
+          <input type="text" id="editItemName" class="form-input" required>
+        </div>
+        <div class="form-group" style="margin-bottom:1rem;">
+          <label class="form-label" for="editItemCategory">קטגוריה</label>
+          <select id="editItemCategory" class="form-input">
+            <option value="ביגוד">🧥 ביגוד ומעילים</option>
+            <option value="בקבוקים">🍶 בקבוקים וכלי אוכל</option>
+            <option value="ציוד לימודי">✏️ קלמרים וספרים</option>
+            <option value="ציוד ספורט">⚽ ציוד ספורט וכדורים</option>
+            <option value="אלקטרוניקה">⌚ שעונים ואלקטרוניקה</option>
+            <option value="תיקים">🎒 תיקים וילקוטים</option>
+            <option value="שונות/אחר">🧸 אחר / צעצועים ושונות</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:1rem;">
+          <label class="form-label" for="editItemStatus">סטטוס פריט</label>
+          <select id="editItemStatus" class="form-input">
+            <option value="Safe">🧸 אצל הילד / בטוח</option>
+            <option value="Lost">💔 אבוד</option>
+            <option value="Waiting_for_pickup">🏡 ממתין להשבה</option>
+            <option value="Returned">❤️ הושב הביתה</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:1.5rem;">
+          <label class="form-label" for="editItemImageUrl">קישור לתמונה (URL)</label>
+          <input type="text" id="editItemImageUrl" class="form-input">
+        </div>
+        <div class="modal-actions" style="display:flex; justify-content:flex-end; gap:0.75rem;">
+          <button type="button" class="btn btn-secondary" id="cancelEditItemBtn">ביטול</button>
+          <button type="submit" class="btn btn-primary">שמור שינויים ➔</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 5: Add New Item (Register New Item Modal - Retro Child-Friendly Design) -->
+  <div class="modal-overlay" id="addItemModal">
+    <div class="modal-card item-modal-card">
+      <div class="modal-header">
+        <div class="modal-header-text">
+          <h3 class="modal-title" style="font-weight:900; color:var(--primary); font-size:1.35rem; display:flex; align-items:center; gap:0.5rem;">
+            <span>הוספת פריטים חדשים</span>
+            <span>🎒</span>
+          </h3>
+          <p class="modal-subtitle" style="font-size:0.86rem; color:var(--text-muted); margin-top:0.25rem;">
+            רישום פריט אישי חדש ושיוכו לילדי המשפחה למניעת אובדן
+          </p>
+        </div>
+        <button type="button" class="modal-close" id="closeAddItemModalBtn" aria-label="סגור חלון">&times;</button>
+      </div>
+
+      <form id="addItemForm" class="retro-craft-form">
+        <div class="form-group">
+          <label class="form-label" for="newItemName">שם הפריט *</label>
+          <input type="text" id="newItemName" class="form-input" placeholder="למשל: מעיל חורף כחול" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="newItemChildSelect">שיוך לילד/ה *</label>
+          <select id="newItemChildSelect" class="form-input" required></select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="newItemCategory">קטגוריה</label>
+          <select id="newItemCategory" class="form-input">
+            <option value="ביגוד">🧥 ביגוד ומעילים</option>
+            <option value="בקבוקים">🍶 בקבוקים וכלי אוכל</option>
+            <option value="ציוד לימודי">✏️ קלמרים וספרים</option>
+            <option value="ציוד ספורט">⚽ ציוד ספורט וכדורים</option>
+            <option value="אלקטרוניקה">⌚ שעונים ואלקטרוניקה</option>
+            <option value="תיקים">🎒 תיקים וילקוטים</option>
+            <option value="שונות/אחר">🧸 אחר / צעצועים ושונות</option>
+          </select>
+        </div>
+
+        <!-- 1. File Upload: Replaces URL text input with standard file upload & preview -->
+        <div class="form-group">
+          <label class="form-label" for="newItemImageFile">תמונת הפריט מהמכשיר</label>
+          <div class="file-upload-wrapper">
+            <label for="newItemImageFile" class="file-upload-box">
+              <input type="file" id="newItemImageFile" class="file-upload-input" accept="image/*">
+              <div class="file-upload-content">
+                <span class="file-upload-icon">📷</span>
+                <span class="file-upload-text" id="itemFileUploadLabel">בחר תמונה מהטלפון או המחשב</span>
+              </div>
+            </label>
+            <div class="avatar-preview-box" id="itemImagePreviewBox" style="display:none;">
+              <img id="itemImagePreviewImg" src="" alt="תצוגה מקדימה" class="item-preview-thumb">
+              <button type="button" id="removeItemImageBtn" class="avatar-remove-btn" title="הסר תמונה">✕</button>
+            </div>
+          </div>
+          <input type="hidden" id="newItemImageData">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="newItemNotes">הערות וסימני זיהוי</label>
+          <textarea id="newItemNotes" class="form-input form-textarea" rows="2" placeholder="למשל: רשום 'יונתן' על התווית הפנימית"></textarea>
+        </div>
+
+        <!-- 2. Save Button Icon: Inline theme SVG icon replacing the standard arrow -->
+        <button type="submit" class="btn btn-primary btn-block btn-save-item-retro" id="saveItemSubmitBtn">
+          <svg class="btn-retro-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 11a4 4 0 0 0-4-4 4 4 0 0 0-6 0 4 4 0 0 0-4 4c0 3 2.5 5 2.5 7h13c0-2 2.5-4 2.5-7Z"/>
+            <circle cx="8" cy="11" r="1" fill="currentColor"/>
+            <circle cx="16" cy="11" r="1" fill="currentColor"/>
+            <path d="M10 13a1.5 1.5 0 0 0 4 0"/>
+            <path d="M6 5.5a2.5 2.5 0 0 1 3.5 1"/>
+            <path d="M18 5.5a2.5 2.5 0 0 0-3.5 1"/>
+          </svg>
+          <span>שמור פריט למערכת</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 6: Item Scanned Details -->
   <div class="modal-overlay" id="itemDetailsModal">
     <div class="modal-card">
       <div class="modal-header">
@@ -67,45 +382,6 @@
       <div id="scannedItemContent">
         <!-- Filled dynamically -->
       </div>
-    </div>
-  </div>
-
-  <!-- Modal: Add New Item -->
-  <div class="modal-overlay" id="addItemModal">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 style="font-weight:800; color:var(--primary);">רישום פריט חדש למשפחה 🎒</h3>
-        <button type="button" class="modal-close" id="closeAddItemModalBtn">&times;</button>
-      </div>
-      <form id="addItemForm">
-        <div class="form-group" style="margin-bottom:1rem;">
-          <label class="form-label">שם הפריט</label>
-          <input type="text" id="newItemName" class="form-input" placeholder="למשל: מעיל חורף כחול" required>
-        </div>
-        <div class="form-group" style="margin-bottom:1rem;">
-          <label class="form-label">שיוך לילד</label>
-          <select id="newItemChildSelect" class="form-input" required></select>
-        </div>
-        <div class="form-group" style="margin-bottom:1rem;">
-          <label class="form-label">קטגוריה</label>
-          <select id="newItemCategory" class="form-input">
-            <option value="ביגוד">🧥 ביגוד ומעילים</option>
-            <option value="בקבוקים">🍶 בקבוקים וכלי אוכל</option>
-            <option value="ציוד לימודי">✏️ קלמרים וספרים</option>
-            <option value="אלקטרוניקה">⌚ שעונים ואלקטרוניקה</option>
-            <option value="אחר">🧸 אחר / צעצועים</option>
-          </select>
-        </div>
-        <div class="form-group" style="margin-bottom:1rem;">
-          <label class="form-label">קישור לתמונה (URL)</label>
-          <input type="url" id="newItemImageUrl" class="form-input" placeholder="https://..." value="https://images.unsplash.com/photo-1544441893-675973e31985?w=400">
-        </div>
-        <div class="form-group" style="margin-bottom:1.5rem;">
-          <label class="form-label">הערות וסימני זיהוי</label>
-          <textarea id="newItemNotes" class="form-input" rows="2" placeholder="למשל: רשום 'יונתן' על התווית הפנימית"></textarea>
-        </div>
-        <button type="submit" class="btn btn-primary btn-block">שמור פריט למערכת ➔</button>
-      </form>
     </div>
   </div>
 
