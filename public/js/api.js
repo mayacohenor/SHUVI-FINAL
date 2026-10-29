@@ -195,19 +195,20 @@ export function setupNavigation(activePage = '') {
           </div>
         </a>
 
-        <!-- 3. Contact Us (צור קשר) -->
+        <!-- 3. Messages & Inquiries (הודעות ופניות) -->
         <a href="/contact.html" class="offcanvas-link ${activePage === 'contact' ? 'active' : ''}">
-          <div class="offcanvas-link-icon-box">
+          <div class="offcanvas-link-icon-box" style="position:relative;">
             <!-- Retro Mail & Envelope SVG -->
             <svg class="retro-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="2" y="4" width="20" height="16" rx="3"></rect>
               <path d="M22 7l-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
               <path d="M12 11v.01" stroke-width="3"></path>
             </svg>
+            <span class="sidebar-unread-badge" id="sidebarInboxBadge" style="display:none;">0</span>
           </div>
           <div class="offcanvas-link-text">
-            <span class="offcanvas-link-label">צור קשר</span>
-            <span class="offcanvas-link-desc">פניות, עזרה ודיווח לצוות בית הספר 💌</span>
+            <span class="offcanvas-link-label">הודעות ופניות</span>
+            <span class="offcanvas-link-desc">תיבת הודעות, פניות ומענה מצוות המוסד 💌</span>
           </div>
         </a>
 
@@ -726,6 +727,35 @@ export function setupNavigation(activePage = '') {
   });
 
   window._shuviOpenProfileModal = openProfileModal;
+
+  // Initialize live sidebar unread inbox counter
+  updateSidebarInboxBadge();
+}
+
+export function getInboxUnreadCount() {
+  try {
+    const raw = localStorage.getItem('shuvi_user_inbox_messages');
+    if (!raw) {
+      return 2; // Default mock unread count for initial demo
+    }
+    const list = JSON.parse(raw);
+    return list.filter(m => m.status === 'unread').length;
+  } catch (e) {
+    return 0;
+  }
+}
+
+export function updateSidebarInboxBadge(count) {
+  const badge = document.getElementById('sidebarInboxBadge');
+  if (!badge) return;
+
+  const finalCount = typeof count === 'number' ? count : getInboxUnreadCount();
+  if (finalCount > 0) {
+    badge.textContent = finalCount > 99 ? '99+' : String(finalCount);
+    badge.style.display = 'flex';
+  } else {
+    badge.style.display = 'none';
+  }
 }
 
 function translateRole(role) {

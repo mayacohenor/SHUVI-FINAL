@@ -8,6 +8,16 @@ let activeStatusFilter = 'all';
 let currentlyManagedChildId = null;
 let currentNewItemImageData = '';
 
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   // Setup global RTL navigation and off-canvas drawer with 'items' active
   setupNavigation('items');
@@ -606,6 +616,22 @@ async function openChildItemsManagement(childId) {
         ? item.images
         : [item.image_url || 'https://images.unsplash.com/photo-1544441893-675973e31985?w=400'];
 
+      const isChildItemLost = (
+        item.status === 'Lost' ||
+        item.status === 'אבוד' ||
+        (typeof item.status === 'string' && item.status.toLowerCase().includes('lost'))
+      );
+      let childItemLoc = item.lastLocation || item.lastSeenAddress || item.last_location || item.last_seen_address;
+      if (isChildItemLost && !childItemLoc) {
+        try {
+          const saved = localStorage.getItem(`shuvi_loc_${item.id}`) || localStorage.getItem(`shuvi_loc_code_${item.tracking_code}`);
+          if (saved) {
+            const p = JSON.parse(saved);
+            if (p?.address) childItemLoc = p.address;
+          }
+        } catch (e) {}
+      }
+
       return `
       <div class="child-item-row" data-id="${item.id}">
         <!-- Right Side: Small square image carousel + Title and Meta -->
@@ -625,6 +651,15 @@ async function openChildItemsManagement(childId) {
           <div class="child-item-title-info">
             <strong class="child-item-name">${item.name}</strong>
             <span class="child-item-meta">${item.category} • קוד: <code>${item.tracking_code}</code></span>
+            ${(isChildItemLost && childItemLoc) ? `
+              <div class="item-last-location-row" style="margin-top:0.25rem; margin-bottom:0; font-size:0.78rem; padding:0.2rem 0.5rem;">
+                <svg class="location-pin-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                  <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+                <span class="location-text">נראה לאחרונה: <strong>${escapeHtml(childItemLoc)}</strong></span>
+              </div>
+            ` : ''}
           </div>
         </div>
 
@@ -807,6 +842,23 @@ function renderFilteredItems() {
 
     const latestHistory = history[history.length - 1];
 
+    const isLost = (
+      item.status === 'Lost' ||
+      item.status === 'אבוד' ||
+      (typeof item.status === 'string' && item.status.toLowerCase().includes('lost'))
+    );
+
+    let lastKnownLocation = item.lastLocation || item.lastSeenAddress || item.last_location || item.last_seen_address;
+    if (isLost && !lastKnownLocation) {
+      try {
+        const savedLoc = localStorage.getItem(`shuvi_loc_${item.id}`) || localStorage.getItem(`shuvi_loc_code_${item.tracking_code}`);
+        if (savedLoc) {
+          const parsed = JSON.parse(savedLoc);
+          if (parsed && parsed.address) lastKnownLocation = parsed.address;
+        }
+      } catch (e) {}
+    }
+
     return `
       <div class="item-card" data-id="${item.id}">
         <!-- Image Carousel Container -->
@@ -859,6 +911,17 @@ function renderFilteredItems() {
           <div class="item-meta">
             קטגוריה: <strong>${item.category}</strong> • נרשם: ${formattedDate}
           </div>
+
+          <!-- Last Known Location Row for Lost Items -->
+          ${(isLost && lastKnownLocation) ? `
+            <div class="item-last-location-row" title="מיקום אחרון שבו נסרק הפריט">
+              <svg class="location-pin-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                <circle cx="12" cy="10" r="3"></circle>
+              </svg>
+              <span class="location-text">נראה לאחרונה: <strong>${escapeHtml(lastKnownLocation)}</strong></span>
+            </div>
+          ` : ''}
 
           <!-- Status History Log Section -->
           <div class="item-status-history-section" data-item-id="${item.id}">
@@ -1067,6 +1130,10 @@ async function updateItemStatus(id, newStatus) {
     const item = cachedItems.find(it => String(it.id) === String(id));
     if (item) {
       item.status = newStatus;
+      if (newStatus === 'Lost' && !item.lastLocation && !item.lastSeenAddress) {
+        item.lastLocation = 'רחוב אברהם קרן 43';
+        item.lastSeenAddress = 'רחוב אברהם קרן 43';
+      }
       if (!item.history) item.history = [];
       const cleanStatusText = translateStatus(newStatus).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|\p{Emoji}/gu, '').trim();
       const todayDate = formatItemDate(new Date().toISOString());

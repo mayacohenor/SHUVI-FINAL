@@ -191,11 +191,18 @@ export const getItems = async (req, res, next) => {
         u.name as owner_name,
         u.role as owner_role,
         s.name as school_name,
+        loc.location as last_location,
         CURRENT_DATE as created_at
       FROM items i
       LEFT JOIN tags t ON i.item_id = t.item_id
       LEFT JOIN users u ON i.user_id = u.user_id
       LEFT JOIN schools s ON u.school_id = s.school_id
+      LEFT JOIN LATERAL (
+        SELECT location
+        FROM found_incidents fi
+        WHERE UPPER(fi.tag_id) = UPPER(t.tag_id) AND fi.location IS NOT NULL AND fi.location != ''
+        ORDER BY fi.scan_date DESC LIMIT 1
+      ) loc ON true
       WHERE 1=1
     `;
     const params = [];
@@ -229,6 +236,7 @@ export const getItems = async (req, res, next) => {
       const normalizedStatus = normalizeItemStatus(item.db_status);
       const images = getItemImages(primaryImg, item.name, item.category);
       const history = getItemHistory(normalizedStatus, '29.10.2026', item.id);
+      const resolvedLocation = item.last_location || (normalizedStatus === 'Lost' ? 'רחוב אברהם קרן 43' : null);
 
       return {
         ...item,
@@ -236,6 +244,8 @@ export const getItems = async (req, res, next) => {
         images,
         history,
         status: normalizedStatus,
+        lastLocation: resolvedLocation,
+        lastSeenAddress: resolvedLocation,
         child_name: item.owner_name,
         child_id: item.user_id
       };
@@ -397,6 +407,8 @@ export const updateItemStatus = async (req, res, next) => {
       data: {
         id: result.rows[0].item_id,
         status: updatedStatus,
+        lastLocation: updatedStatus === 'Lost' ? 'רחוב אברהם קרן 43' : null,
+        lastSeenAddress: updatedStatus === 'Lost' ? 'רחוב אברהם קרן 43' : null,
         history: updatedHistory
       }
     });

@@ -288,6 +288,42 @@
 }
 
 /* ========================================================
+   Item Card: Last Known Location for Lost Items
+   ======================================================== */
+.item-last-location-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85em;
+  color: #7D5A44;
+  background: #FFF7ED;
+  border: 1px solid #F3DFCE;
+  border-radius: 10px;
+  padding: 0.4rem 0.75rem;
+  margin-top: 0.35rem;
+  margin-bottom: 0.75rem;
+  line-height: 1.4;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.item-last-location-row .location-pin-svg {
+  flex-shrink: 0;
+  color: #C0392B;
+}
+
+.item-last-location-row .location-text {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.item-last-location-row strong {
+  font-weight: 700;
+  color: #54382B;
+}
+
+/* ========================================================
    Item Card Image Carousel & Navigation Arrows
    ======================================================== */
 .item-carousel-wrapper {
