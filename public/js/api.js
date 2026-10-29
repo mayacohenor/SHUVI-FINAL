@@ -249,21 +249,36 @@ export function setupNavigation(activePage = '') {
       <!-- Drawer Footer with User info & Subtle Secondary Logout -->
       <div class="offcanvas-footer">
         ${user ? `
-          <div class="offcanvas-user-card">
-            <img src="${user.profile_picture || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}" class="offcanvas-user-avatar" alt="${user.name}">
+          <div class="offcanvas-user-card" id="sidebarUserProfileTrigger" role="button" tabindex="0" title="לחץ לעריכת הפרופיל האישי שלך">
+            <img src="${user.profile_picture || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}" class="offcanvas-user-avatar" id="sidebarUserAvatarImg" alt="${user.first_name || 'משתמש'}">
             <div class="offcanvas-user-info">
-              <strong class="offcanvas-user-name">${user.first_name || 'משתמש'} ${user.last_name || ''}</strong>
-              <span class="offcanvas-user-meta">${translateRole(user.role)} • בית ספר: ${user.school_name || 'כללי'}</span>
+              <strong class="offcanvas-user-name" id="sidebarUserNameText">${user.first_name || 'משתמש'} ${user.last_name || ''}</strong>
+              <span class="offcanvas-user-meta" id="sidebarUserMetaText">${translateRole(user.role)} • בית ספר: ${user.school_name || 'כללי'}</span>
             </div>
+            <span class="offcanvas-user-card-edit-badge" title="עריכת פרופיל אישי">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+            </span>
           </div>
-          <button type="button" id="drawerLogoutBtn" class="offcanvas-logout-btn" title="יציאה מהחשבון" aria-label="יציאה מהחשבון">
-            <svg class="logout-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-              <polyline points="16 17 21 12 16 7"></polyline>
-              <line x1="21" y1="12" x2="9" y2="12"></line>
-            </svg>
-            <span>יציאה מהחשבון</span>
-          </button>
+          <div class="offcanvas-footer-actions">
+            <button type="button" id="sidebarEditProfileBtn" class="offcanvas-action-pill-btn offcanvas-edit-profile-btn" title="עריכת פרופיל אישי" aria-label="עריכת פרופיל אישי">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+              <span>עריכת פרופיל</span>
+            </button>
+            <button type="button" id="drawerLogoutBtn" class="offcanvas-action-pill-btn offcanvas-logout-btn" title="יציאה מהחשבון" aria-label="יציאה מהחשבון">
+              <svg class="logout-icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+              <span>יציאה</span>
+            </button>
+          </div>
         ` : `
           <a href="/login.html" class="btn btn-primary btn-block">התחברות למערכת ➔</a>
         `}
@@ -273,7 +288,97 @@ export function setupNavigation(activePage = '') {
 
   document.body.insertAdjacentHTML('beforeend', drawerMarkup);
 
-  // 4. Inject Global Mobile Floating Action Button (FAB)
+  // 4. Inject Global User Profile Edit Modal
+  document.getElementById('userProfileEditModal')?.remove();
+  const profileModalMarkup = `
+    <div class="modal-overlay" id="userProfileEditModal" aria-hidden="true">
+      <div class="modal-card modal-form-card profile-edit-modal-card">
+        <div class="modal-header">
+          <div class="modal-header-text">
+            <h3 class="modal-title" style="font-weight:900; color:var(--primary); font-size:1.35rem; display:flex; align-items:center; gap:0.5rem;">
+              <span>👤 עריכת פרופיל אישי</span>
+            </h3>
+            <p class="modal-subtitle" style="font-size:0.86rem; color:var(--text-muted); margin-top:0.25rem;">
+              עדכון פרטי המשתמש, דוא"ל, תמונת פרופיל וניהול ילדי המשפחה
+            </p>
+          </div>
+          <button type="button" class="modal-close" id="closeProfileModalBtn" aria-label="סגור חלון">&times;</button>
+        </div>
+
+        <form id="userProfileEditForm" class="retro-craft-form">
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="profileFirstName">שם פרטי *</label>
+              <input type="text" id="profileFirstName" class="form-input" placeholder="למשל: מאיה" required autocomplete="off">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="profileLastName">שם משפחה *</label>
+              <input type="text" id="profileLastName" class="form-input" placeholder="למשל: כהן-אור" required autocomplete="off">
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top:0.85rem;">
+            <label class="form-label" for="profileEmail">כתובת דוא"ל (Email) *</label>
+            <input type="email" id="profileEmail" class="form-input" placeholder="למשל: maya@shuvi.co.il" dir="ltr" required autocomplete="off">
+          </div>
+
+          <!-- Profile Picture File Upload -->
+          <div class="form-group" style="margin-top:0.85rem;">
+            <label class="form-label">תמונת פרופיל</label>
+            <div class="file-upload-wrapper profile-file-wrapper">
+              <label for="profilePicFileInput" class="file-upload-box">
+                <input type="file" id="profilePicFileInput" class="file-upload-input" accept="image/*">
+                <div class="file-upload-content">
+                  <span class="file-upload-icon">📷</span>
+                  <span class="file-upload-text" id="profilePicFileLabel">בחר תמונה מהמכשיר (PNG, JPG, WebP)</span>
+                </div>
+              </label>
+              <div class="avatar-preview-box" id="profilePicPreviewContainer" style="display:none;">
+                <img id="profilePicPreviewImg" src="" alt="תצוגה מקדימה" class="avatar-preview-thumb">
+                <button type="button" id="removeProfilePicBtn" class="avatar-remove-btn" title="הסר תמונה">✕</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Nested Section: Family Children Management -->
+          <div class="profile-children-section">
+            <div class="profile-children-header">
+              <div class="profile-children-header-text">
+                <span class="profile-children-badge">👨‍👩‍👧‍👦 המשפחה שלי</span>
+                <h4 class="profile-children-title">ניהול ילדי המשפחה</h4>
+                <p class="profile-children-desc">שיוך ילדים, מוסדות חינוך וסריקת חפצים אישיים</p>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="profileAddChildBtn">
+                <span>+ הוספת ילד/ה</span>
+              </button>
+            </div>
+
+            <!-- Children dynamic list -->
+            <div class="profile-children-list" id="profileChildrenList">
+              <!-- Rendered dynamically -->
+            </div>
+
+            <div class="profile-children-footer">
+              <button type="button" class="btn-link-action" id="profileManageAllChildrenBtn">
+                <span>מעבר לניהול ילדים ופריטים מלא ➔</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Modal Footer Actions with Save Changes -->
+          <div class="modal-form-actions" style="margin-top:1.5rem; display:flex; justify-content:space-between; align-items:center; gap:0.75rem;">
+            <button type="button" class="btn btn-secondary" id="cancelProfileModalBtn">ביטול</button>
+            <button type="submit" id="saveProfileBtn" class="btn btn-primary btn-save-profile" style="padding:0.75rem 1.75rem; font-weight:800; border-radius:9999px;">
+              <span>💾 שמור שינויים</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+  document.body.insertAdjacentHTML('beforeend', profileModalMarkup);
+
+  // 5. Inject Global Mobile Floating Action Button (FAB)
   document.getElementById('mobileReportFoundFab')?.remove();
   const fabMarkup = `
     <a href="/scan.html" class="btn-report-found-fab mobile-fab" id="mobileReportFoundFab" title="מצאתם אבידה? סרקו כאן" aria-label="מצאתם אבידה? סרקו כאן">
@@ -288,7 +393,7 @@ export function setupNavigation(activePage = '') {
   `;
   document.body.insertAdjacentHTML('beforeend', fabMarkup);
 
-  // 5. Attach Event Listeners
+  // 6. Attach Drawer Event Listeners
   const openBtn = document.getElementById('openMenuBtn');
   const avatarBtn = document.getElementById('headerAvatarBtn');
   const closeBtn = document.getElementById('closeMenuBtn');
@@ -313,12 +418,292 @@ export function setupNavigation(activePage = '') {
   backdrop?.addEventListener('click', closeDrawer);
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && drawer?.classList.contains('open')) {
-      closeDrawer();
+    if (e.key === 'Escape') {
+      if (profileModal?.classList.contains('active')) {
+        closeProfileModal();
+      } else if (drawer?.classList.contains('open')) {
+        closeDrawer();
+      }
     }
   });
 
   document.getElementById('drawerLogoutBtn')?.addEventListener('click', () => AuthState.logout());
+
+  // 7. Setup Edit Profile Modal Logic
+  const profileModal = document.getElementById('userProfileEditModal');
+  const profileForm = document.getElementById('userProfileEditForm');
+  const profileTriggerCard = document.getElementById('sidebarUserProfileTrigger');
+  const profileTriggerBtn = document.getElementById('sidebarEditProfileBtn');
+  const closeProfileBtn = document.getElementById('closeProfileModalBtn');
+  const cancelProfileBtn = document.getElementById('cancelProfileModalBtn');
+  const profilePicInput = document.getElementById('profilePicFileInput');
+  const profilePicPreviewContainer = document.getElementById('profilePicPreviewContainer');
+  const profilePicPreviewImg = document.getElementById('profilePicPreviewImg');
+  const removeProfilePicBtn = document.getElementById('removeProfilePicBtn');
+  const profilePicLabel = document.getElementById('profilePicFileLabel');
+  const profileChildrenList = document.getElementById('profileChildrenList');
+  const profileAddChildBtn = document.getElementById('profileAddChildBtn');
+  const profileManageAllBtn = document.getElementById('profileManageAllChildrenBtn');
+
+  let currentProfilePicData = '';
+
+  // Setup placeholder clear on focus (Retro UI system standard)
+  profileForm?.querySelectorAll('input[placeholder]').forEach(inp => {
+    inp.addEventListener('focus', () => {
+      inp.dataset.savedPlaceholder = inp.placeholder;
+      inp.placeholder = '';
+    });
+    inp.addEventListener('blur', () => {
+      if (inp.dataset.savedPlaceholder) {
+        inp.placeholder = inp.dataset.savedPlaceholder;
+      }
+    });
+  });
+
+  function renderProfileChildrenList() {
+    if (!profileChildrenList) return;
+    const children = window._shuviChildren || [];
+    if (!children || children.length === 0) {
+      profileChildrenList.innerHTML = `
+        <div style="text-align:center; padding:1rem; color:var(--text-muted); font-size:0.86rem;">
+          <p>טרם נרשמו ילדים למשפחה</p>
+          <button type="button" class="btn-link-action" id="profileAddFirstChildBtn" style="margin-top:0.35rem; font-size:0.82rem;">+ לחץ כאן להוספת ילד/ה ראשון/ה</button>
+        </div>
+      `;
+      document.getElementById('profileAddFirstChildBtn')?.addEventListener('click', () => {
+        closeProfileModal();
+        if (document.getElementById('openAddChildModalBtn')) {
+          document.getElementById('openAddChildModalBtn').click();
+        } else {
+          window.location.href = '/scans.html';
+        }
+      });
+      return;
+    }
+
+    profileChildrenList.innerHTML = children.map(child => {
+      const emoji = (child.gender === 'female' || (child.name || '').includes('יעל')) ? '👧' : '👦';
+      const cName = child.name || `${child.first_name || ''} ${child.last_name || ''}`.trim() || 'ילד/ה';
+      let cClass = child.grade_class || child.school_name || 'כללי';
+      if (!cClass.includes('גן') && !cClass.includes('כיתה') && !cClass.includes('פעוטון') && child.grade_class) {
+        cClass = `כיתה ${child.grade_class}`;
+      }
+
+      return `
+        <div class="profile-child-row">
+          <div class="profile-child-avatar">${emoji}</div>
+          <div class="profile-child-info">
+            <span class="profile-child-name">${cName}</span>
+            <span class="profile-child-class">${cClass}</span>
+          </div>
+          <div class="profile-child-actions">
+            <button type="button" class="profile-child-btn-edit" data-id="${child.id}" title="עריכת פרטי ${cName}" aria-label="עריכה">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+              </svg>
+            </button>
+            <button type="button" class="profile-child-btn-delete" data-id="${child.id}" title="מחיקת ${cName}" aria-label="מחיקה">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // Attach row edit/delete triggers
+    profileChildrenList.querySelectorAll('.profile-child-btn-edit').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cId = btn.dataset.id;
+        closeProfileModal();
+        if (window._shuviOpenEditChild) {
+          window._shuviOpenEditChild(cId);
+        } else {
+          window.location.href = '/scans.html';
+        }
+      });
+    });
+
+    profileChildrenList.querySelectorAll('.profile-child-btn-delete').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cId = btn.dataset.id;
+        if (window._shuviDeleteChild) {
+          window._shuviDeleteChild(cId);
+          setTimeout(renderProfileChildrenList, 300);
+        } else {
+          window.location.href = '/scans.html';
+        }
+      });
+    });
+  }
+
+  function openProfileModal() {
+    closeDrawer();
+    const currentUser = AuthState.getUser();
+    if (!currentUser) {
+      window.location.href = '/login.html';
+      return;
+    }
+
+    const firstNameInp = document.getElementById('profileFirstName');
+    const lastNameInp = document.getElementById('profileLastName');
+    const emailInp = document.getElementById('profileEmail');
+
+    if (firstNameInp) firstNameInp.value = currentUser.first_name || '';
+    if (lastNameInp) lastNameInp.value = currentUser.last_name || '';
+    if (emailInp) emailInp.value = currentUser.email || '';
+
+    currentProfilePicData = currentUser.profile_picture || '';
+    if (currentProfilePicData && profilePicPreviewImg && profilePicPreviewContainer) {
+      profilePicPreviewImg.src = currentProfilePicData;
+      profilePicPreviewContainer.style.display = 'block';
+      if (profilePicLabel) profilePicLabel.textContent = 'תמונת פרופיל קיימת (לחץ להחלפה)';
+    } else if (profilePicPreviewContainer) {
+      profilePicPreviewContainer.style.display = 'none';
+      if (profilePicLabel) profilePicLabel.textContent = 'בחר תמונה מהמכשיר (PNG, JPG, WebP)';
+    }
+
+    renderProfileChildrenList();
+
+    profileModal?.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeProfileModal() {
+    profileModal?.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  profileTriggerCard?.addEventListener('click', openProfileModal);
+  profileTriggerBtn?.addEventListener('click', openProfileModal);
+  closeProfileBtn?.addEventListener('click', closeProfileModal);
+  cancelProfileBtn?.addEventListener('click', closeProfileModal);
+
+  profileModal?.addEventListener('click', (e) => {
+    if (e.target === profileModal) closeProfileModal();
+  });
+
+  // Profile picture file upload
+  profilePicInput?.addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      showToast('נא לבחור קובץ תמונה תקין', 'error');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (loadEvent) => {
+      currentProfilePicData = loadEvent.target.result;
+      if (profilePicPreviewImg) profilePicPreviewImg.src = currentProfilePicData;
+      if (profilePicPreviewContainer) profilePicPreviewContainer.style.display = 'block';
+      if (profilePicLabel) profilePicLabel.textContent = file.name;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  removeProfilePicBtn?.addEventListener('click', () => {
+    currentProfilePicData = '';
+    if (profilePicInput) profilePicInput.value = '';
+    if (profilePicPreviewContainer) profilePicPreviewContainer.style.display = 'none';
+    if (profilePicLabel) profilePicLabel.textContent = 'בחר תמונה מהמכשיר (PNG, JPG, WebP)';
+  });
+
+  // Children section action buttons
+  profileAddChildBtn?.addEventListener('click', () => {
+    closeProfileModal();
+    if (document.getElementById('openAddChildModalBtn')) {
+      document.getElementById('openAddChildModalBtn').click();
+    } else {
+      window.location.href = '/scans.html';
+    }
+  });
+
+  profileManageAllBtn?.addEventListener('click', () => {
+    closeProfileModal();
+    if (document.getElementById('openMyChildrenModalBtn')) {
+      document.getElementById('openMyChildrenModalBtn').click();
+    } else {
+      window.location.href = '/scans.html';
+    }
+  });
+
+  // Save profile submit
+  profileForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const firstName = document.getElementById('profileFirstName')?.value.trim();
+    const lastName = document.getElementById('profileLastName')?.value.trim();
+    const email = document.getElementById('profileEmail')?.value.trim();
+
+    if (!firstName || !lastName) {
+      showToast('נא למלא שם פרטי ושם משפחה', 'error');
+      return;
+    }
+
+    if (!email) {
+      showToast('נא להזין כתובת דוא"ל', 'error');
+      document.getElementById('profileEmail')?.focus();
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showToast('נא להזין כתובת דוא"ל תקינה (למשל: name@domain.com)', 'error');
+      document.getElementById('profileEmail')?.focus();
+      return;
+    }
+
+    const saveBtn = document.getElementById('saveProfileBtn');
+    const origHtml = saveBtn.innerHTML;
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = '<span>שומר שינויים...</span>';
+
+    try {
+      const payload = {
+        first_name: firstName,
+        last_name: lastName,
+        email,
+        profile_picture: currentProfilePicData || undefined
+      };
+
+      const res = await API.put('/auth/profile', payload);
+
+      if (res.user) {
+        AuthState.setUser(res.user);
+      }
+      if (res.token) {
+        AuthState.setToken(res.token);
+      }
+
+      // Update sidebar footer UI immediately
+      const nameText = document.getElementById('sidebarUserNameText');
+      const avatarImg = document.getElementById('sidebarUserAvatarImg');
+      if (nameText) nameText.textContent = `${firstName} ${lastName}`;
+      if (avatarImg && res.user?.profile_picture) avatarImg.src = res.user.profile_picture;
+
+      // Update header mini-avatar if present
+      const headerAvatar = document.querySelector('.header-mini-avatar');
+      if (headerAvatar && res.user?.profile_picture) headerAvatar.src = res.user.profile_picture;
+
+      // If page has a dynamic profile update hook (e.g. Scans greeting)
+      if (typeof window._shuviOnProfileUpdated === 'function') {
+        window._shuviOnProfileUpdated(res.user);
+      }
+
+      showToast('הפרופיל עודכן בהצלחה! ✨', 'success');
+      closeProfileModal();
+    } catch (err) {
+      showToast(err.message || 'שגיאה בעדכון הפרופיל', 'error');
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.innerHTML = origHtml;
+    }
+  });
+
+  window._shuviOpenProfileModal = openProfileModal;
 }
 
 function translateRole(role) {

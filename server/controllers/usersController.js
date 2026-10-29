@@ -41,14 +41,14 @@ export const getAllUsers = async (req, res, next) => {
 // Create new user (Admin CRUD)
 export const createUser = async (req, res, next) => {
   try {
-    const { first_name, last_name, username, role, school_id, profile_picture } = req.body;
+    const { first_name, last_name, username, email, role, school_id, profile_picture } = req.body;
     const fullName = `${first_name} ${last_name}`.trim();
 
     const result = await query(`
-      INSERT INTO users (name, username, role, school_id, profile_picture, status, password_hash)
-      VALUES ($1, $2, $3, $4, $5, 'Active', '$2a$10$f6B0h3v4fVpI7QjT5hV/QOXUuQzfvN9r0L9oJ0q0uY9T1U2v3W4Xy')
-      RETURNING user_id as id, name, username, role, school_id, profile_picture, status
-    `, [fullName, username, role || 'Parent', school_id || 1, profile_picture]);
+      INSERT INTO users (name, username, email, role, school_id, profile_picture, status, password_hash)
+      VALUES ($1, $2, $3, $4, $5, $6, 'Active', '$2a$10$f6B0h3v4fVpI7QjT5hV/QOXUuQzfvN9r0L9oJ0q0uY9T1U2v3W4Xy')
+      RETURNING user_id as id, name, username, email, role, school_id, profile_picture, status
+    `, [fullName, username, email || null, role || 'Parent', school_id || 1, profile_picture]);
 
     return res.status(201).json({
       success: true,
@@ -57,6 +57,7 @@ export const createUser = async (req, res, next) => {
         ...result.rows[0],
         first_name,
         last_name,
+        email: result.rows[0].email || email || '',
         items_scanned_count: 0,
         items_lost_count: 0
       }
@@ -70,15 +71,15 @@ export const createUser = async (req, res, next) => {
 export const updateUser = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { first_name, last_name, username, role, profile_picture } = req.body;
+    const { first_name, last_name, username, email, role, profile_picture } = req.body;
     const fullName = `${first_name} ${last_name}`.trim();
 
     const result = await query(`
       UPDATE users 
-      SET name = $1, username = $2, role = $3, profile_picture = COALESCE($4, profile_picture)
-      WHERE user_id = $5
-      RETURNING user_id as id, name, username, role, profile_picture
-    `, [fullName, username, role, profile_picture, id]);
+      SET name = $1, username = $2, email = $3, role = $4, profile_picture = COALESCE($5, profile_picture)
+      WHERE user_id = $6
+      RETURNING user_id as id, name, username, email, role, profile_picture
+    `, [fullName, username, email || null, role, profile_picture, id]);
 
     if (result.rows.length === 0) {
       return res.status(404).json({ success: false, message: 'משתמש לא נמצא' });
@@ -90,7 +91,8 @@ export const updateUser = async (req, res, next) => {
       data: {
         ...result.rows[0],
         first_name,
-        last_name
+        last_name,
+        email: result.rows[0].email || email || ''
       }
     });
   } catch (error) {

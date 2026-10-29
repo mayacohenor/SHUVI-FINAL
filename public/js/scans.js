@@ -36,6 +36,27 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadSchools();
   await loadChildren();
   await loadItems();
+
+  // Expose hooks for the global Edit Profile modal
+  window._shuviOnProfileUpdated = () => {
+    updateDynamicGreeting();
+    loadChildren();
+    loadItems();
+  };
+  window._shuviOpenEditChild = (childId) => openEditChildModal(parseInt(childId, 10));
+  window._shuviDeleteChild = async (childId) => {
+    const child = cachedChildren.find(c => String(c.id) === String(childId));
+    const childName = child ? child.name : 'הילד/ה';
+    if (!confirm(`האם אתה בטוח שברצונך למחוק את ${childName}?`)) return;
+    try {
+      await API.delete(`/items/children/${childId}`);
+      showToast(`${childName} נמחק/ה בהצלחה מהמערכת`, 'success');
+      await loadChildren();
+      await loadItems();
+    } catch (err) {
+      showToast(err.message || 'שגיאה במחיקת הילד/ה', 'error');
+    }
+  };
 });
 
 // ========================================================
@@ -281,6 +302,7 @@ async function loadChildren() {
   try {
     const res = await API.get('/items/children');
     cachedChildren = res.data || [];
+    window._shuviChildren = cachedChildren;
 
     const container = document.getElementById('childrenPillsContainer');
     const select = document.getElementById('newItemChildSelect');

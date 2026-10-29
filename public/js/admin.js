@@ -63,14 +63,14 @@ function setupTabs() {
 async function loadUsers() {
   const tbody = document.getElementById('usersTableBody');
   if (!tbody) return;
-  tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:1.5rem;">טוען משתמשים...</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:1.5rem;">טוען משתמשים...</td></tr>';
 
   try {
     const res = await API.get('/users');
     allUsers = res.data || [];
     renderUsers(allUsers);
   } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="9" style="color:red; text-align:center;">שגיאה בטעינת משתמשים: ${err.message}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10" style="color:red; text-align:center;">שגיאה בטעינת משתמשים: ${err.message}</td></tr>`;
   }
 }
 
@@ -79,7 +79,7 @@ function renderUsers(users) {
   if (!tbody) return;
 
   if (users.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:1.5rem; color:#8b949e;">לא נמצאו משתמשים</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:1.5rem; color:#8b949e;">לא נמצאו משתמשים</td></tr>';
     return;
   }
 
@@ -90,6 +90,11 @@ function renderUsers(users) {
       </td>
       <td class="col-name"><strong>${u.first_name} ${u.last_name}</strong></td>
       <td class="col-username"><code class="username-tag">${u.username}</code></td>
+      <td class="col-email">
+        <span class="table-email-cell" dir="ltr" title="${u.email || ''}">
+          ${u.email ? u.email : '<span style="opacity:0.4;">—</span>'}
+        </span>
+      </td>
       <td class="col-role">
         <span class="badge ${u.role === 'admin' ? 'badge-returned' : u.role === 'administrative' ? 'badge-waiting' : 'badge-possession'}">
           ${u.role}
@@ -124,6 +129,7 @@ function filterUsers(query) {
     u.first_name.toLowerCase().includes(q) ||
     u.last_name.toLowerCase().includes(q) ||
     u.username.toLowerCase().includes(q) ||
+    (u.email && u.email.toLowerCase().includes(q)) ||
     u.role.toLowerCase().includes(q)
   );
   renderUsers(filtered);
@@ -337,6 +343,7 @@ function setupUserModals() {
   function resetModal() {
     form.reset();
     document.getElementById('editUserId').value = '';
+    if (document.getElementById('userEmail')) document.getElementById('userEmail').value = '';
     currentAvatarData = '';
     if (avatarPreviewContainer) avatarPreviewContainer.style.display = 'none';
     if (fileUploadLabel) fileUploadLabel.textContent = 'בחר תמונה מהמכשיר (PNG, JPG, WebP)';
@@ -349,6 +356,19 @@ function setupUserModals() {
     cards.forEach(c => c.remove());
     updateChildrenCount();
   }
+
+  // Placeholder clean on focus (Retro Design System Standard)
+  form.querySelectorAll('input[placeholder]').forEach(inp => {
+    inp.addEventListener('focus', () => {
+      inp.dataset.savedPlaceholder = inp.placeholder;
+      inp.placeholder = '';
+    });
+    inp.addEventListener('blur', () => {
+      if (inp.dataset.savedPlaceholder) {
+        inp.placeholder = inp.dataset.savedPlaceholder;
+      }
+    });
+  });
 
   openBtn?.addEventListener('click', () => {
     resetModal();
@@ -375,12 +395,25 @@ function setupUserModals() {
     const firstName = document.getElementById('userFirstName').value.trim();
     const lastName = document.getElementById('userLastName').value.trim();
     const username = document.getElementById('userUsername').value.trim();
+    const email = (document.getElementById('userEmail')?.value || '').trim();
     const role = document.getElementById('userRole').value;
     const schoolName = document.getElementById('userSchool').value;
     const editId = document.getElementById('editUserId').value;
 
     if (!firstName || !lastName) {
       showToast('נא למלא שם פרטי ושם משפחה למשתמש הראשי', 'error');
+      return;
+    }
+
+    if (!email) {
+      showToast('נא להזין כתובת דוא"ל למשתמש', 'error');
+      document.getElementById('userEmail')?.focus();
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showToast('נא להזין כתובת דוא"ל תקינה (למשל: name@domain.com)', 'error');
+      document.getElementById('userEmail')?.focus();
       return;
     }
 
@@ -428,6 +461,7 @@ function setupUserModals() {
       first_name: firstName,
       last_name: lastName,
       username: username,
+      email: email,
       role: role,
       school_name: schoolName,
       profile_picture: currentAvatarData || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100',
@@ -502,6 +536,9 @@ function openEditUser(id) {
   document.getElementById('userFirstName').value = user.first_name || '';
   document.getElementById('userLastName').value = user.last_name || '';
   document.getElementById('userUsername').value = user.username || '';
+  if (document.getElementById('userEmail')) {
+    document.getElementById('userEmail').value = user.email || '';
+  }
   document.getElementById('userRole').value = user.role || 'community';
   if (document.getElementById('userSchool')) {
     document.getElementById('userSchool').value = user.school_name || 'בית ספר יסודי אלון';
