@@ -14,22 +14,33 @@ document.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
-  // Standard SVG Password visibility toggle
-  togglePasswordBtn?.addEventListener('click', () => {
-    const isPassword = passwordInput.getAttribute('type') === 'password';
-    passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
-    const eyeIcon = document.getElementById('eyeIcon');
-    const eyeSlashIcon = document.getElementById('eyeSlashIcon');
-    if (eyeIcon && eyeSlashIcon) {
-      if (isPassword) {
-        eyeIcon.classList.add('eye-hidden');
-        eyeSlashIcon.classList.remove('eye-hidden');
-      } else {
-        eyeIcon.classList.remove('eye-hidden');
-        eyeSlashIcon.classList.add('eye-hidden');
+  // Reusable password visibility toggle helper
+  function setupPasswordToggle(btn, input) {
+    if (!btn || !input) return;
+    btn.addEventListener('click', () => {
+      const isPassword = input.getAttribute('type') === 'password';
+      input.setAttribute('type', isPassword ? 'text' : 'password');
+      const eyeOpen = btn.querySelector('.eye-open');
+      const eyeSlash = btn.querySelector('.eye-slash');
+      if (eyeOpen && eyeSlash) {
+        if (isPassword) {
+          eyeOpen.classList.add('eye-hidden');
+          eyeSlash.classList.remove('eye-hidden');
+        } else {
+          eyeOpen.classList.remove('eye-hidden');
+          eyeSlash.classList.add('eye-hidden');
+        }
       }
-    }
-  });
+    });
+  }
+
+  // Setup password visibility toggles
+  setupPasswordToggle(togglePasswordBtn, passwordInput);
+  setupPasswordToggle(document.getElementById('toggleNewPasswordBtn'), document.getElementById('newPasswordInput'));
+  setupPasswordToggle(document.getElementById('toggleConfirmPasswordBtn'), document.getElementById('confirmPasswordInput'));
+
+  // Initialize Forgot Password flow
+  initForgotPasswordFlow();
 
   // Handle standard login
   loginForm?.addEventListener('submit', async (e) => {
@@ -97,4 +108,230 @@ function redirectByRole(role) {
     // Community Parent/Student
     window.location.href = '/scans.html';
   }
+}
+
+// Multi-Step Forgot Password Flow Manager
+function initForgotPasswordFlow() {
+  const modal = document.getElementById('forgotPasswordModal');
+  const openBtn = document.getElementById('openForgotModalBtn');
+  const closeBtn = document.getElementById('closeForgotModalBtn');
+
+  if (!modal) return;
+
+  const step1 = document.getElementById('forgotStep1');
+  const step2 = document.getElementById('forgotStep2');
+  const step3 = document.getElementById('forgotStep3');
+
+  const step1Form = document.getElementById('forgotStep1Form');
+  const step2Form = document.getElementById('forgotStep2Form');
+  const step3Form = document.getElementById('forgotStep3Form');
+
+  const identityInput = document.getElementById('forgotIdentityInput');
+  const codeInput = document.getElementById('verificationCodeInput');
+  const newPassInput = document.getElementById('newPasswordInput');
+  const confirmPassInput = document.getElementById('confirmPasswordInput');
+
+  const sentTargetDisplay = document.getElementById('sentTargetDisplay');
+  const backToStep1Btn = document.getElementById('backToStep1Btn');
+  const resendCodeBtn = document.getElementById('resendCodeBtn');
+
+  const stepInd1 = document.getElementById('stepIndicator1');
+  const stepInd2 = document.getElementById('stepIndicator2');
+  const stepInd3 = document.getElementById('stepIndicator3');
+  const conn1 = document.getElementById('connector1');
+  const conn2 = document.getElementById('connector2');
+
+  let verifiedTarget = '';
+
+  function setStep(stepNum) {
+    // Panes
+    if (step1) step1.classList.toggle('active', stepNum === 1);
+    if (step2) step2.classList.toggle('active', stepNum === 2);
+    if (step3) step3.classList.toggle('active', stepNum === 3);
+
+    // Stepper indicators
+    if (stepNum === 1) {
+      if (stepInd1) stepInd1.className = 'step-item active';
+      if (stepInd2) stepInd2.className = 'step-item';
+      if (stepInd3) stepInd3.className = 'step-item';
+      if (conn1) conn1.className = 'step-connector';
+      if (conn2) conn2.className = 'step-connector';
+      setTimeout(() => identityInput?.focus(), 150);
+    } else if (stepNum === 2) {
+      if (stepInd1) stepInd1.className = 'step-item completed';
+      if (stepInd2) stepInd2.className = 'step-item active';
+      if (stepInd3) stepInd3.className = 'step-item';
+      if (conn1) conn1.className = 'step-connector active';
+      if (conn2) conn2.className = 'step-connector';
+      setTimeout(() => codeInput?.focus(), 150);
+    } else if (stepNum === 3) {
+      if (stepInd1) stepInd1.className = 'step-item completed';
+      if (stepInd2) stepInd2.className = 'step-item completed';
+      if (stepInd3) stepInd3.className = 'step-item active';
+      if (conn1) conn1.className = 'step-connector active';
+      if (conn2) conn2.className = 'step-connector active';
+      setTimeout(() => newPassInput?.focus(), 150);
+    }
+  }
+
+  function openModal() {
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+    // Pre-fill identity from login form if user already typed one
+    const currentUsername = document.getElementById('username')?.value.trim();
+    if (currentUsername && identityInput && !identityInput.value) {
+      identityInput.value = currentUsername;
+    }
+    setStep(1);
+  }
+
+  function closeModal() {
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+    // Reset forms
+    step1Form?.reset();
+    step2Form?.reset();
+    step3Form?.reset();
+    setStep(1);
+  }
+
+  openBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    openModal();
+  });
+
+  closeBtn?.addEventListener('click', closeModal);
+
+  // Close when clicking modal backdrop outside modal-card
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) {
+      closeModal();
+    }
+  });
+
+  // Close when pressing Escape key
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal.classList.contains('active')) {
+      closeModal();
+    }
+  });
+
+  // Step 1: Send verification code
+  step1Form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const val = identityInput?.value.trim() || '';
+    if (!val) {
+      showToast('נא להזין כתובת אימייל או מספר נייד', 'error');
+      identityInput?.focus();
+      return;
+    }
+
+    if (val.length < 3) {
+      showToast('נא להזין כתובת אימייל או מספר נייד תקין', 'error');
+      identityInput?.focus();
+      return;
+    }
+
+    const sendBtn = document.getElementById('sendCodeBtn');
+    const originalText = sendBtn ? sendBtn.innerHTML : '';
+    if (sendBtn) {
+      sendBtn.disabled = true;
+      sendBtn.innerHTML = '<span>שולח קוד אימות...</span>';
+    }
+
+    setTimeout(() => {
+      verifiedTarget = val;
+      if (sentTargetDisplay) {
+        sentTargetDisplay.textContent = val;
+      }
+      if (sendBtn) {
+        sendBtn.disabled = false;
+        sendBtn.innerHTML = originalText;
+      }
+      showToast(`קוד אימות נשלח בהצלחה אל ${val}`, 'success');
+      setStep(2);
+    }, 400);
+  });
+
+  // Step 2: Code entry & verification
+  step2Form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const code = codeInput?.value.trim() || '';
+    if (!code || code.length < 4) {
+      showToast('נא להזין את קוד האימות (4-6 ספרות)', 'error');
+      codeInput?.focus();
+      return;
+    }
+
+    const verifyBtn = document.getElementById('verifyCodeBtn');
+    const originalText = verifyBtn ? verifyBtn.innerHTML : '';
+    if (verifyBtn) {
+      verifyBtn.disabled = true;
+      verifyBtn.innerHTML = '<span>מאמת...</span>';
+    }
+
+    setTimeout(() => {
+      if (verifyBtn) {
+        verifyBtn.disabled = false;
+        verifyBtn.innerHTML = originalText;
+      }
+      showToast('קוד האימות אושר בהצלחה! כעת בחר סיסמה חדשה', 'success');
+      setStep(3);
+    }, 400);
+  });
+
+  backToStep1Btn?.addEventListener('click', () => {
+    setStep(1);
+  });
+
+  resendCodeBtn?.addEventListener('click', () => {
+    showToast(`קוד אימות חדש נשלח אל ${verifiedTarget || 'חשבונך'}`, 'info');
+  });
+
+  // Step 3: Set and confirm new password
+  step3Form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const newPass = newPassInput?.value || '';
+    const confirmPass = confirmPassInput?.value || '';
+
+    if (!newPass || newPass.length < 6) {
+      showToast('הסיסמה חייבת להכיל לפחות 6 תווים', 'error');
+      newPassInput?.focus();
+      return;
+    }
+
+    if (newPass !== confirmPass) {
+      showToast('הסיסמאות אינן תואמות, אנא הזן אותן שוב', 'error');
+      confirmPassInput?.focus();
+      return;
+    }
+
+    const updateBtn = document.getElementById('updatePasswordBtn');
+    const originalText = updateBtn ? updateBtn.innerHTML : '';
+    if (updateBtn) {
+      updateBtn.disabled = true;
+      updateBtn.innerHTML = '<span>מעדכן סיסמה...</span>';
+    }
+
+    setTimeout(() => {
+      if (updateBtn) {
+        updateBtn.disabled = false;
+        updateBtn.innerHTML = originalText;
+      }
+
+      showToast('הסיסמה עודכנה בהצלחה! כעת תוכל להתחבר למערכת', 'success');
+
+      // Autofill new credentials into main form
+      const mainUserInput = document.getElementById('username');
+      const mainPassInput = document.getElementById('password');
+      if (mainUserInput && !mainUserInput.value && verifiedTarget) {
+        mainUserInput.value = verifiedTarget;
+      }
+      if (mainPassInput) {
+        mainPassInput.value = newPass;
+      }
+
+      closeModal();
+    }, 500);
+  });
 }

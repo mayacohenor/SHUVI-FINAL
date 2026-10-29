@@ -30,15 +30,18 @@
         <div class="input-wrapper">
           <input type="password" id="password" class="form-input" placeholder="הזן סיסמה" required>
           <button type="button" id="togglePasswordBtn" class="password-toggle-btn" aria-label="הצג או הסתר סיסמה" title="הצג/הסתר סיסמה">
-            <svg id="eyeIcon" class="eye-svg" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <svg id="eyeIcon" class="eye-svg eye-open" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
               <circle cx="12" cy="12" r="3"></circle>
             </svg>
-            <svg id="eyeSlashIcon" class="eye-svg eye-hidden" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg id="eyeSlashIcon" class="eye-svg eye-slash eye-hidden" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
               <line x1="1" y1="1" x2="23" y2="23"></line>
             </svg>
           </button>
+        </div>
+        <div class="forgot-password-row">
+          <button type="button" id="openForgotModalBtn" class="forgot-password-link">שכחתי סיסמא?</button>
         </div>
       </div>
 
@@ -116,6 +119,130 @@
         <circle cx="82" cy="17" r="1.8" fill="#C87A50"/>
         <circle cx="76" cy="31" r="1.8" fill="#D49B55"/>
       </svg>
+    </div>
+  </div>
+
+  <!-- Forgot Password Multi-Step Modal -->
+  <div class="modal-overlay" id="forgotPasswordModal" aria-hidden="true">
+    <div class="modal-card forgot-modal-card">
+      <div class="modal-header">
+        <div class="modal-header-text">
+          <h3 class="modal-title">איפוס סיסמה 🔑</h3>
+          <p class="modal-subtitle">שחזור גישה למערכת שובי ב-3 שלבים פשוטים</p>
+        </div>
+        <button type="button" class="modal-close" id="closeForgotModalBtn" aria-label="סגור חלון">&times;</button>
+      </div>
+
+      <!-- 3-Step Progress Indicator -->
+      <div class="stepper-container" aria-label="שלבי שחזור סיסמה">
+        <div class="step-item active" id="stepIndicator1">
+          <div class="step-bubble">1</div>
+          <span class="step-label">זיהוי</span>
+        </div>
+        <div class="step-connector" id="connector1"></div>
+        <div class="step-item" id="stepIndicator2">
+          <div class="step-bubble">2</div>
+          <span class="step-label">קוד אימות</span>
+        </div>
+        <div class="step-connector" id="connector2"></div>
+        <div class="step-item" id="stepIndicator3">
+          <div class="step-bubble">3</div>
+          <span class="step-label">סיסמה חדשה</span>
+        </div>
+      </div>
+
+      <!-- Step 1: Identity Verification -->
+      <div class="step-pane active" id="forgotStep1">
+        <p class="step-description">
+          הזן את כתובת האימייל או מספר הטלפון הנייד ששויכו לחשבונך. נשלח אליך קוד אימות חד-פעמי:
+        </p>
+        <form id="forgotStep1Form">
+          <div class="form-group">
+            <label for="forgotIdentityInput" class="form-label">אימייל או מספר טלפון נייד</label>
+            <div class="input-wrapper">
+              <input type="text" id="forgotIdentityInput" class="form-input" placeholder="למשל: user@school.edu או 0501234567" required autocomplete="username">
+            </div>
+          </div>
+          <button type="submit" id="sendCodeBtn" class="btn btn-primary btn-block">
+            <span>שלח קוד אימות ➔</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Step 2: Code Entry -->
+      <div class="step-pane" id="forgotStep2">
+        <p class="step-description">
+          קוד אימות בן 6 ספרות נשלח אל <strong id="sentTargetDisplay" class="sent-target-highlight"></strong>.<br>
+          הזן את הקוד להמשך:
+        </p>
+        <form id="forgotStep2Form">
+          <div class="form-group">
+            <label for="verificationCodeInput" class="form-label">קוד אימות (6 ספרות)</label>
+            <div class="input-wrapper">
+              <input type="text" id="verificationCodeInput" class="form-input code-input" placeholder="123456" maxlength="6" inputmode="numeric" autocomplete="one-time-code" required>
+            </div>
+            <div class="resend-row">
+              <span>לא קיבלת את הקוד?</span>
+              <button type="button" id="resendCodeBtn" class="resend-link">שלח שוב</button>
+            </div>
+          </div>
+          <div class="step-actions">
+            <button type="button" id="backToStep1Btn" class="btn btn-secondary">
+              <span>← חזרה</span>
+            </button>
+            <button type="submit" id="verifyCodeBtn" class="btn btn-primary">
+              <span>אמת קוד ➔</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Step 3: New Password -->
+      <div class="step-pane" id="forgotStep3">
+        <p class="step-description">
+          האימות עבר בהצלחה! בחר כעת סיסמה חדשה לחשבונך:
+        </p>
+        <form id="forgotStep3Form">
+          <div class="form-group">
+            <label for="newPasswordInput" class="form-label">סיסמה חדשה</label>
+            <div class="input-wrapper">
+              <input type="password" id="newPasswordInput" class="form-input" placeholder="לפחות 6 תווים" required autocomplete="new-password">
+              <button type="button" id="toggleNewPasswordBtn" class="password-toggle-btn" aria-label="הצג או הסתר סיסמה" title="הצג/הסתר סיסמה">
+                <svg class="eye-svg eye-open" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg class="eye-svg eye-slash eye-hidden" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="confirmPasswordInput" class="form-label">אימות סיסמה חדשה</label>
+            <div class="input-wrapper">
+              <input type="password" id="confirmPasswordInput" class="form-input" placeholder="הזן שוב את הסיסמה" required autocomplete="new-password">
+              <button type="button" id="toggleConfirmPasswordBtn" class="password-toggle-btn" aria-label="הצג או הסתר סיסמה" title="הצג/הסתר סיסמה">
+                <svg class="eye-svg eye-open" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg class="eye-svg eye-slash eye-hidden" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" id="updatePasswordBtn" class="btn btn-primary btn-block">
+            <span>עדכן סיסמא ➔</span>
+          </button>
+        </form>
+      </div>
+
     </div>
   </div>
 
