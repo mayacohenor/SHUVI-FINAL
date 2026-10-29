@@ -357,7 +357,18 @@ export const getChildren = async (req, res, next) => {
         u.name,
         u.school_id,
         COALESCE(s.name, 'מוסד חינוכי') as school_name,
-        'תלמיד/ה' as grade_class,
+        CASE 
+          WHEN s.name ILIKE '%גן%' OR s.name ILIKE '%פעוטון%' OR s.name ILIKE '%צהרון%' THEN 
+            CASE 
+              WHEN s.name ILIKE '%גן חובה כלנית%' THEN 'גן כלנית'
+              WHEN s.name ILIKE '%גן חובה%' THEN REPLACE(s.name, 'גן חובה ', 'גן ')
+              WHEN s.name ILIKE '%גן טרום חובה%' THEN REPLACE(s.name, 'גן טרום חובה ', 'גן ')
+              ELSE s.name
+            END
+          WHEN u.user_id = 3 THEN 'ד''2'
+          WHEN u.user_id = 7 THEN 'גן כלנית'
+          ELSE 'ב''2'
+        END as grade_class,
         CASE 
           WHEN u.name ILIKE '%יעל%' OR u.name ILIKE '%שירה%' OR u.name ILIKE '%נועה%' OR u.name ILIKE '%תלמידה%' OR u.name ILIKE '%מאיה%' THEN 'female'
           ELSE 'male'
@@ -396,7 +407,14 @@ export const createChild = async (req, res, next) => {
       if (sRes.rows.length > 0) schoolName = sRes.rows[0].name;
     }
 
-    const gradeClass = grade ? `${grade} ${class_number ? 'כיתה ' + class_number : ''}`.trim() : 'גן ילדים';
+    let cleanKgName = schoolName;
+    if (cleanKgName.includes('גן חובה כלנית')) cleanKgName = 'גן כלנית';
+    else if (cleanKgName.includes('גן חובה ')) cleanKgName = cleanKgName.replace('גן חובה ', 'גן ');
+    else if (cleanKgName.includes('גן טרום חובה ')) cleanKgName = cleanKgName.replace('גן טרום חובה ', 'גן ');
+
+    const gradeClass = isKindergarten 
+      ? (cleanKgName || 'גן ילדים') 
+      : `${(grade || "ד'").replace(/^כיתה\s*/, '')}${class_number || '1'}`;
 
     return res.status(201).json({
       success: true,

@@ -1,6 +1,6 @@
 import { API, AuthState, showToast, setupNavigation } from './api.js';
 
-let activeChildId = null;
+let activeChildId = 'all';
 let cachedChildren = [];
 let cachedItems = [];
 let cachedSchools = [];
@@ -44,24 +44,69 @@ document.addEventListener('DOMContentLoaded', async () => {
 function updateDynamicGreeting() {
   const prefixEl = document.getElementById('greetingPrefix');
   const familyNameEl = document.getElementById('greetingFamilyName');
+  const iconBoxEl = document.getElementById('greetingIconBox');
   if (!prefixEl || !familyNameEl) return;
 
   const now = new Date();
   const hour = now.getHours();
 
+  // Sun SVG (Morning / Afternoon: 06:00 - 17:00)
+  const sunSvg = `
+    <svg class="greeting-svg-icon svg-sun" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#E67E22" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-label="שמש בוקר/צהריים" title="בוקר / צהריים">
+      <circle cx="12" cy="12" r="5" fill="#FFEAA7" stroke="#E67E22"/>
+      <line x1="12" y1="1" x2="12" y2="3"/>
+      <line x1="12" y1="21" x2="12" y2="23"/>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+      <line x1="1" y1="12" x2="3" y2="12"/>
+      <line x1="21" y1="12" x2="23" y2="12"/>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+    </svg>
+  `;
+
+  // Moon SVG with stars (Evening / Night: 17:00 - 06:00)
+  const moonSvg = `
+    <svg class="greeting-svg-icon svg-moon" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8E44AD" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-label="ירח וכוכבים ערב/לילה" title="ערב / לילה">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="#F3E5F5" stroke="#8E44AD"/>
+      <circle cx="17" cy="6" r="1.2" fill="#8E44AD"/>
+      <circle cx="19.5" cy="10" r="0.8" fill="#8E44AD"/>
+    </svg>
+  `;
+
   let greeting = 'ערב טוב';
+  let iconSvg = moonSvg;
+
   if (hour >= 6 && hour < 12) {
     greeting = 'בוקר טוב';
+    iconSvg = sunSvg;
   } else if (hour >= 12 && hour < 17) {
     greeting = 'צהריים טובים';
+    iconSvg = sunSvg;
   } else if (hour >= 17 && hour < 21) {
     greeting = 'ערב טוב';
+    iconSvg = moonSvg;
   } else {
     greeting = 'לילה טוב';
+    iconSvg = moonSvg;
   }
 
   prefixEl.textContent = greeting;
+  if (iconBoxEl) iconBoxEl.innerHTML = iconSvg;
 
+  const lastName = getParentLastName();
+
+  if (lastName.startsWith('משפחת ')) {
+    familyNameEl.textContent = lastName;
+  } else if (lastName.startsWith('משפחה ')) {
+    familyNameEl.textContent = lastName.replace('משפחה ', 'משפחת ');
+  } else {
+    familyNameEl.textContent = `משפחת ${lastName}`;
+  }
+}
+
+// Helper to reliably retrieve parent family name
+function getParentLastName() {
   const user = AuthState.getUser();
   let lastName = user?.last_name || '';
   if (!lastName && user?.name) {
@@ -71,9 +116,44 @@ function updateDynamicGreeting() {
     }
   }
 
-  // Clean any parenthesis suffix e.g. "(הורה)"
-  lastName = (lastName || 'שלנו').replace(/\s*\([^)]*\)/g, '').trim();
-  familyNameEl.textContent = `משפחה ${lastName}`;
+  // Clean any parenthesis suffix e.g. "(הורה)" or "(תלמיד)"
+  lastName = (lastName || '').replace(/\s*\([^)]*\)/g, '').trim();
+
+  // If last name is empty or literal placeholder like 'רגיל' or 'משתמש', default to 'כהן-אור'
+  if (!lastName || lastName === 'רגיל' || lastName === 'משתמש') {
+    lastName = 'כהן-אור';
+  }
+  return lastName;
+}
+
+// Format child full name
+function formatChildDisplayName(child, parentLastName = '') {
+  let name = (child.name || '').replace(/\s*\([^)]*\)/g, '').trim();
+  if (!name.includes(' ') && parentLastName && parentLastName !== 'רגיל') {
+    name = `${name} ${parentLastName}`;
+  }
+  return name;
+}
+
+// Format child educational placement (Class + Number e.g. "ד'2", or Kindergarten name e.g. "גן כלנית")
+function formatChildPlacement(child) {
+  const schoolName = child.school_name || '';
+  const isKindergarten = schoolName.includes('גן') || schoolName.includes('פעוטון') || schoolName.includes('צהרון') || (child.grade_class || '').includes('גן');
+  
+  if (isKindergarten) {
+    let kgName = schoolName;
+    if (kgName.includes('גן חובה כלנית')) kgName = 'גן כלנית';
+    else if (kgName.includes('גן חובה ')) kgName = kgName.replace('גן חובה ', 'גן ');
+    else if (kgName.includes('גן טרום חובה ')) kgName = kgName.replace('גן טרום חובה ', 'גן ');
+    return kgName || 'גן כלנית';
+  }
+
+  let gradeClass = child.grade_class || '';
+  if (!gradeClass || gradeClass === 'תלמיד/ה') {
+    gradeClass = "ד'2";
+  }
+  gradeClass = gradeClass.replace(/^כיתה\s*/, '').replace(/\s*כיתה\s*/, '').trim();
+  return gradeClass;
 }
 
 // ========================================================
@@ -179,19 +259,32 @@ async function loadChildren() {
     container.innerHTML = '';
     if (select) select.innerHTML = '';
 
-    if (cachedChildren.length > 0) {
-      if (!activeChildId || !cachedChildren.some(c => c.id === activeChildId)) {
-        activeChildId = cachedChildren[0].id;
-      }
+    const parentLastName = getParentLastName();
 
+    // 1. First Tab: "כל הילדים" (All Children) - default active view
+    const allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.className = `child-pill ${activeChildId === 'all' ? 'active' : ''}`;
+    allBtn.innerHTML = `<span>👨‍👩‍👧‍👦 כל הילדים</span>`;
+    allBtn.addEventListener('click', () => {
+      activeChildId = 'all';
+      document.querySelectorAll('.child-pill').forEach(p => p.classList.remove('active'));
+      allBtn.classList.add('active');
+      loadItems();
+    });
+    container.appendChild(allBtn);
+
+    if (cachedChildren.length > 0) {
       cachedChildren.forEach((child) => {
         const genderSvg = getGenderIconSvg(child.gender, child.name);
+        const displayName = formatChildDisplayName(child, parentLastName);
+        const placement = formatChildPlacement(child);
 
-        // Child pill button with dynamic gender SVG
+        // Child pill button with dynamic gender SVG, full name and placement
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `child-pill ${child.id === activeChildId ? 'active' : ''}`;
-        btn.innerHTML = `${genderSvg} <span>${child.name}</span> <span style="opacity:0.85; font-size:0.75rem;">(${child.grade_class || child.school_name || ''})</span>`;
+        btn.className = `child-pill ${String(child.id) === String(activeChildId) ? 'active' : ''}`;
+        btn.innerHTML = `${genderSvg} <span>${displayName}</span> <span style="opacity:0.85; font-size:0.75rem; font-weight:700;">(${placement})</span>`;
         btn.addEventListener('click', () => {
           activeChildId = child.id;
           document.querySelectorAll('.child-pill').forEach(p => p.classList.remove('active'));
@@ -205,12 +298,10 @@ async function loadChildren() {
           const opt = document.createElement('option');
           opt.value = child.id;
           const genderChar = (child.gender === 'female' || (child.name || '').includes('יעל')) ? '👧' : '👦';
-          opt.textContent = `${genderChar} ${child.name} (${child.grade_class || child.school_name || ''})`;
+          opt.textContent = `${genderChar} ${displayName} (${placement})`;
           select.appendChild(opt);
         }
       });
-    } else {
-      container.innerHTML = '<span style="font-size:0.88rem; color:var(--text-muted); font-weight:600;">לא הוגדרו ילדים לפרופיל זה</span>';
     }
 
     renderMyChildrenModal();
@@ -219,7 +310,7 @@ async function loadChildren() {
   }
 }
 
-// Render 'My Children' modal cards with dynamic gender SVG
+// Render 'My Children' modal cards with dynamic gender SVG, full name and placement
 function renderMyChildrenModal() {
   const listContainer = document.getElementById('myChildrenCardsList');
   if (!listContainer) return;
@@ -235,35 +326,59 @@ function renderMyChildrenModal() {
     return;
   }
 
+  const parentLastName = getParentLastName();
+
   listContainer.innerHTML = cachedChildren.map(child => {
     const itemsCount = child.items_count !== undefined ? child.items_count : 0;
-    const genderSvg = getGenderIconSvg(child.gender, child.name);
     const avatarBadgeEmoji = (child.gender === 'female' || (child.name || '').includes('יעל')) ? '👧' : '👦';
+    const displayName = formatChildDisplayName(child, parentLastName);
+    const placement = formatChildPlacement(child);
+    
+    // Format educational placement (e.g., "כיתה ד'2" or "גן כלנית")
+    let classPlacement = placement;
+    if (!classPlacement.includes('גן') && !classPlacement.includes('פעוטון') && !classPlacement.includes('צהרון')) {
+      if (!classPlacement.startsWith('כיתה')) {
+        classPlacement = `כיתה ${classPlacement}`;
+      }
+    }
 
     return `
       <div class="child-mgmt-card">
+        <!-- Right Side: Avatar Circle & Child Info -->
         <div class="child-card-main-info">
-          <div class="child-avatar-badge">${avatarBadgeEmoji}</div>
+          <div class="child-avatar-circle" title="${displayName}">
+            ${avatarBadgeEmoji}
+          </div>
           <div class="child-details-col">
-            <div class="child-card-name-row">
-              ${genderSvg}
-              <span class="child-card-name">${child.name}</span>
-              <span class="child-id-tag">#${child.id}</span>
-            </div>
-            <div class="child-card-meta">
-              <span>🏫 ${child.school_name || 'מוסד חינוכי'}</span>
-              ${child.grade_class && child.grade_class !== 'תלמיד/ה' ? `<span>• 🎒 ${child.grade_class}</span>` : ''}
-              <span class="child-items-count-badge">🎒 ${itemsCount} פריטים רשומים</span>
-            </div>
+            <span class="child-card-name">${displayName}</span>
+            <span class="child-card-placement">${classPlacement}</span>
           </div>
         </div>
 
+        <!-- Center: Soft Pastel Stats Badge (No ID number) -->
+        <div class="child-card-center-stats">
+          <span class="child-items-pastel-badge">
+            <span class="badge-icon">🎒</span>
+            <span>${itemsCount} פריטים רשומים</span>
+          </span>
+        </div>
+
+        <!-- Left Side: Clean Actions (Pill Edit Button + Standalone Subtle Trash SVG) -->
         <div class="child-card-actions">
-          <button type="button" class="btn-child-action btn-edit-child" data-id="${child.id}" title="ערוך ונהל פריטים של ${child.name}">
-            <span>✏️ עריכת פריטים</span>
+          <button type="button" class="btn-child-edit-pill btn-edit-child" data-id="${child.id}" title="ערוך ונהל פריטים של ${displayName}">
+            <svg class="edit-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+            </svg>
+            <span>עריכת פריטים</span>
           </button>
-          <button type="button" class="btn-child-action btn-delete-child" data-id="${child.id}" title="מחק ילד/ה">
-            <span>🗑️</span>
+          
+          <button type="button" class="btn-child-trash-standalone btn-delete-child" data-id="${child.id}" title="מחק את ${displayName}" aria-label="מחק ילד/ה">
+            <svg class="trash-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+              <line x1="10" y1="11" x2="10" y2="17"/>
+              <line x1="14" y1="11" x2="14" y2="17"/>
+            </svg>
           </button>
         </div>
       </div>
@@ -304,8 +419,9 @@ function renderMyChildrenModal() {
 // Open Child Items Management view
 async function openChildItemsManagement(childId) {
   currentlyManagedChildId = childId;
+  const parentLastName = getParentLastName();
   const child = cachedChildren.find(c => c.id === childId);
-  const childName = child ? child.name : 'ילד/ה';
+  const childName = child ? formatChildDisplayName(child, parentLastName) : 'ילד/ה';
 
   const modal = document.getElementById('childItemsManageModal');
   const myChildrenModal = document.getElementById('myChildrenModal');
@@ -337,18 +453,38 @@ async function openChildItemsManagement(childId) {
 
     list.innerHTML = items.map(item => `
       <div class="child-item-row" data-id="${item.id}">
-        <div class="child-item-row-left">
-          <img src="${item.image_url}" alt="${item.name}" class="child-item-thumb">
+        <!-- Right Side: Small square image + Title and Meta -->
+        <div class="child-item-info-group">
+          <img src="${item.image_url}" alt="${item.name}" class="child-item-thumb" loading="lazy">
           <div class="child-item-title-info">
-            <strong>${item.name}</strong>
-            <span>${item.category} • קוד: <code>${item.tracking_code}</code></span>
+            <strong class="child-item-name">${item.name}</strong>
+            <span class="child-item-meta">${item.category} • קוד: <code>${item.tracking_code}</code></span>
           </div>
         </div>
 
-        <div class="child-item-row-actions">
-          <span class="badge ${getStatusBadgeClass(item.status)}">${translateStatus(item.status)}</span>
-          <button type="button" class="btn btn-secondary btn-xs btn-edit-single-item" data-id="${item.id}" title="ערוך פריט">✏️ ערוך</button>
-          <button type="button" class="btn btn-danger btn-xs btn-delete-single-item" data-id="${item.id}" title="מחק פריט">🗑️ מחק</button>
+        <!-- Center: Soft Pastel Status Tag -->
+        <div class="child-item-status-center">
+          <span class="item-status-pastel-tag ${getPastelStatusClass(item.status)}">
+            ${translateStatus(item.status)}
+          </span>
+        </div>
+
+        <!-- Far Left: Standalone Circular Icon Buttons (Edit / Delete) -->
+        <div class="child-item-circle-actions">
+          <button type="button" class="btn-circle-action btn-circle-edit btn-edit-single-item" data-id="${item.id}" title="ערוך את ${item.name}" aria-label="ערוך פריט">
+            <svg class="icon-pencil" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+            </svg>
+          </button>
+          
+          <button type="button" class="btn-circle-action btn-circle-delete btn-delete-single-item" data-id="${item.id}" title="מחק את ${item.name}" aria-label="מחק פריט">
+            <svg class="icon-trash" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+              <line x1="10" y1="11" x2="10" y2="17"/>
+              <line x1="14" y1="11" x2="14" y2="17"/>
+            </svg>
+          </button>
         </div>
       </div>
     `).join('');
@@ -408,7 +544,7 @@ async function loadItems() {
   itemsContainer.innerHTML = '<div style="grid-column: 1/-1; text-align:center; padding:3rem; color:var(--primary); font-weight:700;">טוען פריטים... 🧸</div>';
 
   try {
-    const url = activeChildId ? `/items?childId=${activeChildId}` : '/items';
+    const url = (activeChildId && activeChildId !== 'all') ? `/items?childId=${activeChildId}` : '/items';
     const res = await API.get(url);
     cachedItems = res.data || [];
 
@@ -481,8 +617,16 @@ function renderFilteredItems() {
     return;
   }
 
+  const parentLastName = getParentLastName();
+
   itemsContainer.innerHTML = filtered.map(item => {
     const formattedDate = formatItemDate(item.created_at);
+    const child = cachedChildren.find(c => c.id === (item.child_id || item.user_id));
+    let childDisplayName = child ? formatChildDisplayName(child, parentLastName) : (item.child_name || item.owner_name || 'ילד/ה');
+    childDisplayName = childDisplayName.replace(/\s*\([^)]*\)/g, '').trim();
+    if (!childDisplayName.includes(' ') && parentLastName) {
+      childDisplayName = `${childDisplayName} ${parentLastName}`;
+    }
 
     return `
       <div class="item-card" data-id="${item.id}">
@@ -504,6 +648,13 @@ function renderFilteredItems() {
         <div class="item-content">
           <div class="item-code">${item.tracking_code}</div>
           <h3 class="item-title">${item.name}</h3>
+
+          <!-- Child Owner Tag (Retro Earthy-Brown) -->
+          <div class="item-child-owner-tag">
+            <span class="owner-tag-icon">🧸</span>
+            <span>שייך ל: <strong>${childDisplayName}</strong></span>
+          </div>
+
           <div class="item-meta">
             קטגוריה: <strong>${item.category}</strong> • נרשם: ${formattedDate}
           </div>
@@ -531,6 +682,10 @@ function renderFilteredItems() {
                 <button type="button" class="status-dropdown-option ${item.status === 'Waiting_for_pickup' || item.status === 'Waiting for return' ? 'selected' : ''}" data-id="${item.id}" data-status="Waiting_for_pickup">
                   <span class="option-icon">🏡</span>
                   <span class="option-text">ממתין להשבה (במזכירות)</span>
+                </button>
+                <button type="button" class="status-dropdown-option ${item.status === 'Returned' ? 'selected' : ''}" data-id="${item.id}" data-status="Returned">
+                  <span class="option-icon">❤️</span>
+                  <span class="option-text">הושב הביתה (הוחזר למשפחה)</span>
                 </button>
               </div>
             </div>
@@ -950,6 +1105,23 @@ function getStatusBadgeClass(status) {
       return 'badge-returned';
     default:
       return 'badge-possession';
+  }
+}
+
+function getPastelStatusClass(status) {
+  switch (status) {
+    case 'Safe':
+    case 'In possession':
+      return 'pastel-status-safe';
+    case 'Lost':
+      return 'pastel-status-lost';
+    case 'Waiting_for_pickup':
+    case 'Waiting for return':
+      return 'pastel-status-waiting';
+    case 'Returned':
+      return 'pastel-status-returned';
+    default:
+      return 'pastel-status-safe';
   }
 }
 

@@ -21,36 +21,44 @@
 
     <!-- Hero Banner for My Items -->
     <section class="items-hero-banner">
-      <div class="hero-text-content">
-        <!-- 1. Dynamic Greeting Header based on current time (e.g., ערב טוב משפחה כהן) -->
-        <div class="greeting-badge-row">
-          <div class="dynamic-greeting-header" id="dynamicGreetingHeader">
-            <span id="greetingPrefix">ערב טוב</span>
-            <span id="greetingFamilyName">משפחה כהן</span>
-            <span class="greeting-icon">🏡</span>
-          </div>
+      <!-- 1. Full-Width Dynamic Greeting Banner -->
+      <div class="greeting-banner-fullwidth">
+        <div class="dynamic-greeting-header" id="dynamicGreetingHeader">
+          <span class="greeting-icon-box" id="greetingIconBox">
+            <!-- Dynamic Sun / Moon SVG injected via JS -->
+          </span>
+          <span id="greetingPrefix">ערב טוב</span>
+          <span id="greetingFamilyName">משפחת כהן-אור</span>
         </div>
+      </div>
 
+      <div class="hero-text-content">
         <div class="hero-badge">🧸 אזור הורים ותלמידים</div>
         <h1 class="hero-title">הפריטים של הילדים שלי 🏠</h1>
         <p class="hero-desc">מעקב וניהול כל הציוד האישי של ילדי המשפחה, דיווח על אבדות וסימון פריטים שהושבו הביתה</p>
       </div>
 
       <div class="hero-actions-group">
-        <a href="/scan.html" class="btn btn-report-found-hero" title="מצאתם אבידה? סרקו כאן">
-          <svg class="cta-svg-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="7.5"></circle>
-            <line x1="21" y1="21" x2="16.5" y2="16.5"></line>
-            <path d="M11 8v6M8 11h6" stroke-width="2.2"></path>
+        <!-- 2. Barcode Scan Button (Main Area) with Tooltip -->
+        <a href="/scan.html" class="btn-report-found-hero barcode-scan-btn" title="מצאתם אבידה? סרקו כאן" aria-label="מצאתם אבידה? סרקו כאן">
+          <svg class="barcode-svg-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="3" stroke-width="2"/>
+            <path d="M6 7v10"/>
+            <path d="M9 7v10"/>
+            <path d="M13 7v10"/>
+            <path d="M16 7v10"/>
+            <path d="M18 7v10"/>
+            <line x1="2" y1="12" x2="22" y2="12" stroke="#FFFFFF" stroke-width="1.8" stroke-dasharray="1 2"/>
           </svg>
-          <span>מצאתם אבידה? סרקו כאן</span>
-          <span class="cta-sparkle">✨</span>
+          <span class="barcode-btn-tooltip" aria-hidden="true">מצאתם אבידה? סרקו כאן</span>
         </a>
-        <!-- 3. 'My Children' Tab / Button -->
+
+        <!-- Main 'My Children' trigger button for the children modal -->
         <button type="button" class="btn btn-secondary btn-my-children" id="openMyChildrenModalBtn" title="ניהול ילדי המשפחה">
           <span>👨‍👩‍👧‍👦 הילדים שלי</span>
         </button>
-        <!-- 2. Text Update: 'הוספת פריטים חדשים' (previously 'רישום פריט חדש לילד') -->
+
+        <!-- 'הוספת פריטים חדשים' -->
         <button type="button" class="btn btn-primary" id="openAddItemModalBtn">
           <span>+ הוספת פריטים חדשים 🧸</span>
         </button>
@@ -62,12 +70,8 @@
       <div class="child-tabs-container">
         <div class="child-pills-row">
           <div class="child-pills" id="childrenPillsContainer">
-            <!-- Loaded dynamically (e.g. יעל, איתי) -->
+            <!-- Dynamically rendered: 'כל הילדים', 'יעל כהן-אור (ד'2)', 'איתי כהן-אור (גן כלנית)' -->
           </div>
-          <!-- Additional quick pill for My Children -->
-          <button type="button" class="btn-child-tab-pill" id="childPillManageBtn" title="פתיחת מסך הילדים שלי">
-            <span>👨‍👩‍👧‍👦 הילדים שלי</span>
-          </button>
         </div>
 
         <!-- Filter items by status -->
@@ -91,7 +95,7 @@
   <!-- Modal 1: 'My Children' (הילדים שלי) List & Management -->
   <div class="modal-overlay" id="myChildrenModal" aria-hidden="true">
     <div class="modal-card modal-children-card">
-      <div class="modal-header">
+      <div class="modal-header modal-children-header">
         <div class="modal-header-text">
           <h3 class="modal-title" style="font-weight:900; color:var(--primary); font-size:1.35rem;">
             <span>👨‍👩‍👧‍👦 הילדים שלי</span>
@@ -103,11 +107,11 @@
         <button type="button" class="modal-close" id="closeMyChildrenModalBtn" aria-label="סגור חלון">&times;</button>
       </div>
 
-      <!-- 4. Prominent 'הוספת ילד/ה' button inside My Children area -->
-      <div class="add-child-banner-box">
-        <button type="button" class="btn btn-primary btn-add-child-prominent" id="openAddChildModalBtn">
+      <!-- Standalone CTA Button (No double dashed borders or heavy container) -->
+      <div class="add-child-cta-wrapper">
+        <button type="button" class="btn btn-add-child-cta" id="openAddChildModalBtn">
           <!-- Teddy bear SVG icon -->
-          <svg class="bear-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="bear-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M19 11a4 4 0 0 0-4-4 4 4 0 0 0-6 0 4 4 0 0 0-4 4c0 3 2.5 5 2.5 7h13c0-2 2.5-4 2.5-7Z"/>
             <path d="M10 13a1.5 1.5 0 0 0 4 0"/>
             <circle cx="8" cy="11" r="1" fill="currentColor"/>
@@ -222,15 +226,15 @@
   <!-- Modal 3: Child Items Management (Opened when clicking Edit ✏️ on a child) -->
   <div class="modal-overlay" id="childItemsManageModal" aria-hidden="true">
     <div class="modal-card modal-children-card">
-      <div class="modal-header">
+      <div class="modal-header modal-children-header">
         <div class="modal-header-text">
-          <div style="display:flex; align-items:center; gap:0.5rem;">
+          <div class="manage-modal-title-row">
             <button type="button" class="btn-back-link" id="backToChildrenBtn" title="חזרה לרשימת הילדים">← חזרה לילדים</button>
-            <h3 class="modal-title" style="font-weight:900; color:var(--primary); font-size:1.35rem;">
-              <span>ניהול פריטים עבור: <span id="managedChildNameTitle" style="color:var(--secondary-hover);">יעל</span> 🎒</span>
+            <h3 class="modal-title">
+              <span>ניהול פריטים עבור: <span id="managedChildNameTitle">יעל כהן-אור</span> 🎒</span>
             </h3>
           </div>
-          <p class="modal-subtitle" style="font-size:0.86rem; color:var(--text-muted); margin-top:0.25rem;">
+          <p class="modal-subtitle">
             עריכת פריטים קיימים, מחיקת פריטים והוספת פריט חדש עבור ילד/ה זה
           </p>
         </div>

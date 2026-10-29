@@ -4,13 +4,15 @@ import { authenticateToken, authorizeRoles } from '../middleware/authMiddleware.
 
 const router = express.Router();
 
-// Only Admin can manage schools
+// Authenticate all school routes
 router.use(authenticateToken);
-router.use(authorizeRoles('admin'));
 
+// GET /schools is accessible to all authenticated users (to select schools in forms)
 router.get('/', getSchools);
-router.post('/', createSchool);
-router.put('/:id', updateSchool);
-router.delete('/:id', deleteSchool);
+
+// Only Admin can manage schools (create, update, delete)
+router.post('/', authorizeRoles('admin'), createSchool);
+router.put('/:id', authorizeRoles('admin'), updateSchool);
+router.delete('/:id', authorizeRoles('admin'), deleteSchool);
 
 export default router;
