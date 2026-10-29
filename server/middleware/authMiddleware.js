@@ -37,3 +37,23 @@ export const authorizeRoles = (...allowedRoles) => {
     next();
   };
 };
+
+// Optional Auth middleware (falls back to anonymous user instead of rejecting)
+export const optionalAuth = (req, res, next) => {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+
+  if (!token) {
+    req.user = { id: 4, role: 'anonymous', username: 'guest' };
+    return next();
+  }
+
+  jwt.verify(token, JWT_SECRET, (err, decoded) => {
+    if (err) {
+      req.user = { id: 4, role: 'anonymous', username: 'guest' };
+      return next();
+    }
+    req.user = decoded;
+    next();
+  });
+};

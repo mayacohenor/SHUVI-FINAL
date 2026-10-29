@@ -290,6 +290,21 @@ export const getItemByCode = async (req, res, next) => {
       child_name: item.owner_name
     };
 
+    if (normalizedStatus !== 'Returned') {
+      try {
+        const locRes = await query(`
+          SELECT location FROM found_incidents 
+          WHERE UPPER(tag_id) = UPPER($1) AND location IS NOT NULL AND location != ''
+          ORDER BY scan_date DESC LIMIT 1
+        `, [item.tracking_code]);
+        if (locRes.rows.length > 0 && locRes.rows[0].location) {
+          formatted.last_location = locRes.rows[0].location;
+        }
+      } catch (locErr) {
+        console.warn('Could not query last location:', locErr.message);
+      }
+    }
+
     return res.json({ success: true, data: formatted });
   } catch (error) {
     next(error);
@@ -341,7 +356,7 @@ export const createItem = async (req, res, next) => {
 export const updateItemStatus = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { status } = req.body;
+    const { status, location_details } = req.body;
     const dbStatus = toDbStatus(status);
 
     const result = await query(`
@@ -357,6 +372,24 @@ export const updateItemStatus = async (req, res, next) => {
 
     const updatedStatus = normalizeItemStatus(result.rows[0].status);
     const updatedHistory = getItemHistory(updatedStatus, '29.10.2026', result.rows[0].item_id);
+
+    // If returned, resolve active incidents so location is cleared
+    if (updatedStatus === 'Returned') {
+      await query(`
+        UPDATE found_incidents 
+        SET status = 'Resolved'
+        WHERE tag_id IN (SELECT tag_id FROM tags WHERE item_id = $1)
+      `, [id]).catch(e => console.warn('Could not resolve incidents:', e.message));
+    } else if (location_details) {
+      // Record new location if passed
+      const tagRes = await query('SELECT tag_id FROM tags WHERE item_id = $1 LIMIT 1', [id]);
+      if (tagRes.rows.length > 0) {
+        await query(`
+          INSERT INTO found_incidents (tag_id, finder_user_id, scan_date, location, status)
+          VALUES ($1, $2, CURRENT_TIMESTAMP, $3, 'Open')
+        `, [tagRes.rows[0].tag_id, req.user?.id || 4, location_details]).catch(e => console.warn('Could not record incident location:', e.message));
+      }
+    }
 
     return res.json({
       success: true,

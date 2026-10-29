@@ -1370,6 +1370,14 @@ function setupEventListeners() {
 
     if (!file.type.startsWith('image/')) {
       showToast('נא לבחור קובץ תמונה בלבד', 'error');
+      newItemImageFile.value = '';
+      return;
+    }
+
+    const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB limit
+    if (file.size > MAX_FILE_SIZE) {
+      showToast('הקובץ גדול מדי, אנא בחר תמונה עד 5MB', 'error');
+      newItemImageFile.value = '';
       return;
     }
 

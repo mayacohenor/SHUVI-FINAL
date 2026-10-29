@@ -255,23 +255,16 @@ export function setupNavigation(activePage = '') {
               <strong class="offcanvas-user-name" id="sidebarUserNameText">${user.first_name || 'משתמש'} ${user.last_name || ''}</strong>
               <span class="offcanvas-user-meta" id="sidebarUserMetaText">${translateRole(user.role)} • בית ספר: ${user.school_name || 'כללי'}</span>
             </div>
-            <span class="offcanvas-user-card-edit-badge" title="עריכת פרופיל אישי">
+            <button type="button" class="offcanvas-user-card-edit-badge" id="sidebarCardEditBadgeBtn" title="עריכת פרופיל אישי" aria-label="עריכת פרופיל אישי">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 20h9"></path>
                 <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
               </svg>
-            </span>
+            </button>
           </div>
           <div class="offcanvas-footer-actions">
-            <button type="button" id="sidebarEditProfileBtn" class="offcanvas-action-pill-btn offcanvas-edit-profile-btn" title="עריכת פרופיל אישי" aria-label="עריכת פרופיל אישי">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 20h9"></path>
-                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-              </svg>
-              <span>עריכת פרופיל</span>
-            </button>
             <button type="button" id="drawerLogoutBtn" class="offcanvas-action-pill-btn offcanvas-logout-btn" title="יציאה מהחשבון" aria-label="יציאה מהחשבון">
-              <svg class="logout-icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="logout-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
                 <polyline points="16 17 21 12 16 7"></polyline>
                 <line x1="21" y1="12" x2="9" y2="12"></line>
@@ -433,7 +426,7 @@ export function setupNavigation(activePage = '') {
   const profileModal = document.getElementById('userProfileEditModal');
   const profileForm = document.getElementById('userProfileEditForm');
   const profileTriggerCard = document.getElementById('sidebarUserProfileTrigger');
-  const profileTriggerBtn = document.getElementById('sidebarEditProfileBtn');
+  const profilePencilBtn = document.getElementById('sidebarCardEditBadgeBtn');
   const closeProfileBtn = document.getElementById('closeProfileModalBtn');
   const cancelProfileBtn = document.getElementById('cancelProfileModalBtn');
   const profilePicInput = document.getElementById('profilePicFileInput');
@@ -589,8 +582,11 @@ export function setupNavigation(activePage = '') {
     document.body.style.overflow = '';
   }
 
+  profilePencilBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openProfileModal();
+  });
   profileTriggerCard?.addEventListener('click', openProfileModal);
-  profileTriggerBtn?.addEventListener('click', openProfileModal);
   closeProfileBtn?.addEventListener('click', closeProfileModal);
   cancelProfileBtn?.addEventListener('click', closeProfileModal);
 
@@ -605,6 +601,14 @@ export function setupNavigation(activePage = '') {
 
     if (!file.type.startsWith('image/')) {
       showToast('נא לבחור קובץ תמונה תקין', 'error');
+      profilePicInput.value = '';
+      return;
+    }
+
+    const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB limit
+    if (file.size > MAX_FILE_SIZE) {
+      showToast('הקובץ גדול מדי, אנא בחר תמונה עד 5MB', 'error');
+      profilePicInput.value = '';
       return;
     }
 
@@ -666,6 +670,11 @@ export function setupNavigation(activePage = '') {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       showToast('נא להזין כתובת דוא"ל תקינה (למשל: name@domain.com)', 'error');
       document.getElementById('profileEmail')?.focus();
+      return;
+    }
+
+    if (currentProfilePicData && currentProfilePicData.length > 7 * 1024 * 1024) {
+      showToast('הקובץ גדול מדי, אנא בחר תמונה עד 5MB', 'error');
       return;
     }
 

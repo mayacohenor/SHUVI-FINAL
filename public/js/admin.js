@@ -207,6 +207,14 @@ function setupUserModals() {
 
     if (!file.type.startsWith('image/')) {
       showToast('אנא בחר קובץ תמונה תקין', 'error');
+      picFileInput.value = '';
+      return;
+    }
+
+    const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB limit
+    if (file.size > MAX_FILE_SIZE) {
+      showToast('הקובץ גדול מדי, אנא בחר תמונה עד 5MB', 'error');
+      picFileInput.value = '';
       return;
     }
 

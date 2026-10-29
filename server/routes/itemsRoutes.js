@@ -13,7 +13,7 @@ import {
   updateChild,
   deleteChild
 } from '../controllers/itemsController.js';
-import { authenticateToken } from '../middleware/authMiddleware.js';
+import { authenticateToken, optionalAuth } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -27,7 +27,7 @@ router.get('/', authenticateToken, getItems);
 router.post('/', authenticateToken, createItem);
 router.put('/:id', authenticateToken, updateItem);
 router.delete('/:id', authenticateToken, deleteItem);
-router.patch('/:id/status', authenticateToken, updateItemStatus);
+router.patch('/:id/status', optionalAuth, updateItemStatus);
 
 // Children endpoints
 router.get('/children', authenticateToken, getChildren);

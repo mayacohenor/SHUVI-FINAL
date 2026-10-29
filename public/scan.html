@@ -4,7 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>מצאתם אבידה? סרקו כאן | שובי - כי לכל דבר יש בית</title>
-  <link rel="icon" type="image/jpeg" href="assets/images/shuvi-logo.jpg">
+  <!-- Rounded Retro Font: Varela Round -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Varela+Round&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/scans.css">
 </head>
@@ -112,6 +115,57 @@
       <div id="scannedItemContent">
         <!-- Filled dynamically -->
       </div>
+    </div>
+  </div>
+
+  <!-- Modal: Anonymous Chat with Owner -->
+  <div class="modal-overlay" id="anonymousChatModal" aria-hidden="true">
+    <div class="modal-card chat-modal-card">
+      <div class="modal-header chat-modal-header">
+        <div class="chat-header-info">
+          <div class="chat-header-avatar">💬</div>
+          <div>
+            <h3 class="chat-modal-title" id="chatModalTitle">צ'אט אנונימי עם בעלי הפריט</h3>
+            <span class="chat-modal-subtitle" id="chatItemSubtitle">תקשורת מהירה ומאובטחת ללא חשיפת פרטים</span>
+          </div>
+        </div>
+        <button type="button" class="modal-close" id="closeChatModalBtn" aria-label="סגור צ'אט">&times;</button>
+      </div>
+
+      <div class="chat-privacy-banner">
+        <span class="chat-privacy-icon">🔒</span>
+        <span>הצ'אט אנונימי ומאובטח. ניתן להחליף הודעות עם המשפחה ללא חשיפת פרטים אישיים.</span>
+      </div>
+
+      <!-- Scrollable Message History Area -->
+      <div class="chat-messages-container" id="chatMessagesContainer">
+        <!-- Messages rendered dynamically -->
+      </div>
+
+      <!-- Quick Reply Action Chips -->
+      <div class="chat-quick-replies" id="chatQuickReplies">
+        <button type="button" class="chat-quick-chip" data-msg="השארתי את הפריט בעמדת שומר בית הספר 🛡️">
+          🛡️ השארתי אצל השומר
+        </button>
+        <button type="button" class="chat-quick-chip" data-msg="הפריט נמסר למזכירות בית הספר 📬">
+          📬 נמסר למזכירות
+        </button>
+        <button type="button" class="chat-quick-chip" data-msg="שלום! מצאתי את הפריט והוא שמור אצלי 🧸">
+          🧸 הפריט שמור אצלי
+        </button>
+      </div>
+
+      <!-- Message Input Form -->
+      <form id="chatMessageForm" class="chat-input-form">
+        <input type="text" id="chatMessageInput" class="form-input chat-input-field" placeholder="כתבו הודעה לבעלי הפריט..." autocomplete="off">
+        <button type="submit" id="sendChatMessageBtn" class="btn btn-primary chat-send-btn" title="שלח הודעה">
+          <span>שלח</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </form>
     </div>
   </div>
 
