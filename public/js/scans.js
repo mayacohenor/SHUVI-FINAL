@@ -559,11 +559,27 @@ async function openChildItemsManagement(childId) {
       return;
     }
 
-    list.innerHTML = items.map(item => `
+    list.innerHTML = items.map(item => {
+      const images = (item.images && item.images.length > 0)
+        ? item.images
+        : [item.image_url || 'https://images.unsplash.com/photo-1544441893-675973e31985?w=400'];
+
+      return `
       <div class="child-item-row" data-id="${item.id}">
-        <!-- Right Side: Small square image + Title and Meta -->
+        <!-- Right Side: Small square image carousel + Title and Meta -->
         <div class="child-item-info-group">
-          <img src="${item.image_url}" alt="${item.name}" class="child-item-thumb" loading="lazy">
+          <div class="child-item-thumb-carousel-container" data-item-id="${item.id}" data-current-index="0">
+            <div class="child-thumb-track">
+              ${images.map((imgUrl, idx) => `
+                <img src="${imgUrl}" alt="${item.name} - תמונה ${idx + 1}" class="child-item-thumb ${idx === 0 ? 'active' : ''}" data-index="${idx}" loading="lazy">
+              `).join('')}
+            </div>
+            ${images.length > 1 ? `
+              <button type="button" class="mini-carousel-btn mini-carousel-prev" data-item-id="${item.id}" title="הקודם" aria-label="תמונה קודמת">›</button>
+              <button type="button" class="mini-carousel-btn mini-carousel-next" data-item-id="${item.id}" title="הבא" aria-label="תמונה הבאה">‹</button>
+              <span class="mini-carousel-pill">1/${images.length}</span>
+            ` : ''}
+          </div>
           <div class="child-item-title-info">
             <strong class="child-item-name">${item.name}</strong>
             <span class="child-item-meta">${item.category} • קוד: <code>${item.tracking_code}</code></span>
@@ -595,7 +611,10 @@ async function openChildItemsManagement(childId) {
           </button>
         </div>
       </div>
-    `).join('');
+    `;
+    }).join('');
+
+    attachCarouselListeners();
 
     // Attach Edit Single Item listeners
     list.querySelectorAll('.btn-edit-single-item').forEach(btn => {
@@ -736,11 +755,43 @@ function renderFilteredItems() {
       childDisplayName = `${childDisplayName} ${parentLastName}`;
     }
 
+    const images = (item.images && item.images.length > 0)
+      ? item.images
+      : [item.image_url || 'https://images.unsplash.com/photo-1544441893-675973e31985?w=400'];
+
+    const history = (item.history && item.history.length > 0)
+      ? item.history
+      : [{ status: translateStatus(item.status).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|\p{Emoji}/gu, '').trim(), date: formattedDate, note: 'נרשם במערכת' }];
+
+    const latestHistory = history[history.length - 1];
+
     return `
       <div class="item-card" data-id="${item.id}">
-        <div class="item-img-wrapper">
-          <img src="${item.image_url || 'https://images.unsplash.com/photo-1544441893-675973e31985?w=400'}" alt="${item.name}" class="item-img" loading="lazy">
-          
+        <!-- Image Carousel Container -->
+        <div class="item-img-wrapper item-carousel-wrapper" data-item-id="${item.id}" data-current-index="0">
+          <div class="carousel-track">
+            ${images.map((imgUrl, idx) => `
+              <img src="${imgUrl}" alt="${item.name} - תמונה ${idx + 1}" class="item-img carousel-img ${idx === 0 ? 'active' : ''}" data-index="${idx}" loading="lazy">
+            `).join('')}
+          </div>
+
+          <!-- Carousel Navigation Arrows -->
+          ${images.length > 1 ? `
+            <button type="button" class="carousel-arrow carousel-arrow-prev" data-item-id="${item.id}" title="תמונה קודמת" aria-label="תמונה קודמת">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+            <button type="button" class="carousel-arrow carousel-arrow-next" data-item-id="${item.id}" title="תמונה הבאה" aria-label="תמונה הבאה">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+            <div class="carousel-counter-pill" aria-hidden="true">
+              <span class="carousel-idx-text">1</span>/${images.length}
+            </div>
+          ` : ''}
+
           <!-- Floating Status Badge with Date Tooltip (Clickable to change status) -->
           <div class="item-badge-pos">
             <button type="button" class="badge-status-btn badge ${getStatusBadgeClass(item.status)} item-badge-trigger" 
@@ -766,6 +817,34 @@ function renderFilteredItems() {
           <div class="item-meta">
             קטגוריה: <strong>${item.category}</strong> • נרשם: ${formattedDate}
           </div>
+
+          <!-- Status History Log Section -->
+          <div class="item-status-history-section" data-item-id="${item.id}">
+            <div class="history-header-line">
+              <span class="history-label-tag">⏱️ היסטוריית סטטוסים:</span>
+              <span class="history-latest-highlight">עודכן ל-<strong>${latestHistory.status}</strong> ב-${latestHistory.date}</span>
+            </div>
+            ${history.length > 1 ? `
+              <button type="button" class="btn-toggle-history" data-item-id="${item.id}" aria-expanded="false" title="הצג היסטוריית שינויים מלאה">
+                <span class="toggle-history-label">הצג היסטוריה (${history.length})</span>
+                <span class="toggle-history-icon">▾</span>
+              </button>
+              <div class="history-timeline-drawer" id="historyDrawer-${item.id}">
+                <ul class="history-timeline-list">
+                  ${history.slice().reverse().map(h => `
+                    <li class="history-timeline-entry">
+                      <span class="timeline-bullet"></span>
+                      <span class="timeline-text">
+                        <strong>${h.status}</strong> - <span class="timeline-date">${h.date}</span>
+                        ${h.note ? `<span class="timeline-note">(${h.note})</span>` : ''}
+                      </span>
+                    </li>
+                  `).join('')}
+                </ul>
+              </div>
+            ` : ''}
+          </div>
+
           ${item.notes ? `<p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:0.75rem; background:#FAF6F0; padding:0.4rem 0.65rem; border-radius:8px;">📝 ${item.notes}</p>` : ''}
           
           <!-- Interactive Status Row & Dropdown -->
@@ -804,6 +883,75 @@ function renderFilteredItems() {
   }).join('');
 
   attachStatusDropdownListeners();
+  attachCarouselListeners();
+  attachHistoryListeners();
+}
+
+// Carousel Navigation Listeners
+function attachCarouselListeners() {
+  document.querySelectorAll('.carousel-arrow').forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const isNext = btn.classList.contains('carousel-arrow-next');
+      const wrapper = btn.closest('.item-carousel-wrapper');
+      if (wrapper) navigateCarousel(wrapper, isNext ? 1 : -1);
+    };
+  });
+
+  document.querySelectorAll('.mini-carousel-btn').forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const isNext = btn.classList.contains('mini-carousel-next');
+      const container = btn.closest('.child-item-thumb-carousel-container');
+      if (container) navigateMiniCarousel(container, isNext ? 1 : -1);
+    };
+  });
+}
+
+function navigateCarousel(wrapper, direction) {
+  const images = wrapper.querySelectorAll('.carousel-img');
+  if (images.length <= 1) return;
+  let curIdx = parseInt(wrapper.dataset.currentIndex || '0', 10);
+  images[curIdx]?.classList.remove('active');
+  curIdx = (curIdx + direction + images.length) % images.length;
+  images[curIdx]?.classList.add('active');
+  wrapper.dataset.currentIndex = curIdx;
+  const counter = wrapper.querySelector('.carousel-idx-text');
+  if (counter) counter.textContent = (curIdx + 1);
+}
+
+function navigateMiniCarousel(container, direction) {
+  const images = container.querySelectorAll('.child-item-thumb');
+  if (images.length <= 1) return;
+  let curIdx = parseInt(container.dataset.currentIndex || '0', 10);
+  images[curIdx]?.classList.remove('active');
+  curIdx = (curIdx + direction + images.length) % images.length;
+  images[curIdx]?.classList.add('active');
+  container.dataset.currentIndex = curIdx;
+  const pill = container.querySelector('.mini-carousel-pill');
+  if (pill) pill.textContent = `${curIdx + 1}/${images.length}`;
+}
+
+// Status History Toggle Listeners
+function attachHistoryListeners() {
+  document.querySelectorAll('.btn-toggle-history').forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const itemId = btn.dataset.itemId;
+      const drawer = document.getElementById(`historyDrawer-${itemId}`);
+      if (!drawer) return;
+      const isOpen = drawer.classList.contains('active');
+      drawer.classList.toggle('active', !isOpen);
+      btn.classList.toggle('expanded', !isOpen);
+      btn.setAttribute('aria-expanded', String(!isOpen));
+      const label = btn.querySelector('.toggle-history-label');
+      const item = cachedItems.find(it => String(it.id) === String(itemId));
+      const count = item?.history?.length || 0;
+      if (label) {
+        label.textContent = isOpen ? `הצג היסטוריה (${count})` : 'הסתר היסטוריה';
+      }
+    };
+  });
 }
 
 // Attach interactive dropdown open/close and status selection
@@ -873,10 +1021,18 @@ async function updateItemStatus(id, newStatus) {
   try {
     await API.patch(`/items/${id}/status`, { status: newStatus });
     
-    // Update local cached item
+    // Update local cached item status and append to status history
     const item = cachedItems.find(it => String(it.id) === String(id));
     if (item) {
       item.status = newStatus;
+      if (!item.history) item.history = [];
+      const cleanStatusText = translateStatus(newStatus).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|\p{Emoji}/gu, '').trim();
+      const todayDate = formatItemDate(new Date().toISOString());
+      item.history.push({
+        status: cleanStatusText,
+        date: todayDate,
+        note: 'עודכן במערכת'
+      });
     }
 
     showToast(`סטטוס הפריט עודכן בהצלחה! ${translateStatus(newStatus)}`, 'success');
