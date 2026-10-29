@@ -223,6 +223,101 @@
     </div>
   </div>
 
+  <!-- Modal 2b: 'Edit Child' Form (עריכת פרטי ילד/ה) -->
+  <div class="modal-overlay" id="editChildModal" aria-hidden="true">
+    <div class="modal-card modal-form-card child-form-modal-card">
+      <div class="modal-header">
+        <div class="modal-header-text">
+          <h3 class="modal-title" style="font-weight:900; color:var(--primary); font-size:1.35rem; display:flex; align-items:center; gap:0.5rem;">
+            <span>✏️ עריכת פרטי ילד/ה</span>
+          </h3>
+          <p class="modal-subtitle" style="font-size:0.86rem; color:var(--text-muted); margin-top:0.25rem;">
+            עדכון שם, מוסד חינוכי וכיתה של הילד/ה
+          </p>
+        </div>
+        <button type="button" class="modal-close" id="closeEditChildModalBtn" aria-label="סגור חלון">&times;</button>
+      </div>
+
+      <form id="editChildForm" class="retro-craft-form">
+        <input type="hidden" id="editChildId">
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="editChildFirstName">שם פרטי *</label>
+            <input type="text" id="editChildFirstName" class="form-input" placeholder="למשל: נועם" required autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="editChildLastName">שם משפחה *</label>
+            <input type="text" id="editChildLastName" class="form-input" placeholder="למשל: כהן" required autocomplete="off">
+          </div>
+        </div>
+
+        <div class="form-grid-2" style="margin-top:0.85rem;">
+          <div class="form-group">
+            <label class="form-label" for="editChildGenderSelect">מגדר (Gender) *</label>
+            <select id="editChildGenderSelect" class="form-input">
+              <option value="female">👧 בת / נקבה</option>
+              <option value="male">👦 בן / זכר</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="editChildSchoolSelect">מוסד חינוכי *</label>
+            <select id="editChildSchoolSelect" class="form-input" required>
+              <!-- Populated dynamically from schools list -->
+            </select>
+          </div>
+        </div>
+
+        <!-- Grade & Class Number (Conditional: Only enabled/shown if NOT a kindergarten) -->
+        <div class="form-grid-2 conditional-school-fields" id="editSchoolClassFieldsRow" style="margin-top:0.85rem;">
+          <div class="form-group" id="editChildGradeGroup">
+            <label class="form-label" for="editChildGradeSelect">שכבת גיל / כיתה (Grade) *</label>
+            <select id="editChildGradeSelect" class="form-input">
+              <option value="כיתה א'">כיתה א'</option>
+              <option value="כיתה ב'">כיתה ב'</option>
+              <option value="כיתה ג'">כיתה ג'</option>
+              <option value="כיתה ד'">כיתה ד'</option>
+              <option value="כיתה ה'">כיתה ה'</option>
+              <option value="כיתה ו'">כיתה ו'</option>
+              <option value="כיתה ז'">כיתה ז'</option>
+              <option value="כיתה ח'">כיתה ח'</option>
+              <option value="כיתה ט'">כיתה ט'</option>
+              <option value="כיתה י'">כיתה י'</option>
+              <option value="כיתה יא'">כיתה י"א</option>
+              <option value="כיתה יב'">כיתה י"ב</option>
+            </select>
+          </div>
+          <div class="form-group" id="editChildClassNumberGroup">
+            <label class="form-label" for="editChildClassNumberSelect">מספר כיתה (Class Number) *</label>
+            <select id="editChildClassNumberSelect" class="form-input">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+              <option value="7">7</option>
+              <option value="8">8</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Kindergarten Notice banner (shown when kindergarten selected) -->
+        <div class="kindergarten-notice" id="editKindergartenNotice" style="display:none;">
+          <span style="font-size:1.25rem;">🏡</span>
+          <span>במוסד זה (גן ילדים/פעוטון) אין חלוקה לכיתות ומספרי כיתה — שדות אלו מבוטלים אוטומטית.</span>
+        </div>
+
+        <div class="modal-actions" style="margin-top:1.5rem; display:flex; justify-content:flex-end; gap:0.75rem;">
+          <button type="button" class="btn btn-secondary" id="cancelEditChildModalBtn">ביטול</button>
+          <button type="submit" class="btn btn-primary btn-save-child-retro" id="saveEditChildSubmitBtn">
+            <span>שמור שינויים ✨</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal 3: Child Items Management (Opened when clicking Edit ✏️ on a child) -->
   <div class="modal-overlay" id="childItemsManageModal" aria-hidden="true">
     <div class="modal-card modal-children-card">

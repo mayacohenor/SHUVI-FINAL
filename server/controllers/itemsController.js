@@ -434,6 +434,66 @@ export const createChild = async (req, res, next) => {
   }
 };
 
+// Update child personal details
+export const updateChild = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { first_name, last_name, school_id, grade, class_number, gender } = req.body;
+
+    let fullName = null;
+    if (first_name || last_name) {
+      fullName = `${(first_name || '').trim()} ${(last_name || '').trim()}`.trim();
+    }
+
+    const schoolIdInt = school_id ? parseInt(school_id, 10) : null;
+
+    const result = await query(`
+      UPDATE users
+      SET name = COALESCE($1, name),
+          school_id = COALESCE($2, school_id)
+      WHERE user_id = $3 AND role = 'Student'
+      RETURNING user_id as id, name, school_id
+    `, [fullName, schoolIdInt, id]);
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'הילד/ה לא נמצאו במערכת' });
+    }
+
+    const updatedChild = result.rows[0];
+
+    let schoolName = '';
+    if (updatedChild.school_id) {
+      const sRes = await query('SELECT name FROM schools WHERE school_id = $1', [updatedChild.school_id]);
+      if (sRes.rows.length > 0) schoolName = sRes.rows[0].name;
+    }
+
+    const isKindergarten = schoolName.includes('גן') || schoolName.includes('פעוטון') || schoolName.includes('צהרון');
+    let cleanKgName = schoolName;
+    if (cleanKgName.includes('גן חובה כלנית')) cleanKgName = 'גן כלנית';
+    else if (cleanKgName.includes('גן חובה ')) cleanKgName = cleanKgName.replace('גן חובה ', 'גן ');
+    else if (cleanKgName.includes('גן טרום חובה ')) cleanKgName = cleanKgName.replace('גן טרום חובה ', 'גן ');
+
+    const gradeClass = isKindergarten 
+      ? (cleanKgName || 'גן ילדים') 
+      : `${(grade || "ד'").replace(/^כיתה\s*/, '')}${class_number || '2'}`;
+
+    return res.json({
+      success: true,
+      message: 'פרטי הילד/ה עודכנו בהצלחה ✨',
+      data: {
+        id: updatedChild.id,
+        name: updatedChild.name,
+        gender: gender || 'male',
+        school_id: updatedChild.school_id,
+        school_name: schoolName,
+        grade_class: gradeClass
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // Delete child
 export const deleteChild = async (req, res, next) => {
   try {

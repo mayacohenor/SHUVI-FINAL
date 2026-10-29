@@ -10,6 +10,7 @@ import {
   getScanHistory,
   getChildren,
   createChild,
+  updateChild,
   deleteChild
 } from '../controllers/itemsController.js';
 import { authenticateToken } from '../middleware/authMiddleware.js';
@@ -31,6 +32,7 @@ router.patch('/:id/status', authenticateToken, updateItemStatus);
 // Children endpoints
 router.get('/children', authenticateToken, getChildren);
 router.post('/children', authenticateToken, createChild);
+router.put('/children/:id', authenticateToken, updateChild);
 router.delete('/children/:id', authenticateToken, deleteChild);
 
 export default router;

@@ -213,9 +213,16 @@ async function loadSchools() {
     ];
   }
 
-  select.innerHTML = cachedSchools.map(s => 
+  const schoolOptionsHtml = cachedSchools.map(s => 
     `<option value="${s.id}">${s.name}</option>`
   ).join('');
+
+  select.innerHTML = schoolOptionsHtml;
+
+  const editSelect = document.getElementById('editChildSchoolSelect');
+  if (editSelect) {
+    editSelect.innerHTML = schoolOptionsHtml;
+  }
 
   // Initial trigger for kindergarten check
   handleSchoolChange(select.value);
@@ -230,6 +237,29 @@ function handleSchoolChange(selectedSchoolId) {
   const notice = document.getElementById('kindergartenNotice');
   const gradeSelect = document.getElementById('childGradeSelect');
   const classNumSelect = document.getElementById('childClassNumberSelect');
+
+  if (isKindergarten) {
+    if (fieldsRow) fieldsRow.style.display = 'none';
+    if (notice) notice.style.display = 'flex';
+    if (gradeSelect) gradeSelect.disabled = true;
+    if (classNumSelect) classNumSelect.disabled = true;
+  } else {
+    if (fieldsRow) fieldsRow.style.display = 'grid';
+    if (notice) notice.style.display = 'none';
+    if (gradeSelect) gradeSelect.disabled = false;
+    if (classNumSelect) classNumSelect.disabled = false;
+  }
+}
+
+function handleEditSchoolChange(selectedSchoolId) {
+  const selectedSchool = cachedSchools.find(s => String(s.id) === String(selectedSchoolId));
+  const schoolName = selectedSchool ? selectedSchool.name : '';
+  const isKindergarten = schoolName.includes('גן') || schoolName.includes('פעוטון') || schoolName.includes('צהרון');
+
+  const fieldsRow = document.getElementById('editSchoolClassFieldsRow');
+  const notice = document.getElementById('editKindergartenNotice');
+  const gradeSelect = document.getElementById('editChildGradeSelect');
+  const classNumSelect = document.getElementById('editChildClassNumberSelect');
 
   if (isKindergarten) {
     if (fieldsRow) fieldsRow.style.display = 'none';
@@ -350,7 +380,14 @@ function renderMyChildrenModal() {
             ${avatarBadgeEmoji}
           </div>
           <div class="child-details-col">
-            <span class="child-card-name">${displayName}</span>
+            <div class="child-name-edit-wrapper">
+              <span class="child-card-name">${displayName}</span>
+              <button type="button" class="btn-edit-child-profile" data-id="${child.id}" title="עריכת פרטי ${displayName}" aria-label="ערוך פרטים אישיים">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+                </svg>
+              </button>
+            </div>
             <span class="child-card-placement">${classPlacement}</span>
           </div>
         </div>
@@ -385,6 +422,15 @@ function renderMyChildrenModal() {
     `;
   }).join('');
 
+  // Wire up Edit profile buttons (pencil next to name)
+  listContainer.querySelectorAll('.btn-edit-child-profile').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const childId = parseInt(btn.dataset.id, 10);
+      openEditChildModal(childId);
+    });
+  });
+
   // Wire up Edit (manage items) buttons
   listContainer.querySelectorAll('.btn-edit-child').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -414,6 +460,68 @@ function renderMyChildrenModal() {
       }
     });
   });
+}
+
+// Open Edit Child Profile Modal
+function openEditChildModal(childId) {
+  const child = cachedChildren.find(c => c.id === childId);
+  if (!child) return;
+
+  const modal = document.getElementById('editChildModal');
+  if (!modal) return;
+
+  const idInput = document.getElementById('editChildId');
+  if (idInput) idInput.value = child.id;
+
+  // Split name into first and last name
+  const fullName = (child.name || '').trim();
+  const parentLastName = getParentLastName();
+  let firstName = fullName;
+  let lastName = parentLastName || '';
+
+  if (fullName.includes(' ')) {
+    const parts = fullName.split(' ');
+    firstName = parts[0];
+    lastName = parts.slice(1).join(' ');
+  }
+
+  const firstNameInput = document.getElementById('editChildFirstName');
+  const lastNameInput = document.getElementById('editChildLastName');
+  if (firstNameInput) firstNameInput.value = firstName;
+  if (lastNameInput) lastNameInput.value = lastName;
+
+  // Gender
+  const genderSelect = document.getElementById('editChildGenderSelect');
+  if (genderSelect) genderSelect.value = child.gender || 'male';
+
+  // School
+  const schoolSelect = document.getElementById('editChildSchoolSelect');
+  if (schoolSelect && child.school_id) {
+    schoolSelect.value = child.school_id;
+  }
+
+  // Parse grade and class number if exists
+  const grade_class = (child.grade_class || '').trim();
+  const cleanGradeClass = grade_class.replace('כיתה', '').trim();
+  const match = cleanGradeClass.match(/^([א-ת]['"]*)\s*(\d+)$/);
+  if (match) {
+    const rawGrade = match[1].replace(/['"]/g, '');
+    const classNumVal = match[2];
+    const gradeSelect = document.getElementById('editChildGradeSelect');
+    const classNumSelect = document.getElementById('editChildClassNumberSelect');
+    if (gradeSelect) {
+      const matchingOpt = Array.from(gradeSelect.options).find(opt => opt.value.includes(rawGrade));
+      if (matchingOpt) gradeSelect.value = matchingOpt.value;
+    }
+    if (classNumSelect) classNumSelect.value = classNumVal;
+  }
+
+  // Trigger kindergarten check
+  if (schoolSelect) {
+    handleEditSchoolChange(schoolSelect.value);
+  }
+
+  modal.classList.add('active');
 }
 
 // Open Child Items Management view
@@ -849,7 +957,7 @@ function setupEventListeners() {
   });
 
   // Clear inputs on focus/click so placeholder text disappears automatically
-  ['childFirstName', 'childLastName'].forEach(inputId => {
+  ['childFirstName', 'childLastName', 'editChildFirstName', 'editChildLastName'].forEach(inputId => {
     const el = document.getElementById(inputId);
     if (!el) return;
     el.addEventListener('focus', function() {
@@ -868,6 +976,62 @@ function setupEventListeners() {
 
   childSchoolSelect?.addEventListener('change', (e) => {
     handleSchoolChange(e.target.value);
+  });
+
+  // Modal 2.5: Edit Child Modal
+  const editChildModal = document.getElementById('editChildModal');
+  const closeEditChildModalBtn = document.getElementById('closeEditChildModalBtn');
+  const cancelEditChildModalBtn = document.getElementById('cancelEditChildModalBtn');
+  const editChildSchoolSelect = document.getElementById('editChildSchoolSelect');
+
+  closeEditChildModalBtn?.addEventListener('click', () => editChildModal?.classList.remove('active'));
+  cancelEditChildModalBtn?.addEventListener('click', () => editChildModal?.classList.remove('active'));
+
+  editChildSchoolSelect?.addEventListener('change', (e) => {
+    handleEditSchoolChange(e.target.value);
+  });
+
+  // Edit Child Form Submit
+  document.getElementById('editChildForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('editChildId').value;
+    const first_name = document.getElementById('editChildFirstName').value.trim();
+    const last_name = document.getElementById('editChildLastName').value.trim();
+    const gender = document.getElementById('editChildGenderSelect')?.value || 'male';
+    const school_id = document.getElementById('editChildSchoolSelect').value;
+
+    const selectedSchool = cachedSchools.find(s => String(s.id) === String(school_id));
+    const isKindergarten = selectedSchool && (selectedSchool.name.includes('גן') || selectedSchool.name.includes('פעוטון') || selectedSchool.name.includes('צהרון'));
+
+    const grade = isKindergarten ? 'גן ילדים' : document.getElementById('editChildGradeSelect').value;
+    const class_number = isKindergarten ? '' : document.getElementById('editChildClassNumberSelect').value;
+
+    const submitBtn = document.getElementById('saveEditChildSubmitBtn');
+    const origHtml = submitBtn.innerHTML;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span>שומר שינויים... 💾</span>';
+
+    try {
+      await API.put(`/items/children/${id}`, {
+        first_name,
+        last_name,
+        gender,
+        school_id,
+        grade,
+        class_number
+      });
+
+      showToast(`פרטי ${first_name} עודכנו בהצלחה! ✨`, 'success');
+      editChildModal?.classList.remove('active');
+
+      await loadChildren();
+      await loadItems();
+    } catch (err) {
+      showToast(err.message || 'שגיאה בעדכון פרטי הילד/ה', 'error');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = origHtml;
+    }
   });
 
   // Add Child Form Submit

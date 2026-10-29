@@ -148,12 +148,17 @@ export function setupNavigation(activePage = '') {
   const drawerMarkup = `
     <div class="offcanvas-backdrop" id="shuviOffcanvasBackdrop"></div>
     <aside class="offcanvas-drawer" id="shuviOffcanvasDrawer" aria-label="תפריט ניווט ראשי">
-      <!-- Drawer Header with prominent large retro logo -->
+      <!-- Drawer Header with prominent retro logo & clean slogan -->
       <div class="offcanvas-header">
-        <button type="button" class="offcanvas-close-btn" id="closeMenuBtn" aria-label="סגור תפריט">✕</button>
+        <button type="button" class="offcanvas-close-btn" id="closeMenuBtn" aria-label="סגור תפריט" title="סגור תפריט">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
         <img src="assets/images/shuvi-logo.jpg" alt="שובי לוגו" class="offcanvas-logo-img">
-        <h2 class="offcanvas-title">שובי • Shuvi</h2>
-        <div class="offcanvas-ribbon">כי לכל דבר יש בית ❤️</div>
+        <h2 class="offcanvas-title">Shuvi • שובי</h2>
+        <p class="offcanvas-slogan">כי לכל דבר יש בית ❤️</p>
       </div>
 
       <!-- Navigation Links with Child-Friendly Retro SVG Icons -->
@@ -162,7 +167,7 @@ export function setupNavigation(activePage = '') {
         <a href="/scans.html" class="offcanvas-link ${activePage === 'items' || activePage === 'scans' ? 'active' : ''}">
           <div class="offcanvas-link-icon-box">
             <!-- Retro House & Heart SVG -->
-            <svg class="retro-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="retro-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 9.5L12 3l9 6.5V20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9.5z"></path>
               <path d="M9 22V12h6v10"></path>
               <circle cx="12" cy="7.5" r="1.5" fill="currentColor"></circle>
@@ -172,16 +177,13 @@ export function setupNavigation(activePage = '') {
             <span class="offcanvas-link-label">הפריטים שלי</span>
             <span class="offcanvas-link-desc">צפייה בציוד הילדים, סטטוסים וניהול 🧸</span>
           </div>
-          <svg class="offcanvas-link-arrow-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="15 18 9 12 15 6"></polyline>
-          </svg>
         </a>
 
         <!-- 2. Report Found Item / Scan (מצאתם אבידה? סרקו כאן) -->
         <a href="/scan.html" class="offcanvas-link ${activePage === 'scan' ? 'active' : ''}">
           <div class="offcanvas-link-icon-box">
             <!-- Retro Camera & Smart QR Tag SVG -->
-            <svg class="retro-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="retro-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
               <circle cx="12" cy="13" r="4"></circle>
               <path d="M12 11v4M10 13h4" stroke-width="1.8"></path>
@@ -191,16 +193,13 @@ export function setupNavigation(activePage = '') {
             <span class="offcanvas-link-label">מצאתם אבידה? סרקו כאן</span>
             <span class="offcanvas-link-desc">סריקת קוד QR או הצמדת NFC להשבה מיידית 📷</span>
           </div>
-          <svg class="offcanvas-link-arrow-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="15 18 9 12 15 6"></polyline>
-          </svg>
         </a>
 
         <!-- 3. Contact Us (צור קשר) -->
         <a href="/contact.html" class="offcanvas-link ${activePage === 'contact' ? 'active' : ''}">
           <div class="offcanvas-link-icon-box">
             <!-- Retro Mail & Envelope SVG -->
-            <svg class="retro-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="retro-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="2" y="4" width="20" height="16" rx="3"></rect>
               <path d="M22 7l-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
               <path d="M12 11v.01" stroke-width="3"></path>
@@ -210,16 +209,13 @@ export function setupNavigation(activePage = '') {
             <span class="offcanvas-link-label">צור קשר</span>
             <span class="offcanvas-link-desc">פניות, עזרה ודיווח לצוות בית הספר 💌</span>
           </div>
-          <svg class="offcanvas-link-arrow-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="15 18 9 12 15 6"></polyline>
-          </svg>
         </a>
 
         ${(user?.role === 'admin' || user?.role === 'administrative') ? `
           <!-- Dashboard for Staff & Admin -->
           <a href="/dashboard.html" class="offcanvas-link ${activePage === 'dashboard' ? 'active' : ''}">
             <div class="offcanvas-link-icon-box">
-              <svg class="retro-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="retro-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="3" width="7" height="9" rx="1"></rect>
                 <rect x="14" y="3" width="7" height="5" rx="1"></rect>
                 <rect x="14" y="12" width="7" height="9" rx="1"></rect>
@@ -230,9 +226,6 @@ export function setupNavigation(activePage = '') {
               <span class="offcanvas-link-label">לוח בקרה מוסדי</span>
               <span class="offcanvas-link-desc">מדדי אבדות, השבות ופילוחים 📊</span>
             </div>
-            <svg class="offcanvas-link-arrow-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="15 18 9 12 15 6"></polyline>
-          </svg>
           </a>
         ` : ''}
 
@@ -240,7 +233,7 @@ export function setupNavigation(activePage = '') {
           <!-- Admin Center -->
           <a href="/admin.html" class="offcanvas-link ${activePage === 'admin' ? 'active' : ''}">
             <div class="offcanvas-link-icon-box">
-              <svg class="retro-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="retro-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="3"></circle>
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
               </svg>
@@ -249,25 +242,27 @@ export function setupNavigation(activePage = '') {
               <span class="offcanvas-link-label">ניהול מערכת</span>
               <span class="offcanvas-link-desc">משתמשים, בתי ספר וכלל הפריטים ⚙️</span>
             </div>
-            <svg class="offcanvas-link-arrow-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="15 18 9 12 15 6"></polyline>
-          </svg>
           </a>
         ` : ''}
       </nav>
 
-      <!-- Drawer Footer with User info & Logout -->
+      <!-- Drawer Footer with User info & Subtle Secondary Logout -->
       <div class="offcanvas-footer">
         ${user ? `
           <div class="offcanvas-user-card">
             <img src="${user.profile_picture || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}" class="offcanvas-user-avatar" alt="${user.name}">
-            <div>
-              <strong style="display:block; font-size:0.92rem; color:var(--primary);">${user.first_name || 'משתמש'} ${user.last_name || ''}</strong>
-              <span style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">${translateRole(user.role)} • בית ספר: ${user.school_name || 'כללי'}</span>
+            <div class="offcanvas-user-info">
+              <strong class="offcanvas-user-name">${user.first_name || 'משתמש'} ${user.last_name || ''}</strong>
+              <span class="offcanvas-user-meta">${translateRole(user.role)} • בית ספר: ${user.school_name || 'כללי'}</span>
             </div>
           </div>
-          <button type="button" id="drawerLogoutBtn" class="offcanvas-logout-btn">
-            <span>🚪 יציאה מהחשבון</span>
+          <button type="button" id="drawerLogoutBtn" class="offcanvas-logout-btn" title="יציאה מהחשבון" aria-label="יציאה מהחשבון">
+            <svg class="logout-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span>יציאה מהחשבון</span>
           </button>
         ` : `
           <a href="/login.html" class="btn btn-primary btn-block">התחברות למערכת ➔</a>
