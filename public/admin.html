@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>ניהול מרכזי | שובי - כי לכל דבר יש בית</title>
   <link rel="icon" type="image/jpeg" href="assets/images/shuvi-logo.jpg">
   <link rel="stylesheet" href="css/main.css">
@@ -27,6 +27,13 @@
       <button class="tab-btn active" id="tabUsersBtn" data-target="usersSection">👥 ניהול משתמשים ומשפחות</button>
       <button class="tab-btn" id="tabSchoolsBtn" data-target="schoolsSection">🏫 בתי ספר ומוסדות</button>
       <button class="tab-btn" id="tabItemsBtn" data-target="itemsSection">🧸 כלל הפריטים במערכת</button>
+      <button class="tab-btn messages-tab-btn" id="tabMessagesBtn" data-target="messagesSection">
+        <span class="messages-icon-container">
+          <span class="messages-tab-icon">✉️</span>
+          <span class="unread-messages-badge">3</span>
+        </span>
+        <span>תיבת פניות והודעות</span>
+      </button>
     </nav>
 
     <!-- SECTION 1: Users Table -->
@@ -138,6 +145,74 @@
       </div>
     </section>
 
+    <!-- SECTION 4: Inquiries & Messages Table -->
+    <section id="messagesSection" class="table-panel" style="display:none;">
+      <div class="table-header-row">
+        <div>
+          <h2 style="font-size:1.3rem; font-weight:800; color:var(--primary);">תיבת פניות והודעות ✉️</h2>
+          <p style="font-size:0.86rem; color:var(--text-muted);">פניות הורים ותלמידים שנשלחו דרך טופס צור קשר למוסד (לחץ על שורה לקריאת הפנייה)</p>
+        </div>
+        <div style="display:flex; gap:0.75rem; align-items:center;">
+          <span class="inquiries-counter-pill" id="inquiriesCountPill">3 פניות חדשות</span>
+          <input type="text" id="messagesSearchInput" class="table-search-input" placeholder="חפש לפי שם או נושא...">
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="admin-table messages-table">
+          <thead>
+            <tr>
+              <th>סטטוס</th>
+              <th>שם הפונה</th>
+              <th>נושא הפניה</th>
+              <th>תוכן הפניה</th>
+              <th>תאריך קבלה</th>
+              <th>שיוך מוסדי</th>
+              <th>פעולות</th>
+            </tr>
+          </thead>
+          <tbody id="messagesTableBody">
+            <tr class="message-row unread-row clickable-row" data-id="1" data-sender="יעל כהן" data-subject="בירור לגבי מעיל חורף שאבד בכיתה ב'2" data-content="מעיל כחול עם רוכסן צהוב, נשכח ליד המחשבים אתמול בצהריים." data-date="היום, 08:35" data-school="בית ספר יסודי אלון" data-status="unread">
+              <td><span class="status-pill status-unread">חדש ✉️</span></td>
+              <td><strong>יעל כהן</strong></td>
+              <td>בירור לגבי מעיל חורף שאבד בכיתה ב'2</td>
+              <td>מעיל כחול עם רוכסן צהוב, נשכח ליד המחשבים אתמול בצהריים.</td>
+              <td>היום, 08:35</td>
+              <td>בית ספר יסודי אלון</td>
+              <td><button type="button" class="btn btn-secondary btn-sm reply-btn" data-id="1" data-sender="יעל כהן" data-subject="בירור לגבי מעיל חורף שאבד בכיתה ב'2">השב לפניה</button></td>
+            </tr>
+            <tr class="message-row unread-row clickable-row" data-id="2" data-sender="ישראל ישראלי" data-subject="שאלה לגבי קלמר שנשכח" data-content="שלום, הבת שלי שכחה אתמול קלמר אדום בכיתה ג3, אשמח לדעת אם הגיע." data-date="היום, 07:50" data-school="בית ספר יסודי אלון" data-status="unread">
+              <td><span class="status-pill status-unread">חדש ✉️</span></td>
+              <td><strong>ישראל ישראלי</strong></td>
+              <td>שאלה לגבי קלמר שנשכח</td>
+              <td>שלום, הבת שלי שכחה אתמול קלמר אדום בכיתה ג3, אשמח לדעת אם הגיע.</td>
+              <td>היום, 07:50</td>
+              <td>בית ספר יסודי אלון</td>
+              <td><button type="button" class="btn btn-secondary btn-sm reply-btn" data-id="2" data-sender="ישראל ישראלי" data-subject="שאלה לגבי קלמר שנשכח">השב לפניה</button></td>
+            </tr>
+            <tr class="message-row unread-row clickable-row" data-id="3" data-sender="דנה לוי" data-subject="סיוע בהפעלת תגית NFC" data-content="האם ניתן לצמד שתי תגיות לאותו פריט? תודה מראש." data-date="אתמול, 17:15" data-school="בית ספר גולדה מאיר" data-status="unread">
+              <td><span class="status-pill status-unread">חדש ✉️</span></td>
+              <td><strong>דנה לוי</strong></td>
+              <td>סיוע בהפעלת תגית NFC</td>
+              <td>האם ניתן לצמד שתי תגיות לאותו פריט? תודה מראש.</td>
+              <td>אתמול, 17:15</td>
+              <td>בית ספר גולדה מאיר</td>
+              <td><button type="button" class="btn btn-secondary btn-sm reply-btn" data-id="3" data-sender="דנה לוי" data-subject="סיוע בהפעלת תגית NFC">השב לפניה</button></td>
+            </tr>
+            <tr class="message-row clickable-row" data-id="4" data-sender="רונן כץ" data-subject="השבת בקבוק שתייה ירוק" data-content="הבקבוק נמצא והושב לתלמיד, תודה רבה על העזרה!" data-date="27.10.2026" data-school="בית ספר יסודי אלון" data-status="read">
+              <td><span class="status-pill status-read">טופל ✓</span></td>
+              <td><strong>רונן כץ</strong></td>
+              <td>השבת בקבוק שתייה ירוק</td>
+              <td>הבקבוק נמצא והושב לתלמיד, תודה רבה על העזרה!</td>
+              <td>27.10.2026</td>
+              <td>בית ספר יסודי אלון</td>
+              <td><button type="button" class="btn btn-secondary btn-sm" disabled style="opacity:0.6;">סגור</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
   </main>
 
   <!-- Modal: Add / Edit User -->
@@ -204,6 +279,102 @@
           <input type="number" id="schoolStudents" class="form-input" min="1" required>
         </div>
         <button type="submit" class="btn btn-primary btn-block">שמור בית ספר</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 1: View Message Details (Read Modal) -->
+  <div class="modal-overlay" id="viewMessageModal">
+    <div class="modal-card modal-message-card">
+      <div class="modal-header">
+        <div style="display:flex; align-items:center; gap:0.6rem;">
+          <span style="font-size:1.4rem;">📬</span>
+          <h3 style="font-weight:800; color:var(--primary); font-size:1.25rem;">פרטי פנייה מקוונת</h3>
+        </div>
+        <button type="button" class="modal-close" id="closeViewModalBtn" title="סגור">&times;</button>
+      </div>
+      
+      <div class="modal-body message-detail-body">
+        <div class="message-detail-header-card">
+          <div class="detail-row">
+            <span class="detail-label">שם הפונה:</span>
+            <div style="display:flex; align-items:center; gap:0.5rem;">
+              <strong class="detail-value" id="viewMsgSender">יעל כהן</strong>
+              <span class="status-pill status-unread" id="viewMsgStatusBadge">חדש ✉️</span>
+            </div>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">מוסד לימודי:</span>
+            <span class="detail-value" id="viewMsgSchool">בית ספר יסודי אלון</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">תאריך קבלה:</span>
+            <span class="detail-value" id="viewMsgDate">היום, 08:35</span>
+          </div>
+        </div>
+
+        <div class="detail-subject-box">
+          <span class="detail-label">נושא הפנייה:</span>
+          <h4 id="viewMsgSubject" style="font-size:1.05rem; font-weight:800; color:var(--primary); margin-top:0.3rem;">בירור לגבי מעיל חורף שאבד בכיתה ב'2</h4>
+        </div>
+
+        <div class="detail-content-box">
+          <span class="detail-label" style="display:block; margin-bottom:0.45rem;">תוכן הפנייה המלא:</span>
+          <p id="viewMsgContent" class="detail-content-text">מעיל כחול עם רוכסן צהוב, נשכח ליד המחשבים אתמול בצהריים.</p>
+        </div>
+
+        <div class="modal-actions" style="display:flex; justify-content:space-between; align-items:center; margin-top:1.5rem; gap:0.75rem;">
+          <button type="button" class="btn btn-secondary btn-sm" id="closeViewModalBottomBtn">סגור</button>
+          <button type="button" class="btn btn-primary btn-sm" id="replyFromViewBtn">
+            <span>✍️ השב לפנייה זו</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Reply to Message (Reply Modal) -->
+  <div class="modal-overlay" id="replyMessageModal">
+    <div class="modal-card modal-message-card">
+      <div class="modal-header">
+        <div style="display:flex; align-items:center; gap:0.6rem;">
+          <span style="font-size:1.4rem;">✍️</span>
+          <h3 style="font-weight:800; color:var(--primary); font-size:1.25rem;">מענה לפנייה</h3>
+        </div>
+        <button type="button" class="modal-close" id="closeReplyModalBtn" title="סגור">&times;</button>
+      </div>
+
+      <form id="replyMessageForm">
+        <input type="hidden" id="replyMsgId">
+        <div class="reply-recipient-summary">
+          <div style="font-size:0.88rem; color:var(--text-muted);">
+            מענה עבור: <strong id="replyToSender" style="color:var(--primary);">יעל כהן</strong>
+          </div>
+          <div style="font-size:0.84rem; color:var(--text-muted); margin-top:0.25rem;">
+            נושא: <span id="replyToSubject" style="font-weight:700; color:var(--text-main);">בירור לגבי מעיל חורף</span>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top:1.15rem; margin-bottom:1.35rem;">
+          <label for="replyMessageTextarea" class="form-label" style="display:block; margin-bottom:0.45rem;">
+            <span>תוכן המענה של מנהל המערכת</span>
+            <span class="required-star" style="color:var(--accent-red); font-weight:900;">*</span>
+          </label>
+          <textarea 
+            id="replyMessageTextarea" 
+            class="form-input form-textarea" 
+            rows="5" 
+            placeholder="הקלד כאן את תוכן המענה המפורט שישלח לפונה..."
+            style="width:100%; resize:vertical; min-height:120px; font-family:inherit; padding:0.85rem;" 
+            required></textarea>
+        </div>
+
+        <div class="modal-actions" style="display:flex; justify-content:flex-end; gap:0.75rem;">
+          <button type="button" class="btn btn-secondary btn-sm" id="cancelReplyModalBtn">ביטול</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="sendReplyBtn">
+            <span>שלח מענה ➔</span>
+          </button>
+        </div>
       </form>
     </div>
   </div>

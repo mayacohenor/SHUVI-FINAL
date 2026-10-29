@@ -21,6 +21,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   setupTabs();
   setupUserModals();
   setupSchoolModals();
+  setupMessageModals();
 
   await loadUsers();
   await loadSchools();
@@ -38,7 +39,8 @@ function setupTabs() {
   const tabs = [
     { btn: 'tabUsersBtn', section: 'usersSection' },
     { btn: 'tabSchoolsBtn', section: 'schoolsSection' },
-    { btn: 'tabItemsBtn', section: 'itemsSection' }
+    { btn: 'tabItemsBtn', section: 'itemsSection' },
+    { btn: 'tabMessagesBtn', section: 'messagesSection' }
   ];
 
   tabs.forEach(t => {
@@ -51,6 +53,10 @@ function setupTabs() {
       document.getElementById(t.section).style.display = 'block';
     });
   });
+
+  if (window.location.hash === '#messages') {
+    document.getElementById('tabMessagesBtn')?.click();
+  }
 }
 
 // ------------------- USERS MANAGEMENT -------------------
@@ -421,3 +427,261 @@ function translateStatus(status) {
     default: return status;
   }
 }
+
+// ------------------- INQUIRIES & MESSAGES MODALS -------------------
+function setupMessageModals() {
+  const viewModal = document.getElementById('viewMessageModal');
+  const replyModal = document.getElementById('replyMessageModal');
+  const viewSender = document.getElementById('viewMsgSender');
+  const viewBadge = document.getElementById('viewMsgStatusBadge');
+  const viewSchool = document.getElementById('viewMsgSchool');
+  const viewDate = document.getElementById('viewMsgDate');
+  const viewSubject = document.getElementById('viewMsgSubject');
+  const viewContent = document.getElementById('viewMsgContent');
+  const replyFromViewBtn = document.getElementById('replyFromViewBtn');
+
+  const replyForm = document.getElementById('replyMessageForm');
+  const replyMsgId = document.getElementById('replyMsgId');
+  const replyToSender = document.getElementById('replyToSender');
+  const replyToSubject = document.getElementById('replyToSubject');
+  const replyTextarea = document.getElementById('replyMessageTextarea');
+  const inquiriesCountPill = document.getElementById('inquiriesCountPill');
+  const searchInput = document.getElementById('messagesSearchInput');
+
+  let activeMessageData = null;
+
+  // Recalculate remaining unread messages and update badges dynamically
+  function updateUnreadBadges() {
+    const unreadRows = document.querySelectorAll('.message-row[data-status="unread"]');
+    const remainingUnread = unreadRows.length;
+
+    // 1. Update the counter pill above the table
+    if (inquiriesCountPill) {
+      if (remainingUnread > 0) {
+        inquiriesCountPill.textContent = `${remainingUnread} פניות חדשות`;
+        inquiriesCountPill.style.background = '#FFF5F4';
+        inquiriesCountPill.style.color = '#C84B42';
+        inquiriesCountPill.style.borderColor = '#E57368';
+      } else {
+        inquiriesCountPill.textContent = 'כל הפניות נקראו ✓';
+        inquiriesCountPill.style.background = '#EEF7F2';
+        inquiriesCountPill.style.color = '#2E7D5B';
+        inquiriesCountPill.style.borderColor = '#A2D6BC';
+      }
+    }
+
+    // 2. Update all unread badges across the UI (tab button & dashboard cards)
+    document.querySelectorAll('.unread-messages-badge').forEach(badge => {
+      if (remainingUnread > 0) {
+        badge.textContent = remainingUnread;
+        badge.style.display = 'flex';
+      } else {
+        badge.style.display = 'none';
+      }
+    });
+
+    // 3. Update dashboard stat if present
+    const statInquiriesCount = document.getElementById('statInquiriesCount');
+    if (statInquiriesCount) {
+      statInquiriesCount.textContent = remainingUnread;
+    }
+  }
+
+  // Instantly mark a message as read in UI and decrement badge
+  function markMessageAsRead(msgId) {
+    const row = document.querySelector(`.message-row[data-id="${msgId}"]`);
+    if (!row) return;
+
+    if (row.dataset.status === 'unread') {
+      // 1. Update internal state
+      row.dataset.status = 'read';
+
+      // 2. Remove visual unread indicator (remove bold, change background)
+      row.classList.remove('unread-row');
+
+      // 3. Update the envelope status pill to open envelope / read
+      const statusTd = row.querySelector('td:first-child');
+      if (statusTd) {
+        statusTd.innerHTML = '<span class="status-pill status-seen">נקרא 📭</span>';
+      }
+
+      // 4. Update View Modal badge if open
+      if (viewBadge) {
+        viewBadge.textContent = 'נקרא 📭';
+        viewBadge.className = 'status-pill status-seen';
+      }
+
+      // 5. Decrement and update badges
+      updateUnreadBadges();
+    }
+  }
+
+  // 1. Open View Modal on Row Click & Mark as Read
+  document.querySelectorAll('.message-row.clickable-row').forEach(row => {
+    row.addEventListener('click', (e) => {
+      // If clicked on reply button or disabled button, handle via button handler
+      if (e.target.closest('.reply-btn') || e.target.closest('button')) {
+        return;
+      }
+
+      const msgId = row.dataset.id;
+      // Mark as read immediately on interaction
+      markMessageAsRead(msgId);
+
+      activeMessageData = {
+        id: row.dataset.id,
+        sender: row.dataset.sender,
+        subject: row.dataset.subject,
+        content: row.dataset.content,
+        date: row.dataset.date,
+        school: row.dataset.school,
+        status: row.dataset.status
+      };
+
+      if (viewSender) viewSender.textContent = activeMessageData.sender;
+      if (viewSchool) viewSchool.textContent = activeMessageData.school;
+      if (viewDate) viewDate.textContent = activeMessageData.date;
+      if (viewSubject) viewSubject.textContent = activeMessageData.subject;
+      if (viewContent) viewContent.textContent = activeMessageData.content;
+
+      if (viewBadge) {
+        if (activeMessageData.status === 'replied') {
+          viewBadge.textContent = 'טופל ✓';
+          viewBadge.className = 'status-pill status-read';
+          if (replyFromViewBtn) replyFromViewBtn.style.display = 'none';
+        } else {
+          viewBadge.textContent = 'נקרא 📭';
+          viewBadge.className = 'status-pill status-seen';
+          if (replyFromViewBtn) replyFromViewBtn.style.display = 'inline-flex';
+        }
+      }
+
+      viewModal?.classList.add('active');
+    });
+  });
+
+  // 2. Open Reply Modal Function (and also mark as read)
+  function openReplyModal(msgId, sender, subject) {
+    markMessageAsRead(msgId);
+
+    if (replyMsgId) replyMsgId.value = msgId;
+    if (replyToSender) replyToSender.textContent = sender;
+    if (replyToSubject) replyToSubject.textContent = subject;
+    if (replyTextarea) {
+      replyTextarea.value = '';
+    }
+
+    viewModal?.classList.remove('active');
+    replyModal?.classList.add('active');
+
+    setTimeout(() => {
+      replyTextarea?.focus();
+    }, 120);
+  }
+
+  // 3. Trigger Reply Modal from table row buttons
+  document.querySelectorAll('.reply-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const msgId = btn.dataset.id;
+      const sender = btn.dataset.sender;
+      const subject = btn.dataset.subject;
+      openReplyModal(msgId, sender, subject);
+    });
+  });
+
+  // 4. Trigger Reply Modal from inside View Modal
+  replyFromViewBtn?.addEventListener('click', () => {
+    if (!activeMessageData) return;
+    openReplyModal(activeMessageData.id, activeMessageData.sender, activeMessageData.subject);
+  });
+
+  // 5. Close Buttons
+  document.getElementById('closeViewModalBtn')?.addEventListener('click', () => {
+    viewModal?.classList.remove('active');
+  });
+  document.getElementById('closeViewModalBottomBtn')?.addEventListener('click', () => {
+    viewModal?.classList.remove('active');
+  });
+
+  document.getElementById('closeReplyModalBtn')?.addEventListener('click', () => {
+    replyModal?.classList.remove('active');
+  });
+  document.getElementById('cancelReplyModalBtn')?.addEventListener('click', () => {
+    replyModal?.classList.remove('active');
+  });
+
+  // 6. Close on backdrop click & Escape key
+  [viewModal, replyModal].forEach(modalEl => {
+    modalEl?.addEventListener('click', (e) => {
+      if (e.target === modalEl) {
+        modalEl.classList.remove('active');
+      }
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      viewModal?.classList.remove('active');
+      replyModal?.classList.remove('active');
+    }
+  });
+
+  // 7. Handle Reply Form Submission
+  replyForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const id = replyMsgId.value;
+    const replyText = replyTextarea.value.trim();
+    const recipient = replyToSender.textContent;
+
+    if (!replyText) {
+      showToast('נא להזין תוכן למענה לפני שליחה', 'error');
+      return;
+    }
+
+    // Mock flow: Log reply details
+    console.log(`[Admin Inquiry Reply] Message ID: ${id} | Recipient: ${recipient} | Reply: "${replyText}"`);
+
+    // Show pleasant user feedback toast
+    showToast(`המענה נשלח בהצלחה ל${recipient}! הפנייה עודכנה כטופלה.`, 'success');
+
+    // Update row in DOM as handled/replied
+    const row = document.querySelector(`.message-row[data-id="${id}"]`);
+    if (row) {
+      row.dataset.status = 'replied';
+      row.classList.remove('unread-row');
+
+      // Update status column to 'טופל'
+      const statusTd = row.querySelector('td:first-child');
+      if (statusTd) {
+        statusTd.innerHTML = '<span class="status-pill status-read">טופל ✓</span>';
+      }
+
+      // Update action column
+      const actionTd = row.querySelector('td:last-child');
+      if (actionTd) {
+        actionTd.innerHTML = '<button type="button" class="btn btn-secondary btn-sm" disabled style="opacity:0.6;">סגור</button>';
+      }
+    }
+
+    // Update badges
+    updateUnreadBadges();
+
+    // Close modal
+    replyModal?.classList.remove('active');
+  });
+
+  // 8. Search input filter for messages
+  searchInput?.addEventListener('input', (e) => {
+    const q = e.target.value.toLowerCase().trim();
+    document.querySelectorAll('.message-row').forEach(row => {
+      const sender = (row.dataset.sender || '').toLowerCase();
+      const subject = (row.dataset.subject || '').toLowerCase();
+      const content = (row.dataset.content || '').toLowerCase();
+      const school = (row.dataset.school || '').toLowerCase();
+      const match = sender.includes(q) || subject.includes(q) || content.includes(q) || school.includes(q);
+      row.style.display = match ? '' : 'none';
+    });
+  });
+}
+

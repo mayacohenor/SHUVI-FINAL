@@ -12,10 +12,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const successState = document.getElementById('contactSuccessState');
   const sendAnotherBtn = document.getElementById('sendAnotherBtn');
 
-  // Pre-fill user name if logged in
+  // Use placeholder instead of value so user clicks directly into an empty field
   const user = AuthState.getUser();
   if (user && nameInput) {
-    nameInput.value = `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.name || '';
+    const fullName = `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.name || '';
+    if (fullName) {
+      nameInput.placeholder = `למשל: ${fullName}`;
+    }
+    nameInput.value = '';
   }
 
   // Handle Form Submission
