@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>צור קשר | שובי - כי לכל דבר יש בית</title>
+  <link rel="icon" type="image/jpeg" href="assets/images/shuvi-logo.jpg">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/contact.css">
+</head>
+<body>
+
+  <!-- Navigation Header (Rendered with RTL Off-Canvas Trigger) -->
+  <header class="app-header"></header>
+
+  <main class="container">
+
+    <!-- Hero Banner for Contact Screen -->
+    <section class="contact-hero-banner">
+      <div class="hero-text-content">
+        <div class="hero-badge">💌 שירות ותמיכה קהילתית</div>
+        <h1 class="hero-title">צור קשר ודיווח למוסד ✉️</h1>
+        <p class="hero-desc">צריכים עזרה באיתור פריט שאבד, יש לכם שאלה או דיווח להנהלת המוסד? מלאו את הטופס ונחזור אליכם בהקדם — כי לכל דבר יש בית ❤️</p>
+      </div>
+    </section>
+
+    <!-- Main Contact Layout Grid -->
+    <div class="contact-grid">
+      <!-- Contact Form Card -->
+      <div class="contact-card">
+        <div class="contact-card-header">
+          <div class="contact-card-icon-box">✍️</div>
+          <div>
+            <h2 class="contact-card-title">טופס פנייה מקוון</h2>
+            <p class="contact-card-subtitle">נא למלא את פרטי הפנייה לקבלת מענה מהיר מצוות בית הספר</p>
+          </div>
+        </div>
+
+        <form id="contactForm" novalidate>
+          <!-- 1. Name Input (שם) -->
+          <div class="form-group" style="margin-bottom: 1.25rem;">
+            <label for="contactName" class="form-label">
+              <span>שם מלא</span>
+              <span class="required-star">*</span>
+            </label>
+            <div class="input-wrapper">
+              <input type="text" id="contactName" class="form-input" placeholder="למשל: יעל כהן" required>
+            </div>
+          </div>
+
+          <!-- 2. Subject Input (נושא הפניה) -->
+          <div class="form-group" style="margin-bottom: 1.25rem;">
+            <label for="contactSubject" class="form-label">
+              <span>נושא הפניה</span>
+              <span class="required-star">*</span>
+            </label>
+            <div class="input-wrapper">
+              <input type="text" id="contactSubject" class="form-input" placeholder="למשל: בירור לגבי מעיל חורף שאבד בכיתה ב'2" required>
+            </div>
+          </div>
+
+          <!-- 3. Free Text Area (תיבת טקסט למילוי חופשי) -->
+          <div class="form-group" style="margin-bottom: 1.5rem;">
+            <label for="contactMessage" class="form-label">
+              <span>תוכן הפניה (תיאור חופשי)</span>
+              <span class="required-star">*</span>
+            </label>
+            <div class="input-wrapper">
+              <textarea id="contactMessage" class="form-input form-textarea" rows="5" placeholder="פרטו כאן את תוכן הפנייה, סימני זיהוי של הפריט, תאריך או מיקום משוער שבו נשכח..." required></textarea>
+            </div>
+          </div>
+
+          <!-- 4. Submit Button -->
+          <button type="submit" id="submitContactBtn" class="btn btn-primary btn-block btn-submit-contact">
+            <span>שליחת פניה למערכת ➔</span>
+          </button>
+        </form>
+
+        <!-- Success Message State (Hidden initially) -->
+        <div id="contactSuccessState" class="contact-success-state" style="display: none;">
+          <div class="success-icon-badge">💌</div>
+          <h3 class="success-title">הפנייה נשלחה בהצלחה!</h3>
+          <p class="success-desc">תודה רבה! פנייתך נקלטה במערכת שובי והועברה לצוות בית הספר. נציג יחזור אליך בהקדם.</p>
+          <button type="button" id="sendAnotherBtn" class="btn btn-secondary btn-sm" style="margin-top: 1.25rem;">
+            <span>שליחת פנייה נוספת</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick School Info & Support Tips Aside Card -->
+      <aside class="contact-info-card">
+        <h3 class="info-card-title">🏫 מוקדי השבת אבדות במוסד</h3>
+        
+        <div class="info-pill-item">
+          <div class="info-icon">📍</div>
+          <div>
+            <strong>חדר אבדות מרכזי</strong>
+            <p>בסמוך למזכירות בית הספר (פתוח בימים א'-ה' 08:00–14:30)</p>
+          </div>
+        </div>
+
+        <div class="info-pill-item">
+          <div class="info-icon">⏱️</div>
+          <div>
+            <strong>זמן מענה משוער</strong>
+            <p>מענה מהיר תוך יום לימודים אחד (עד 24 שעות בימי חול)</p>
+          </div>
+        </div>
+
+        <div class="info-pill-item">
+          <div class="info-icon">🏷️</div>
+          <div>
+            <strong>טיפ לשמירה על הציוד</strong>
+            <p>וודאו כי על כל פריט מוטבעת מדבקת קוד ה-QR של שובי להשבה מהירה הביתה!</p>
+          </div>
+        </div>
+
+        <!-- Decorative Floral Corner Motto in sidebar card -->
+        <div class="contact-mini-motto">
+          <span class="motto-flourish">❦</span>
+          <span>כי לכל דבר יש בית</span>
+          <span class="motto-flourish">❦</span>
+        </div>
+      </aside>
+    </div>
+
+  </main>
+
+  <script type="module" src="js/contact.js"></script>
+</body>
+</html>

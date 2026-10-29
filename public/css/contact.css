@@ -1,0 +1,266 @@
+/* Shuvi (שובי) - Modular Contact Page Styles
+   Warm Retro Brand Theme
+*/
+
+.contact-hero-banner {
+  background: var(--bg-card-warm);
+  border: 2px solid var(--border);
+  border-radius: 24px;
+  padding: 2rem 2rem 1.75rem;
+  margin-bottom: 2rem;
+  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+}
+
+.contact-hero-banner::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 160px;
+  height: 5px;
+  background: linear-gradient(90deg, var(--secondary), var(--accent-red));
+  border-radius: 5px;
+}
+
+.contact-grid {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 1.75rem;
+  align-items: start;
+  margin-bottom: 2.5rem;
+}
+
+@media (max-width: 840px) {
+  .contact-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.contact-card {
+  background: #FFFDF9;
+  border: 2px solid var(--border);
+  border-radius: 24px;
+  padding: 2.25rem 2.25rem 2rem;
+  box-shadow: var(--shadow);
+  position: relative;
+}
+
+.contact-card-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+  padding-bottom: 1.15rem;
+  border-bottom: 2px dashed var(--border);
+}
+
+.contact-card-icon-box {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  background: #FFF5E6;
+  border: 1.5px solid var(--secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.8rem;
+  box-shadow: 0 4px 10px rgba(109, 76, 61, 0.08);
+  flex-shrink: 0;
+}
+
+.contact-card-title {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--primary);
+  margin-bottom: 0.25rem;
+  letter-spacing: -0.3px;
+}
+
+.contact-card-subtitle {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.required-star {
+  color: var(--accent-red);
+  margin-right: 0.25rem;
+}
+
+.form-group {
+  margin-bottom: 1.35rem;
+}
+
+.form-label {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--primary);
+  margin-bottom: 0.45rem;
+}
+
+.input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.form-input {
+  width: 100%;
+  padding: 0.85rem 1.15rem;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  font-size: 1rem;
+  outline: none;
+  transition: all 0.22s ease;
+  background: #FFFFFF;
+  color: var(--text-main);
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.form-input:focus {
+  border-color: var(--primary);
+  background: #FFFDF9;
+  box-shadow: 0 0 0 3.5px rgba(212, 155, 85, 0.22);
+}
+
+.form-textarea {
+  resize: vertical;
+  min-height: 140px;
+  font-family: inherit;
+  line-height: 1.6;
+}
+
+.btn-submit-contact {
+  margin-top: 0.75rem;
+  padding: 0.95rem 1.5rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+/* Contact Info Sidebar */
+.contact-info-card {
+  background: #FFFDF9;
+  border: 2px solid var(--border);
+  border-radius: 24px;
+  padding: 2rem 1.75rem;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.info-card-title {
+  font-size: 1.22rem;
+  font-weight: 800;
+  color: var(--primary);
+  padding-bottom: 0.75rem;
+  border-bottom: 1.5px dashed var(--border);
+}
+
+.info-pill-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  padding: 1rem 1.15rem;
+  background: #FAF5EF;
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  transition: all 0.2s ease;
+}
+
+.info-pill-item:hover {
+  background: #F5EAE0;
+  border-color: var(--secondary);
+  transform: translateX(-3px);
+}
+
+.info-icon {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+
+.info-pill-item strong {
+  display: block;
+  font-size: 0.96rem;
+  color: var(--primary);
+  margin-bottom: 0.25rem;
+}
+
+.info-pill-item p {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+  margin: 0;
+}
+
+.contact-mini-motto {
+  margin-top: 0.5rem;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--primary);
+  padding: 0.85rem 1.15rem;
+  background: #FFF7EC;
+  border: 1.5px dashed var(--secondary);
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.motto-flourish {
+  color: var(--secondary);
+  font-size: 0.95rem;
+  opacity: 0.85;
+}
+
+/* Success State */
+.contact-success-state {
+  text-align: center;
+  padding: 2.75rem 1.5rem;
+}
+
+.success-icon-badge {
+  font-size: 3.8rem;
+  margin-bottom: 1rem;
+  animation: bounceSuccess 1.2s ease;
+}
+
+@keyframes bounceSuccess {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+
+.success-title {
+  font-size: 1.65rem;
+  font-weight: 900;
+  color: var(--primary);
+  margin-bottom: 0.5rem;
+}
+
+.success-desc {
+  font-size: 0.98rem;
+  color: var(--text-muted);
+  max-width: 440px;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+
+@media (max-width: 640px) {
+  .contact-hero-banner {
+    padding: 1.5rem 1.25rem;
+    border-radius: 20px;
+  }
+  .contact-card {
+    padding: 1.5rem 1.25rem;
+    border-radius: 20px;
+  }
+  .contact-info-card {
+    padding: 1.5rem 1.25rem;
+    border-radius: 20px;
+  }
+}

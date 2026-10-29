@@ -45,6 +45,19 @@ app.use('/api/users', usersRoutes);
 app.use('/api/schools', schoolsRoutes);
 app.use('/api/stats', statsRoutes);
 
+// Contact Us Form Submission API
+app.post('/api/contact', (req, res) => {
+  const { name, subject, message } = req.body;
+  if (!name || !subject || !message) {
+    return res.status(400).json({ success: false, message: 'נא למלא את כל שדות החובה' });
+  }
+  console.log(`[Contact Form] Received from: ${name} | Subject: ${subject}`);
+  return res.json({
+    success: true,
+    message: 'פנייתך נקלטה בהצלחה ותטופל בהקדם על ידי צוות בית הספר'
+  });
+});
+
 // Fallback route: redirect root to login or scans
 app.get('/', (req, res) => {
   res.sendFile(path.join(rootDir, 'public', 'login.html'));

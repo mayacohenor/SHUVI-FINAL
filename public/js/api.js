@@ -93,38 +93,37 @@ export function setupNavigation(activePage = '') {
 
   const user = AuthState.getUser();
 
-  // 1. Render Top App Header
+  // 1. Render Top App Header (Clean & Uncluttered: profile & logout moved into sidebar)
   header.innerHTML = `
-    <div style="display: flex; align-items: center; gap: 1rem;">
-      <button type="button" class="menu-toggle-btn" id="openMenuBtn" aria-label="פתח תפריט ניווט">
-        <svg class="menu-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" width="22" height="22" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="3" y1="12" x2="21" y2="12"></line>
-          <line x1="3" y1="6" x2="21" y2="6"></line>
-          <line x1="3" y1="18" x2="21" y2="18"></line>
-        </svg>
-        <span>תפריט</span>
-      </button>
+    <div class="header-inner">
+      <div class="header-brand-side">
+        <button type="button" class="menu-toggle-btn" id="openMenuBtn" aria-label="פתח תפריט צד" title="פתח תפריט">
+          <svg class="menu-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" width="22" height="22" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+          <span>תפריט</span>
+        </button>
 
-      <a href="/scans.html" class="brand">
-        <img src="assets/images/shuvi-logo.jpg" alt="שובי" class="brand-logo-img">
-        <div class="brand-info">
-          <span class="brand-title">שובי</span>
-          <span class="brand-slogan">כי לכל דבר יש בית ❤️</span>
-        </div>
-      </a>
-    </div>
+        <a href="/scans.html" class="brand">
+          <img src="assets/images/shuvi-logo.jpg" alt="שובי" class="brand-logo-img">
+          <div class="brand-info">
+            <span class="brand-title">שובי</span>
+            <span class="brand-slogan">כי לכל דבר יש בית ❤️</span>
+          </div>
+        </a>
+      </div>
 
-    <div class="user-badge">
-      ${user ? `
-        <img src="${user.profile_picture || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}" class="user-avatar" alt="User">
-        <div class="user-details-text">
-          <strong style="display:block; font-size:0.85rem; color:var(--primary);">${user.first_name || 'משתמש'} ${user.last_name || ''}</strong>
-          <span style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">${translateRole(user.role)}</span>
-        </div>
-        <button id="logoutBtn" class="btn btn-secondary btn-sm" style="margin-right:0.5rem;">יציאה</button>
-      ` : `
-        <a href="/login.html" class="btn btn-primary btn-sm">התחברות</a>
-      `}
+      <div class="header-action-side">
+        ${user ? `
+          <button type="button" class="header-avatar-trigger" id="headerAvatarBtn" aria-label="פתח תפריט ופרופיל משתמש" title="שלום ${user.first_name || 'משתמש'} • לחץ לפתיחת התפריט">
+            <img src="${user.profile_picture || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}" class="header-mini-avatar" alt="User">
+          </button>
+        ` : `
+          <a href="/login.html" class="btn btn-primary btn-sm">התחברות</a>
+        `}
+      </div>
     </div>
   `;
 
@@ -178,6 +177,25 @@ export function setupNavigation(activePage = '') {
           <div class="offcanvas-link-text">
             <span class="offcanvas-link-label">סריקת פריט חדש</span>
             <span class="offcanvas-link-desc">סריקת קוד QR או הצמדת NFC להשבה 📷</span>
+          </div>
+          <svg class="offcanvas-link-arrow-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </a>
+
+        <!-- 3. Contact Us (צור קשר) -->
+        <a href="/contact.html" class="offcanvas-link ${activePage === 'contact' ? 'active' : ''}">
+          <div class="offcanvas-link-icon-box">
+            <!-- Retro Mail & Envelope SVG -->
+            <svg class="retro-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="4" width="20" height="16" rx="3"></rect>
+              <path d="M22 7l-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+              <path d="M12 11v.01" stroke-width="3"></path>
+            </svg>
+          </div>
+          <div class="offcanvas-link-text">
+            <span class="offcanvas-link-label">צור קשר</span>
+            <span class="offcanvas-link-desc">פניות, עזרה ודיווח לצוות בית הספר 💌</span>
           </div>
           <svg class="offcanvas-link-arrow-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="15 18 9 12 15 6"></polyline>
@@ -249,6 +267,7 @@ export function setupNavigation(activePage = '') {
 
   // 4. Attach Event Listeners
   const openBtn = document.getElementById('openMenuBtn');
+  const avatarBtn = document.getElementById('headerAvatarBtn');
   const closeBtn = document.getElementById('closeMenuBtn');
   const drawer = document.getElementById('shuviOffcanvasDrawer');
   const backdrop = document.getElementById('shuviOffcanvasBackdrop');
@@ -266,6 +285,7 @@ export function setupNavigation(activePage = '') {
   }
 
   openBtn?.addEventListener('click', openDrawer);
+  avatarBtn?.addEventListener('click', openDrawer);
   closeBtn?.addEventListener('click', closeDrawer);
   backdrop?.addEventListener('click', closeDrawer);
 
@@ -275,7 +295,6 @@ export function setupNavigation(activePage = '') {
     }
   });
 
-  document.getElementById('logoutBtn')?.addEventListener('click', () => AuthState.logout());
   document.getElementById('drawerLogoutBtn')?.addEventListener('click', () => AuthState.logout());
 }
 
