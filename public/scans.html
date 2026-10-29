@@ -37,8 +37,14 @@
       </div>
 
       <div class="hero-actions-group">
-        <a href="/scan.html" class="btn btn-secondary btn-hero-scan" title="מעבר למרכז סריקות">
-          <span>🔍 סריקת פריט חדש</span>
+        <a href="/scan.html" class="btn btn-report-found-hero" title="מצאתם אבידה? סרקו כאן">
+          <svg class="cta-svg-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7.5"></circle>
+            <line x1="21" y1="21" x2="16.5" y2="16.5"></line>
+            <path d="M11 8v6M8 11h6" stroke-width="2.2"></path>
+          </svg>
+          <span>מצאתם אבידה? סרקו כאן</span>
+          <span class="cta-sparkle">✨</span>
         </a>
         <!-- 3. 'My Children' Tab / Button -->
         <button type="button" class="btn btn-secondary btn-my-children" id="openMyChildrenModalBtn" title="ניהול ילדי המשפחה">
@@ -122,28 +128,28 @@
 
   <!-- Modal 2: 'Add Child' Form (הוספת ילד/ה) -->
   <div class="modal-overlay" id="addChildModal" aria-hidden="true">
-    <div class="modal-card modal-form-card">
+    <div class="modal-card modal-form-card child-form-modal-card">
       <div class="modal-header">
         <div class="modal-header-text">
-          <h3 class="modal-title" style="font-weight:900; color:var(--primary); font-size:1.3rem;">
+          <h3 class="modal-title" style="font-weight:900; color:var(--primary); font-size:1.35rem; display:flex; align-items:center; gap:0.5rem;">
             <span>🧸 הוספת ילד/ה למשפחה</span>
           </h3>
-          <p class="modal-subtitle" style="font-size:0.85rem; color:var(--text-muted); margin-top:0.2rem;">
+          <p class="modal-subtitle" style="font-size:0.86rem; color:var(--text-muted); margin-top:0.25rem;">
             הגדרת ילד/ה חדש/ה לשיוך פריטים וסריקות מהירות
           </p>
         </div>
         <button type="button" class="modal-close" id="closeAddChildModalBtn" aria-label="סגור חלון">&times;</button>
       </div>
 
-      <form id="addChildForm">
+      <form id="addChildForm" class="retro-craft-form">
         <div class="form-grid-2">
           <div class="form-group">
             <label class="form-label" for="childFirstName">שם פרטי *</label>
-            <input type="text" id="childFirstName" class="form-input" placeholder="למשל: נועם" required>
+            <input type="text" id="childFirstName" class="form-input" placeholder="למשל: נועם" required autocomplete="off">
           </div>
           <div class="form-group">
             <label class="form-label" for="childLastName">שם משפחה *</label>
-            <input type="text" id="childLastName" class="form-input" placeholder="למשל: כהן" required>
+            <input type="text" id="childLastName" class="form-input" placeholder="למשל: כהן" required autocomplete="off">
           </div>
         </div>
 
@@ -205,8 +211,8 @@
 
         <div class="modal-actions" style="margin-top:1.5rem; display:flex; justify-content:flex-end; gap:0.75rem;">
           <button type="button" class="btn btn-secondary" id="cancelAddChildModalBtn">ביטול</button>
-          <button type="submit" class="btn btn-primary" id="saveChildSubmitBtn">
-            <span>💾 שמור ילד/ה במערכת</span>
+          <button type="submit" class="btn btn-primary btn-save-child-retro" id="saveChildSubmitBtn">
+            <span>שמור ילד/ה במערכת 💾</span>
           </button>
         </div>
       </form>

@@ -675,14 +675,37 @@ function setupEventListeners() {
       if (parts.length > 1) lName = parts.slice(1).join(' ');
     }
     const cleanLName = (lName || '').replace(/\s*\([^)]*\)/g, '').trim();
+    const fNameInput = document.getElementById('childFirstName');
     const lNameInput = document.getElementById('childLastName');
-    if (lNameInput && cleanLName) lNameInput.value = cleanLName;
+    if (fNameInput) {
+      fNameInput.value = '';
+      fNameInput.placeholder = 'למשל: נועם';
+    }
+    if (lNameInput) {
+      lNameInput.value = '';
+      lNameInput.placeholder = (cleanLName && cleanLName !== 'רגיל') ? `למשל: ${cleanLName}` : 'למשל: כהן';
+    }
 
     if (childSchoolSelect && childSchoolSelect.value) {
       handleSchoolChange(childSchoolSelect.value);
     }
 
     addChildModal?.classList.add('active');
+  });
+
+  // Clear inputs on focus/click so placeholder text disappears automatically
+  ['childFirstName', 'childLastName'].forEach(inputId => {
+    const el = document.getElementById(inputId);
+    if (!el) return;
+    el.addEventListener('focus', function() {
+      this.dataset.origPlaceholder = this.placeholder;
+      this.placeholder = '';
+    });
+    el.addEventListener('blur', function() {
+      if (!this.value && this.dataset.origPlaceholder) {
+        this.placeholder = this.dataset.origPlaceholder;
+      }
+    });
   });
 
   closeAddChildModalBtn?.addEventListener('click', () => addChildModal?.classList.remove('active'));
@@ -709,7 +732,7 @@ function setupEventListeners() {
     const submitBtn = document.getElementById('saveChildSubmitBtn');
     const origHtml = submitBtn.innerHTML;
     submitBtn.disabled = true;
-    submitBtn.innerHTML = '<span>שומר ילד/ה...</span>';
+    submitBtn.innerHTML = '<span>שומר ילד/ה... 💾</span>';
 
     try {
       await API.post('/items/children', {

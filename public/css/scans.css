@@ -1062,12 +1062,29 @@
 }
 
 .retro-craft-form .form-label {
-  font-family: 'Varela Round', 'Rubik', sans-serif;
+  font-family: 'Varela Round', 'Rubik', system-ui, sans-serif;
   font-size: 0.94rem;
   font-weight: 800;
   color: var(--primary);
   margin-bottom: 0.45rem;
   display: block;
+  text-align: right;
+}
+
+.retro-craft-form .form-grid-2,
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.15rem;
+  width: 100%;
+}
+
+@media (max-width: 600px) {
+  .retro-craft-form .form-grid-2,
+  .form-grid-2 {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
 }
 
 .retro-craft-form .form-input,
@@ -1076,24 +1093,50 @@
   width: 100%;
   box-sizing: border-box;
   background: #FFFFFF;
-  border: 1.8px solid var(--border-strong);
-  border-radius: 14px;
-  padding: 0.8rem 1rem;
-  font-family: 'Varela Round', 'Rubik', sans-serif;
+  border: 2px solid var(--secondary);
+  border-radius: 16px;
+  padding: 0.75rem 1rem;
+  font-family: 'Varela Round', 'Rubik', system-ui, sans-serif;
   font-size: 0.95rem;
-  color: var(--text-main);
-  transition: all 0.2s ease;
-  min-height: 46px;
+  font-weight: 600;
+  color: var(--primary);
+  box-shadow: 0 2px 6px rgba(109, 76, 61, 0.08);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  min-height: 48px;
   display: block;
   outline: none;
+}
+
+.retro-craft-form select.form-input {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234A2E18' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 1rem center;
+  padding-left: 2.5rem;
+  padding-right: 1rem;
+  cursor: pointer;
 }
 
 .retro-craft-form .form-input:focus,
 .retro-craft-form select.form-input:focus,
 .retro-craft-form textarea.form-input:focus {
-  border-color: var(--secondary);
-  box-shadow: 0 0 0 3px rgba(212, 155, 85, 0.25);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3.5px rgba(212, 155, 85, 0.28), 0 3px 8px rgba(109, 76, 61, 0.12);
   background: #FFFDF9;
+}
+
+/* Clear placeholder automatically on focus */
+.retro-craft-form .form-input::placeholder {
+  color: #A08C7D;
+  font-weight: 500;
+  opacity: 0.85;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.retro-craft-form .form-input:focus::placeholder {
+  color: transparent !important;
+  opacity: 0 !important;
 }
 
 .retro-craft-form textarea.form-input {
@@ -1227,9 +1270,50 @@
   color: var(--secondary-light);
 }
 
+.child-form-modal-card {
+  max-width: 580px;
+  width: 95%;
+  background: #FFFDF9;
+  border-radius: 24px;
+  border: 2px solid var(--secondary);
+  box-shadow: 0 10px 30px rgba(74, 46, 24, 0.18);
+  padding: 1.75rem 1.65rem 1.5rem;
+}
+
+.btn-save-child-retro {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  background: linear-gradient(135deg, #5A3C2F, #42281D);
+  color: #FFFFFF !important;
+  font-family: 'Varela Round', system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 800;
+  border-radius: 16px;
+  border: 2px solid #2B1D16;
+  box-shadow: 0 4px 10px rgba(43, 29, 22, 0.25);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  padding: 0.75rem 1.6rem;
+  cursor: pointer;
+  min-height: 48px;
+}
+
+.btn-save-child-retro:hover {
+  background: linear-gradient(135deg, #6B493A, #4E3023);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(43, 29, 22, 0.32);
+}
+
+.btn-save-child-retro:active {
+  transform: translateY(1px);
+  box-shadow: 0 2px 5px rgba(43, 29, 22, 0.2);
+}
+
 @media (max-width: 768px) {
-  .item-modal-card {
-    padding: 1.5rem 1.25rem;
+  .item-modal-card,
+  .child-form-modal-card {
+    padding: 1.5rem 1.15rem;
     width: 95%;
   }
 }

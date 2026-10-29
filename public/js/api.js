@@ -115,6 +115,19 @@ export function setupNavigation(activePage = '') {
         </a>
       </div>
 
+      <!-- Center Prominent CTA: Found an item? Scan here -->
+      <div class="header-center-cta">
+        <a href="/scan.html" class="btn-report-found-cta desktop-cta" title="מצאתם אבידה? סרקו כאן">
+          <svg class="cta-svg-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7.5"></circle>
+            <line x1="21" y1="21" x2="16.5" y2="16.5"></line>
+            <path d="M11 8v6M8 11h6" stroke-width="2.2"></path>
+          </svg>
+          <span class="cta-btn-text">מצאתם אבידה? סרקו כאן</span>
+          <span class="cta-sparkle">✨</span>
+        </a>
+      </div>
+
       <div class="header-action-side">
         ${user ? `
           <button type="button" class="header-avatar-trigger" id="headerAvatarBtn" aria-label="פתח תפריט ופרופיל משתמש" title="שלום ${user.first_name || 'משתמש'} • לחץ לפתיחת התפריט">
@@ -164,7 +177,7 @@ export function setupNavigation(activePage = '') {
           </svg>
         </a>
 
-        <!-- 2. Scan New Item (סריקת פריט חדש) -->
+        <!-- 2. Report Found Item / Scan (מצאתם אבידה? סרקו כאן) -->
         <a href="/scan.html" class="offcanvas-link ${activePage === 'scan' ? 'active' : ''}">
           <div class="offcanvas-link-icon-box">
             <!-- Retro Camera & Smart QR Tag SVG -->
@@ -175,8 +188,8 @@ export function setupNavigation(activePage = '') {
             </svg>
           </div>
           <div class="offcanvas-link-text">
-            <span class="offcanvas-link-label">סריקת פריט חדש</span>
-            <span class="offcanvas-link-desc">סריקת קוד QR או הצמדת NFC להשבה 📷</span>
+            <span class="offcanvas-link-label">מצאתם אבידה? סרקו כאן</span>
+            <span class="offcanvas-link-desc">סריקת קוד QR או הצמדת NFC להשבה מיידית 📷</span>
           </div>
           <svg class="offcanvas-link-arrow-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="15 18 9 12 15 6"></polyline>
@@ -265,7 +278,22 @@ export function setupNavigation(activePage = '') {
 
   document.body.insertAdjacentHTML('beforeend', drawerMarkup);
 
-  // 4. Attach Event Listeners
+  // 4. Inject Global Mobile Floating Action Button (FAB)
+  document.getElementById('mobileReportFoundFab')?.remove();
+  const fabMarkup = `
+    <a href="/scan.html" class="btn-report-found-fab mobile-fab" id="mobileReportFoundFab" title="מצאתם אבידה? סרקו כאן" aria-label="מצאתם אבידה? סרקו כאן">
+      <svg class="cta-svg-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="7.5"></circle>
+        <line x1="21" y1="21" x2="16.5" y2="16.5"></line>
+        <path d="M11 8v6M8 11h6" stroke-width="2.2"></path>
+      </svg>
+      <span class="cta-btn-text">מצאתם אבידה? סרקו כאן</span>
+      <span class="cta-sparkle">✨</span>
+    </a>
+  `;
+  document.body.insertAdjacentHTML('beforeend', fabMarkup);
+
+  // 5. Attach Event Listeners
   const openBtn = document.getElementById('openMenuBtn');
   const avatarBtn = document.getElementById('headerAvatarBtn');
   const closeBtn = document.getElementById('closeMenuBtn');
