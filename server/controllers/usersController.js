@@ -1,4 +1,5 @@
 import { query } from '../config/db.js';
+import bcrypt from 'bcryptjs';
 
 // Get all users with stats (Admin Screen)
 export const getAllUsers = async (req, res, next) => {
@@ -41,14 +42,22 @@ export const getAllUsers = async (req, res, next) => {
 // Create new user (Admin CRUD)
 export const createUser = async (req, res, next) => {
   try {
-    const { first_name, last_name, username, email, role, school_id, profile_picture } = req.body;
+    const { first_name, last_name, username, email, role, school_id, profile_picture, password } = req.body;
     const fullName = `${first_name} ${last_name}`.trim();
+
+    let passwordHash = '$2a$10$f6B0h3v4fVpI7QjT5hV/QOXUuQzfvN9r0L9oJ0q0uY9T1U2v3W4Xy';
+    if (password) {
+      if (password.length < 8 || !/[a-zA-Zא-ת]/.test(password) || !/\d/.test(password)) {
+        return res.status(400).json({ success: false, message: 'הסיסמה חייבת להכיל לפחות 8 תווים, אותיות ומספרים' });
+      }
+      passwordHash = await bcrypt.hash(password, 10);
+    }
 
     const result = await query(`
       INSERT INTO users (name, username, email, role, school_id, profile_picture, status, password_hash)
-      VALUES ($1, $2, $3, $4, $5, $6, 'Active', '$2a$10$f6B0h3v4fVpI7QjT5hV/QOXUuQzfvN9r0L9oJ0q0uY9T1U2v3W4Xy')
+      VALUES ($1, $2, $3, $4, $5, $6, 'Active', $7)
       RETURNING user_id as id, name, username, email, role, school_id, profile_picture, status
-    `, [fullName, username, email || null, role || 'Parent', school_id || 1, profile_picture]);
+    `, [fullName, username, email || null, role || 'Parent', school_id || 1, profile_picture, passwordHash]);
 
     return res.status(201).json({
       success: true,
@@ -71,15 +80,24 @@ export const createUser = async (req, res, next) => {
 export const updateUser = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { first_name, last_name, username, email, role, profile_picture } = req.body;
+    const { first_name, last_name, username, email, role, profile_picture, password } = req.body;
     const fullName = `${first_name} ${last_name}`.trim();
+
+    let passwordHash = null;
+    if (password) {
+      if (password.length < 8 || !/[a-zA-Zא-ת]/.test(password) || !/\d/.test(password)) {
+        return res.status(400).json({ success: false, message: 'הסיסמה חייבת להכיל לפחות 8 תווים, אותיות ומספרים' });
+      }
+      passwordHash = await bcrypt.hash(password, 10);
+    }
 
     const result = await query(`
       UPDATE users 
-      SET name = $1, username = $2, email = $3, role = $4, profile_picture = COALESCE($5, profile_picture)
-      WHERE user_id = $6
+      SET name = $1, username = $2, email = $3, role = $4, profile_picture = COALESCE($5, profile_picture),
+          password_hash = COALESCE($6, password_hash)
+      WHERE user_id = $7
       RETURNING user_id as id, name, username, email, role, profile_picture
-    `, [fullName, username, email || null, role, profile_picture, id]);
+    `, [fullName, username, email || null, role, profile_picture, passwordHash, id]);
 
     if (result.rows.length === 0) {
       return res.status(404).json({ success: false, message: 'משתמש לא נמצא' });

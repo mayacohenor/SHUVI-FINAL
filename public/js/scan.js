@@ -1,6 +1,7 @@
 import { API, AuthState, showToast, setupNavigation } from './api.js';
 
 let videoStream = null;
+let cameraScanTimeout = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
   // Setup global RTL navigation and off-canvas drawer with 'scan' active
@@ -30,8 +31,29 @@ function setupScanEventListeners() {
   });
 
   // Manual Code Lookup (Modal input)
-  document.getElementById('modalManualSubmitBtn')?.addEventListener('click', () => {
-    const code = document.getElementById('modalManualInput').value.trim();
+  const modalManualInput = document.getElementById('modalManualInput');
+  const modalManualSubmitBtn = document.getElementById('modalManualSubmitBtn');
+
+  // PAUSE CAMERA FOR MANUAL INPUT:
+  // When user focuses on manual input field, cancel camera timer and pause stream
+  modalManualInput?.addEventListener('focus', () => {
+    if (cameraScanTimeout) {
+      clearTimeout(cameraScanTimeout);
+      cameraScanTimeout = null;
+    }
+    const video = document.getElementById('scannerVideo');
+    if (video) {
+      video.pause();
+    }
+    if (videoStream) {
+      videoStream.getTracks().forEach(track => track.stop());
+      videoStream = null;
+    }
+    console.log('Camera paused for manual tag code typing.');
+  });
+
+  modalManualSubmitBtn?.addEventListener('click', () => {
+    const code = modalManualInput.value.trim();
     if (code) {
       stopCamera();
       handleScannedCode(code, 'camera');
@@ -44,13 +66,19 @@ function setupScanEventListeners() {
   document.getElementById('manualCodeInput')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') document.getElementById('submitManualCodeBtn')?.click();
   });
-  document.getElementById('modalManualInput')?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') document.getElementById('modalManualSubmitBtn')?.click();
+  modalManualInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') modalManualSubmitBtn?.click();
   });
 
   // Details Modal Close
   document.getElementById('closeDetailsModalBtn')?.addEventListener('click', () => {
     document.getElementById('itemDetailsModal')?.classList.remove('active');
+  });
+
+  // Scan Error Modal Close
+  document.getElementById('closeScanErrorModalBtn')?.addEventListener('click', closeScanErrorModal);
+  document.getElementById('scanErrorModal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'scanErrorModal') closeScanErrorModal();
   });
 
   // Anonymous Chat Modal Listeners
@@ -64,9 +92,68 @@ function setupScanEventListeners() {
     }
   });
 
+  // Block / Report User Mechanisms
+  const openBlockModalBtn = document.getElementById('openBlockModalBtn');
+  const blockConfirmModal = document.getElementById('blockConfirmModal');
+  const cancelBlockUserBtn = document.getElementById('cancelBlockUserBtn');
+  const confirmBlockUserBtn = document.getElementById('confirmBlockUserBtn');
+
+  openBlockModalBtn?.addEventListener('click', () => {
+    blockConfirmModal?.classList.add('active');
+  });
+
+  cancelBlockUserBtn?.addEventListener('click', () => {
+    blockConfirmModal?.classList.remove('active');
+  });
+
+  blockConfirmModal?.addEventListener('click', (e) => {
+    if (e.target.id === 'blockConfirmModal') {
+      blockConfirmModal.classList.remove('active');
+    }
+  });
+
+  confirmBlockUserBtn?.addEventListener('click', async () => {
+    // 1. Close both confirmation modal and chat modal immediately
+    blockConfirmModal?.classList.remove('active');
+    document.getElementById('anonymousChatModal')?.classList.remove('active');
+
+    // 2. Update item/incident status in DB & LocalStorage to 'Blocked/Reported'
+    if (currentScannedItem) {
+      localStorage.setItem(`shuvi_chat_blocked_${currentScannedItem.tracking_code}`, 'true');
+      localStorage.setItem(`shuvi_status_${currentScannedItem.id}`, 'Blocked/Reported');
+
+      try {
+        await API.patch(`/items/${currentScannedItem.id}/status`, {
+          status: 'Blocked/Reported',
+          location_details: 'חסום / דווח'
+        });
+      } catch (e) {
+        console.warn('Backend item status update fallback:', e.message);
+      }
+
+      try {
+        await API.post('/items/scan', {
+          tracking_code: currentScannedItem.tracking_code,
+          scanner_method: 'chat',
+          scan_action: 'blocked',
+          location_details: 'Blocked/Reported'
+        });
+      } catch (e) {
+        console.warn('Backend scan log fallback:', e.message);
+      }
+    }
+
+    // 3. Display exact system Toast notification
+    showToast('המשתמש נחסם בהצלחה והשיחה נותקה', 'error');
+  });
+
   // Chat message form submit
   document.getElementById('chatMessageForm')?.addEventListener('submit', (e) => {
     e.preventDefault();
+    if (currentScannedItem && localStorage.getItem(`shuvi_chat_blocked_${currentScannedItem.tracking_code}`) === 'true') {
+      showToast('השיחה עם משתמש זה נחסמה. לא ניתן לשלוח הודעות נוספות.', 'error');
+      return;
+    }
     const input = document.getElementById('chatMessageInput');
     const text = input?.value.trim();
     if (text) {
@@ -78,6 +165,10 @@ function setupScanEventListeners() {
   // Chat quick-reply chips
   document.querySelectorAll('.chat-quick-chip').forEach(chip => {
     chip.addEventListener('click', () => {
+      if (currentScannedItem && localStorage.getItem(`shuvi_chat_blocked_${currentScannedItem.tracking_code}`) === 'true') {
+        showToast('השיחה עם משתמש זה נחסמה.', 'error');
+        return;
+      }
       const msg = chip.dataset.msg;
       if (msg) {
         sendChatMessage(msg);
@@ -86,11 +177,43 @@ function setupScanEventListeners() {
   });
 }
 
+// Show & Close Styled Retro Scan Error Modal
+function showScanErrorModal(message = 'פריט לא קיים במאגר - אנא מסור אותו למזכירות בית הספר או השאר בעמדת השומר') {
+  const modal = document.getElementById('scanErrorModal');
+  if (modal) {
+    modal.classList.add('active');
+  }
+  showToast(message, 'error');
+}
+
+function closeScanErrorModal() {
+  document.getElementById('scanErrorModal')?.classList.remove('active');
+}
+
+// Randomized Mock Scanning with 25% failure chance & error state
+function triggerRandomMockScan(method = 'camera') {
+  // 1. 25% failure probability
+  if (Math.random() < 0.25) {
+    showScanErrorModal('פריט לא קיים במאגר - אנא מסור אותו למזכירות בית הספר או השאר בעמדת השומר');
+    return;
+  }
+
+  // 2. 75% success: randomly select an item from available codes
+  const mockCodes = ['SHUVI-001', 'SHUVI-002', 'SHUVI-003', 'SHUVI-004', 'SHUVI-005', 'SHUVI-006', 'SHUVI-007', 'SHUVI-008'];
+  const randomCode = mockCodes[Math.floor(Math.random() * mockCodes.length)];
+  handleScannedCode(randomCode, method);
+}
+
 // Camera Scanner Handling
 async function startCamera() {
   const modal = document.getElementById('cameraModal');
   const video = document.getElementById('scannerVideo');
   modal?.classList.add('active');
+
+  if (cameraScanTimeout) {
+    clearTimeout(cameraScanTimeout);
+    cameraScanTimeout = null;
+  }
 
   try {
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
@@ -101,25 +224,49 @@ async function startCamera() {
       video.play();
 
       // Simulate QR detection after 3.5s of camera pointing
-      setTimeout(() => {
+      cameraScanTimeout = setTimeout(() => {
         if (modal?.classList.contains('active')) {
           stopCamera();
-          handleScannedCode('SHUVI-001', 'camera');
+          triggerRandomMockScan('camera');
         }
       }, 3500);
+    } else {
+      // Stream unavailable, fallback to simulated scan after timeout
+      cameraScanTimeout = setTimeout(() => {
+        if (modal?.classList.contains('active')) {
+          stopCamera();
+          triggerRandomMockScan('camera');
+        }
+      }, 3000);
     }
   } catch (err) {
     console.warn('Camera stream unavailable, manual code mode active:', err);
     showToast('מצלמה אינה זמינה, ניתן להזין קוד תגית ידנית', 'info');
+    // Fallback simulation timer if camera permission was denied
+    cameraScanTimeout = setTimeout(() => {
+      if (modal?.classList.contains('active')) {
+        stopCamera();
+        triggerRandomMockScan('camera');
+      }
+    }, 2500);
   }
 }
 
 function stopCamera() {
   const modal = document.getElementById('cameraModal');
   modal?.classList.remove('active');
+  if (cameraScanTimeout) {
+    clearTimeout(cameraScanTimeout);
+    cameraScanTimeout = null;
+  }
   if (videoStream) {
     videoStream.getTracks().forEach(track => track.stop());
     videoStream = null;
+  }
+  const video = document.getElementById('scannerVideo');
+  if (video) {
+    video.pause();
+    video.srcObject = null;
   }
 }
 
@@ -132,7 +279,7 @@ async function handleNfcScan() {
       await ndef.scan();
       ndef.onreading = (event) => {
         const textDecoder = new TextDecoder();
-        let payload = 'SHUVI-044';
+        let payload = 'SHUVI-002';
         for (const record of event.message.records) {
           payload = textDecoder.decode(record.data);
         }
@@ -150,7 +297,7 @@ async function handleNfcScan() {
 function simulateNfcTap() {
   showToast('📡 מדמה זיהוי תגית NFC חכמה סמוכה...', 'info');
   setTimeout(() => {
-    handleScannedCode('SHUVI-044', 'nfc');
+    triggerRandomMockScan('nfc');
   }, 1000);
 }
 
@@ -264,9 +411,24 @@ function openAnonymousChatModal(item, locationAddress) {
     time: new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })
   };
 
-  // Automatically inject system message into chat history upon opening
-  if (messages.length === 0 || !messages.some(m => m.id === 'sys-loc-init')) {
-    messages.unshift(autoSystemMsg);
+  const finderWelcomeMsg = {
+    id: 'finder-welcome-init',
+    sender: 'finder',
+    text: `היי, מצאתי את הפריט ${item.name} שאבד לך, אשמח להשיבו`,
+    time: new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })
+  };
+
+  // Automatically inject system message and finder welcome message upon opening
+  let changed = false;
+  if (!messages.some(m => m.id === 'sys-loc-init')) {
+    messages.push(autoSystemMsg);
+    changed = true;
+  }
+  if (!messages.some(m => m.id === 'finder-welcome-init')) {
+    messages.push(finderWelcomeMsg);
+    changed = true;
+  }
+  if (changed) {
     localStorage.setItem(storageKey, JSON.stringify(messages));
   }
 
@@ -450,7 +612,7 @@ async function handleScannedCode(code, method) {
 
     modal?.classList.add('active');
   } catch (err) {
-    showToast(err.message || 'פריט עם קוד זה לא נמצא במערכת', 'error');
+    showScanErrorModal('פריט לא קיים במאגר - אנא מסור אותו למזכירות בית הספר או השאר בעמדת השומר');
   }
 }
 

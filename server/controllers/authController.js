@@ -142,10 +142,18 @@ export const getMe = async (req, res, next) => {
 export const updateProfile = async (req, res, next) => {
   try {
     const userId = req.user.id;
-    const { first_name, last_name, username, email, profile_picture } = req.body;
+    const { first_name, last_name, username, email, profile_picture, password } = req.body;
 
     if (!first_name || !last_name) {
       return res.status(400).json({ success: false, message: 'נא להזין שם פרטי ושם משפחה' });
+    }
+
+    let hashedPassword = null;
+    if (password) {
+      if (password.length < 8 || !/[a-zA-Zא-ת]/.test(password) || !/\d/.test(password)) {
+        return res.status(400).json({ success: false, message: 'הסיסמה חייבת להכיל לפחות 8 תווים, אותיות ומספרים' });
+      }
+      hashedPassword = await bcrypt.hash(password, 10);
     }
 
     const fullName = `${first_name} ${last_name}`.trim();
@@ -177,10 +185,11 @@ export const updateProfile = async (req, res, next) => {
       SET name = $1,
           username = COALESCE($2, username),
           email = COALESCE($3, email),
-          profile_picture = COALESCE($4, profile_picture)
-      WHERE user_id = $5
+          profile_picture = COALESCE($4, profile_picture),
+          password_hash = COALESCE($5, password_hash)
+      WHERE user_id = $6
       RETURNING user_id, name, username, email, role, school_id, profile_picture
-    `, [fullName, username || null, email || null, profile_picture || null, userId]);
+    `, [fullName, username || null, email || null, profile_picture || null, hashedPassword, userId]);
 
     if (updateRes.rows.length === 0) {
       return res.status(404).json({ success: false, message: 'משתמש לא נמצא' });

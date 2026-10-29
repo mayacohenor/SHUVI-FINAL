@@ -616,13 +616,16 @@ async function openChildItemsManagement(childId) {
         ? item.images
         : [item.image_url || 'https://images.unsplash.com/photo-1544441893-675973e31985?w=400'];
 
-      const isChildItemLost = (
-        item.status === 'Lost' ||
-        item.status === 'אבוד' ||
-        (typeof item.status === 'string' && item.status.toLowerCase().includes('lost'))
+      const isChildItemPendingReturn = (
+        (typeof item.status === 'string') &&
+        (item.status.includes('Waiting') ||
+         item.status.includes('pickup') ||
+         item.status.includes('ממתין') ||
+         item.status.includes('נמצא') ||
+         item.status.includes('Found'))
       );
       let childItemLoc = item.lastLocation || item.lastSeenAddress || item.last_location || item.last_seen_address;
-      if (isChildItemLost && !childItemLoc) {
+      if (isChildItemPendingReturn && !childItemLoc) {
         try {
           const saved = localStorage.getItem(`shuvi_loc_${item.id}`) || localStorage.getItem(`shuvi_loc_code_${item.tracking_code}`);
           if (saved) {
@@ -651,7 +654,7 @@ async function openChildItemsManagement(childId) {
           <div class="child-item-title-info">
             <strong class="child-item-name">${item.name}</strong>
             <span class="child-item-meta">${item.category} • קוד: <code>${item.tracking_code}</code></span>
-            ${(isChildItemLost && childItemLoc) ? `
+            ${(isChildItemPendingReturn && childItemLoc) ? `
               <div class="item-last-location-row" style="margin-top:0.25rem; margin-bottom:0; font-size:0.78rem; padding:0.2rem 0.5rem;">
                 <svg class="location-pin-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
@@ -842,14 +845,17 @@ function renderFilteredItems() {
 
     const latestHistory = history[history.length - 1];
 
-    const isLost = (
-      item.status === 'Lost' ||
-      item.status === 'אבוד' ||
-      (typeof item.status === 'string' && item.status.toLowerCase().includes('lost'))
+    const isFoundPendingReturn = (
+      (typeof item.status === 'string') &&
+      (item.status.includes('Waiting') ||
+       item.status.includes('pickup') ||
+       item.status.includes('ממתין') ||
+       item.status.includes('נמצא') ||
+       item.status.includes('Found'))
     );
 
     let lastKnownLocation = item.lastLocation || item.lastSeenAddress || item.last_location || item.last_seen_address;
-    if (isLost && !lastKnownLocation) {
+    if (isFoundPendingReturn && !lastKnownLocation) {
       try {
         const savedLoc = localStorage.getItem(`shuvi_loc_${item.id}`) || localStorage.getItem(`shuvi_loc_code_${item.tracking_code}`);
         if (savedLoc) {
@@ -912,8 +918,8 @@ function renderFilteredItems() {
             קטגוריה: <strong>${item.category}</strong> • נרשם: ${formattedDate}
           </div>
 
-          <!-- Last Known Location Row for Lost Items -->
-          ${(isLost && lastKnownLocation) ? `
+          <!-- Last Known Location Row for Pending Return / Found Items Only -->
+          ${(isFoundPendingReturn && lastKnownLocation) ? `
             <div class="item-last-location-row" title="מיקום אחרון שבו נסרק הפריט">
               <svg class="location-pin-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>

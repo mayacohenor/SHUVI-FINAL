@@ -25,6 +25,47 @@ export const AuthState = {
   }
 };
 
+// Password security policy: at least 8 characters, at least one letter, at least one number
+export function checkPasswordPolicy(password) {
+  const str = password || '';
+  const hasLength = str.length >= 8;
+  const hasLetter = /[a-zA-Zא-ת]/.test(str);
+  const hasNumber = /\d/.test(str);
+  return {
+    hasLength,
+    hasLetter,
+    hasNumber,
+    isValid: hasLength && hasLetter && hasNumber
+  };
+}
+
+export function updatePasswordChecklistUI(password, containerEl) {
+  const res = checkPasswordPolicy(password);
+  if (!containerEl) return res;
+
+  const lenEl = containerEl.querySelector('[id$="CheckLength"]') || containerEl.querySelector('.policy-check-length');
+  const letterEl = containerEl.querySelector('[id$="CheckLetter"]') || containerEl.querySelector('.policy-check-letter');
+  const numEl = containerEl.querySelector('[id$="CheckNumber"]') || containerEl.querySelector('.policy-check-number');
+
+  if (lenEl) {
+    lenEl.classList.toggle('valid', res.hasLength);
+    const icon = lenEl.querySelector('.policy-icon');
+    if (icon) icon.textContent = res.hasLength ? '✓' : '✕';
+  }
+  if (letterEl) {
+    letterEl.classList.toggle('valid', res.hasLetter);
+    const icon = letterEl.querySelector('.policy-icon');
+    if (icon) icon.textContent = res.hasLetter ? '✓' : '✕';
+  }
+  if (numEl) {
+    numEl.classList.toggle('valid', res.hasNumber);
+    const icon = numEl.querySelector('.policy-icon');
+    if (icon) icon.textContent = res.hasNumber ? '✓' : '✕';
+  }
+
+  return res;
+}
+
 export const API = {
   async request(endpoint, options = {}) {
     const token = AuthState.getToken();
@@ -334,6 +375,52 @@ export function setupNavigation(activePage = '') {
             </div>
           </div>
 
+          <!-- Nested Section: Password Change Section in Edit Profile Modal -->
+          <div class="profile-password-section" style="margin-top:1.15rem; background:#FAF5EF; border:1.8px solid var(--border); border-radius:18px; padding:1.15rem;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.75rem;">
+              <h4 style="font-weight:800; color:var(--primary); font-size:1.02rem; margin:0; display:flex; align-items:center; gap:0.45rem;">
+                <span>🔒 שינוי סיסמה</span>
+              </h4>
+              <span style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">(השאר ריק אם אינך מעוניין לשנות)</span>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label" for="profileNewPassword">סיסמה חדשה</label>
+                <div class="input-wrapper">
+                  <input type="password" id="profileNewPassword" class="form-input" placeholder="הזן סיסמה חדשה" autocomplete="new-password">
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="profileConfirmPassword">אימות סיסמה חדשה</label>
+                <div class="input-wrapper">
+                  <input type="password" id="profileConfirmPassword" class="form-input" placeholder="הקלד שוב לאימות" autocomplete="new-password">
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Validation Checklist for Profile Password -->
+            <div class="password-policy-checklist" id="profilePasswordChecklist" style="margin-top:0.65rem; display:none;">
+              <div class="policy-item" id="profilePwCheckLength">
+                <span class="policy-icon">✕</span>
+                <span class="policy-text">8 תווים לפחות</span>
+              </div>
+              <div class="policy-item" id="profilePwCheckLetter">
+                <span class="policy-icon">✕</span>
+                <span class="policy-text">מכיל אותיות</span>
+              </div>
+              <div class="policy-item" id="profilePwCheckNumber">
+                <span class="policy-icon">✕</span>
+                <span class="policy-text">מכיל מספרים</span>
+              </div>
+            </div>
+
+            <!-- Password Match Error Message -->
+            <div class="password-match-feedback" id="profilePasswordMatchFeedback" style="display:none;">
+              <span>⚠️ הסיסמאות אינן תואמות</span>
+            </div>
+          </div>
+
           <!-- Nested Section: Family Children Management -->
           <div class="profile-children-section">
             <div class="profile-children-header">
@@ -572,6 +659,32 @@ export function setupNavigation(activePage = '') {
       if (profilePicLabel) profilePicLabel.textContent = 'בחר תמונה מהמכשיר (PNG, JPG, WebP)';
     }
 
+    // Reset password fields and checklist
+    const newPwInp = document.getElementById('profileNewPassword');
+    const confirmPwInp = document.getElementById('profileConfirmPassword');
+    const pwChecklist = document.getElementById('profilePasswordChecklist');
+    const matchFeedback = document.getElementById('profilePasswordMatchFeedback');
+    const saveBtn = document.getElementById('saveProfileBtn');
+
+    if (newPwInp) {
+      newPwInp.value = '';
+      newPwInp.classList.remove('input-error', 'input-valid');
+    }
+    if (confirmPwInp) {
+      confirmPwInp.value = '';
+      confirmPwInp.classList.remove('input-error', 'input-valid');
+    }
+    if (pwChecklist) {
+      pwChecklist.style.display = 'none';
+      updatePasswordChecklistUI('', pwChecklist);
+    }
+    if (matchFeedback) {
+      matchFeedback.style.display = 'none';
+    }
+    if (saveBtn) {
+      saveBtn.disabled = false;
+    }
+
     renderProfileChildrenList();
 
     profileModal?.classList.add('active');
@@ -649,6 +762,79 @@ export function setupNavigation(activePage = '') {
     }
   });
 
+  // Password Policy Live Validation & Match Validation (Edit Profile)
+  const newPwInp = document.getElementById('profileNewPassword');
+  const confirmPwInp = document.getElementById('profileConfirmPassword');
+  const pwChecklist = document.getElementById('profilePasswordChecklist');
+  const matchFeedback = document.getElementById('profilePasswordMatchFeedback');
+
+  function validateProfilePasswords() {
+    const newPw = (newPwInp?.value || '').trim();
+    const confirmPw = (confirmPwInp?.value || '').trim();
+    const saveBtn = document.getElementById('saveProfileBtn');
+
+    // If both empty -> user is not changing password -> allow saving
+    if (!newPw && !confirmPw) {
+      if (pwChecklist) pwChecklist.style.display = 'none';
+      if (matchFeedback) matchFeedback.style.display = 'none';
+      newPwInp?.classList.remove('input-error', 'input-valid');
+      confirmPwInp?.classList.remove('input-error', 'input-valid');
+      if (saveBtn) saveBtn.disabled = false;
+      return true;
+    }
+
+    // User started typing password
+    if (pwChecklist) pwChecklist.style.display = 'flex';
+    const policy = updatePasswordChecklistUI(newPw, pwChecklist);
+
+    let matchOk = false;
+    if (confirmPw.length > 0) {
+      if (newPw !== confirmPw) {
+        matchOk = false;
+        if (matchFeedback) {
+          matchFeedback.innerHTML = '<span>⚠️ הסיסמאות אינן תואמות</span>';
+          matchFeedback.className = 'password-match-feedback';
+          matchFeedback.style.display = 'flex';
+        }
+        confirmPwInp?.classList.add('input-error');
+        confirmPwInp?.classList.remove('input-valid');
+      } else {
+        matchOk = true;
+        if (matchFeedback) {
+          matchFeedback.innerHTML = '<span>✓ הסיסמאות תואמות</span>';
+          matchFeedback.className = 'password-match-feedback valid';
+          matchFeedback.style.display = 'flex';
+        }
+        confirmPwInp?.classList.remove('input-error');
+        confirmPwInp?.classList.add('input-valid');
+      }
+    } else {
+      if (matchFeedback) {
+        matchFeedback.innerHTML = '<span>⚠️ יש להקליד שוב את הסיסמה לאימות</span>';
+        matchFeedback.className = 'password-match-feedback';
+        matchFeedback.style.display = 'flex';
+      }
+      confirmPwInp?.classList.add('input-error');
+    }
+
+    if (policy.isValid) {
+      newPwInp?.classList.remove('input-error');
+      newPwInp?.classList.add('input-valid');
+    } else {
+      newPwInp?.classList.add('input-error');
+      newPwInp?.classList.remove('input-valid');
+    }
+
+    const canSave = policy.isValid && matchOk && (newPw === confirmPw);
+    if (saveBtn) {
+      saveBtn.disabled = !canSave;
+    }
+    return canSave;
+  }
+
+  newPwInp?.addEventListener('input', validateProfilePasswords);
+  confirmPwInp?.addEventListener('input', validateProfilePasswords);
+
   // Save profile submit
   profileForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -679,6 +865,15 @@ export function setupNavigation(activePage = '') {
       return;
     }
 
+    const newPw = (newPwInp?.value || '').trim();
+    if (newPw) {
+      const isPwValid = validateProfilePasswords();
+      if (!isPwValid) {
+        showToast('נא לוודא שהסיסמה עומדת בכללי האבטחה ושהאימות תואם', 'error');
+        return;
+      }
+    }
+
     const saveBtn = document.getElementById('saveProfileBtn');
     const origHtml = saveBtn.innerHTML;
     saveBtn.disabled = true;
@@ -691,6 +886,9 @@ export function setupNavigation(activePage = '') {
         email,
         profile_picture: currentProfilePicData || undefined
       };
+      if (newPw) {
+        payload.password = newPw;
+      }
 
       const res = await API.put('/auth/profile', payload);
 
@@ -766,4 +964,65 @@ function translateRole(role) {
   if (r.includes('parent') || r.includes('community')) return 'הורה';
   if (r.includes('student')) return 'תלמיד/ה';
   return 'עובר אורח';
+}
+
+// -------------------------------------------------------------
+// Security Auto-Logout (Inactivity Timer - 10 minutes / 600,000ms)
+// -------------------------------------------------------------
+const INACTIVITY_TIMEOUT_MS = 600000; // 10 minutes
+let inactivityTimer = null;
+
+export function initInactivityTimer() {
+  // 1. Check if user was redirected due to inactivity timeout
+  if (sessionStorage.getItem('shuvi_inactivity_logout') === 'true') {
+    sessionStorage.removeItem('shuvi_inactivity_logout');
+    setTimeout(() => {
+      showToast('נותקת מהמערכת עקב חוסר פעילות לשם שמירה על אבטחת המידע', 'info');
+    }, 350);
+  }
+
+  // 2. Only active for authenticated non-anonymous users
+  const user = AuthState.getUser();
+  const token = AuthState.getToken();
+  if (!user || !token || AuthState.isAnonymous()) {
+    return;
+  }
+
+  function handleAutoLogout() {
+    console.warn('[Security] Inactivity timeout reached (10 minutes). Executing auto-logout.');
+    localStorage.removeItem('shuvi_token');
+    localStorage.removeItem('shuvi_user');
+    sessionStorage.setItem('shuvi_inactivity_logout', 'true');
+    window.location.href = '/login.html';
+  }
+
+  function resetInactivityTimer() {
+    if (inactivityTimer) clearTimeout(inactivityTimer);
+    inactivityTimer = setTimeout(handleAutoLogout, INACTIVITY_TIMEOUT_MS);
+  }
+
+  // Throttled activity listener (resets at most once every 1.5s)
+  let lastActivityTime = 0;
+  function onUserActivity() {
+    const now = Date.now();
+    if (now - lastActivityTime > 1500) {
+      lastActivityTime = now;
+      resetInactivityTimer();
+    }
+  }
+
+  // Attach global event listeners to document: mousemove, keydown, click, touchstart, scroll
+  ['mousemove', 'keydown', 'click', 'touchstart', 'scroll'].forEach(evt => {
+    document.addEventListener(evt, onUserActivity, { passive: true });
+  });
+
+  // Start timer
+  resetInactivityTimer();
+}
+
+// Automatically initialize inactivity timer
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => initInactivityTimer());
+} else {
+  initInactivityTimer();
 }

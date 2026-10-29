@@ -173,42 +173,7 @@
             </tr>
           </thead>
           <tbody id="messagesTableBody">
-            <tr class="message-row unread-row clickable-row" data-id="1" data-sender="יעל כהן" data-subject="בירור לגבי מעיל חורף שאבד בכיתה ב'2" data-content="מעיל כחול עם רוכסן צהוב, נשכח ליד המחשבים אתמול בצהריים." data-date="היום, 08:35" data-school="בית ספר יסודי אלון" data-status="unread">
-              <td><span class="status-pill status-unread">חדש ✉️</span></td>
-              <td><strong>יעל כהן</strong></td>
-              <td>בירור לגבי מעיל חורף שאבד בכיתה ב'2</td>
-              <td>מעיל כחול עם רוכסן צהוב, נשכח ליד המחשבים אתמול בצהריים.</td>
-              <td>היום, 08:35</td>
-              <td>בית ספר יסודי אלון</td>
-              <td><button type="button" class="btn btn-secondary btn-sm reply-btn" data-id="1" data-sender="יעל כהן" data-subject="בירור לגבי מעיל חורף שאבד בכיתה ב'2">השב לפניה</button></td>
-            </tr>
-            <tr class="message-row unread-row clickable-row" data-id="2" data-sender="ישראל ישראלי" data-subject="שאלה לגבי קלמר שנשכח" data-content="שלום, הבת שלי שכחה אתמול קלמר אדום בכיתה ג3, אשמח לדעת אם הגיע." data-date="היום, 07:50" data-school="בית ספר יסודי אלון" data-status="unread">
-              <td><span class="status-pill status-unread">חדש ✉️</span></td>
-              <td><strong>ישראל ישראלי</strong></td>
-              <td>שאלה לגבי קלמר שנשכח</td>
-              <td>שלום, הבת שלי שכחה אתמול קלמר אדום בכיתה ג3, אשמח לדעת אם הגיע.</td>
-              <td>היום, 07:50</td>
-              <td>בית ספר יסודי אלון</td>
-              <td><button type="button" class="btn btn-secondary btn-sm reply-btn" data-id="2" data-sender="ישראל ישראלי" data-subject="שאלה לגבי קלמר שנשכח">השב לפניה</button></td>
-            </tr>
-            <tr class="message-row unread-row clickable-row" data-id="3" data-sender="דנה לוי" data-subject="סיוע בהפעלת תגית NFC" data-content="האם ניתן לצמד שתי תגיות לאותו פריט? תודה מראש." data-date="אתמול, 17:15" data-school="בית ספר גולדה מאיר" data-status="unread">
-              <td><span class="status-pill status-unread">חדש ✉️</span></td>
-              <td><strong>דנה לוי</strong></td>
-              <td>סיוע בהפעלת תגית NFC</td>
-              <td>האם ניתן לצמד שתי תגיות לאותו פריט? תודה מראש.</td>
-              <td>אתמול, 17:15</td>
-              <td>בית ספר גולדה מאיר</td>
-              <td><button type="button" class="btn btn-secondary btn-sm reply-btn" data-id="3" data-sender="דנה לוי" data-subject="סיוע בהפעלת תגית NFC">השב לפניה</button></td>
-            </tr>
-            <tr class="message-row clickable-row" data-id="4" data-sender="רונן כץ" data-subject="השבת בקבוק שתייה ירוק" data-content="הבקבוק נמצא והושב לתלמיד, תודה רבה על העזרה!" data-date="27.10.2026" data-school="בית ספר יסודי אלון" data-status="read">
-              <td><span class="status-pill status-read">טופל ✓</span></td>
-              <td><strong>רונן כץ</strong></td>
-              <td>השבת בקבוק שתייה ירוק</td>
-              <td>הבקבוק נמצא והושב לתלמיד, תודה רבה על העזרה!</td>
-              <td>27.10.2026</td>
-              <td>בית ספר יסודי אלון</td>
-              <td><button type="button" class="btn btn-secondary btn-sm" disabled style="opacity:0.6;">סגור</button></td>
-            </tr>
+            <!-- Rendered dynamically -->
           </tbody>
         </table>
       </div>
@@ -281,6 +246,29 @@
                 <option value="בית ספר גולדה מאיר">בית ספר גולדה מאיר</option>
                 <option value="כללי">כללי / מנהלה</option>
               </select>
+            </div>
+          </div>
+
+          <!-- Account Password with Live Policy Validation -->
+          <div class="form-group" id="userPasswordGroup">
+            <label for="userPassword" class="form-label">סיסמה לחשבון (Password)</label>
+            <div class="input-wrapper">
+              <input type="password" id="userPassword" class="form-input" placeholder="הזן סיסמה מאובטחת (לפחות 8 תווים, אותיות ומספרים)" autocomplete="new-password">
+            </div>
+            <!-- Live Password Policy Checklist -->
+            <div class="password-policy-checklist" id="userPasswordChecklist">
+              <div class="policy-item" id="userPwCheckLength">
+                <span class="policy-icon">✕</span>
+                <span class="policy-text">8 תווים לפחות</span>
+              </div>
+              <div class="policy-item" id="userPwCheckLetter">
+                <span class="policy-icon">✕</span>
+                <span class="policy-text">מכיל אותיות</span>
+              </div>
+              <div class="policy-item" id="userPwCheckNumber">
+                <span class="policy-icon">✕</span>
+                <span class="policy-text">מכיל מספרים</span>
+              </div>
             </div>
           </div>
 

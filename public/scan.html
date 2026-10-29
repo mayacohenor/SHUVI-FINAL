@@ -122,6 +122,12 @@
   <div class="modal-overlay" id="anonymousChatModal" aria-hidden="true">
     <div class="modal-card chat-modal-card">
       <div class="modal-header chat-modal-header">
+        <button type="button" class="chat-block-btn" id="openBlockModalBtn" title="דווח או חסום משתמש" aria-label="דווח או חסום משתמש">
+          <svg class="block-flag-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <line x1="4.5" y1="4.5" x2="19.5" y2="19.5"></line>
+          </svg>
+        </button>
         <div class="chat-header-info">
           <div class="chat-header-avatar">💬</div>
           <div>
@@ -166,6 +172,39 @@
           </svg>
         </button>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal: Block / Report Confirmation Modal -->
+  <div class="modal-overlay" id="blockConfirmModal" aria-hidden="true" style="z-index: 10005;">
+    <div class="modal-card block-confirm-card" style="max-width: 430px; text-align: center; padding: 2rem 1.6rem; border-radius: 24px; box-shadow: 0 12px 36px rgba(109, 76, 61, 0.25);">
+      <div style="font-size: 2.8rem; margin-bottom: 0.75rem; line-height: 1;">🛡️⚠️</div>
+      <h3 style="font-weight: 800; color: #C0392B; margin-bottom: 0.75rem; font-size: 1.25rem;">חסימת משתמש וסיום שיחה</h3>
+      <div style="font-size: 0.95rem; line-height: 1.55; color: var(--text-main); background: #FFF8F6; padding: 1.1rem 1.15rem; border-radius: 16px; border: 1.5px solid #F5D5D0; margin-bottom: 1.5rem; font-weight: 700;">
+        האם אתה בטוח שברצונך לחסום משתמש זה ולסיים את השיחה? (השיחה תנותק ויועבר דיווח למערכת)
+      </div>
+      <div style="display: flex; gap: 0.75rem; justify-content: center;">
+        <button type="button" class="btn btn-block-confirm" id="confirmBlockUserBtn">
+          <span>כן, חסום</span>
+        </button>
+        <button type="button" class="btn btn-secondary" id="cancelBlockUserBtn">
+          <span>ביטול</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Unrecognized Tag / Scan Error -->
+  <div class="modal-overlay" id="scanErrorModal" aria-hidden="true">
+    <div class="modal-card" style="text-align: center; max-width: 440px; padding: 2rem 1.5rem; border-radius: 24px; box-shadow: 0 10px 30px rgba(109, 76, 61, 0.2);">
+      <div style="font-size: 3.2rem; margin-bottom: 0.75rem; line-height: 1;">🔍⚠️</div>
+      <h3 style="font-weight: 800; color: #C0392B; margin-bottom: 0.75rem; font-size: 1.3rem;">תגית לא זוהתה</h3>
+      <div style="font-size: 1rem; line-height: 1.6; color: var(--text-main); background: #FFF7ED; padding: 1.15rem 1rem; border-radius: 16px; border: 1.5px solid #F3DFCE; margin-bottom: 1.5rem; font-weight: 700;">
+        פריט לא קיים במאגר - אנא מסור אותו למזכירות בית הספר או השאר בעמדת השומר
+      </div>
+      <button type="button" class="btn btn-primary" id="closeScanErrorModalBtn" style="width: 100%; justify-content: center; font-size: 1rem; padding: 0.75rem 1rem;">
+        <span>הבנתי, תודה 👍</span>
+      </button>
     </div>
   </div>
 

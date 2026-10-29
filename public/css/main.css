@@ -1412,4 +1412,73 @@ img.user-avatar-img,
   }
 }
 
+/* ========================================================
+   Password Policy & Validation Feedback (Retro Child-Friendly)
+   ======================================================== */
+.password-policy-checklist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.45rem;
+  font-size: 0.8rem;
+  font-family: inherit;
+}
+
+.policy-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 700;
+  color: #C0392B;
+  background: #FFF5F4;
+  padding: 0.25rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid #F5D5D0;
+  transition: all 0.22s ease;
+  line-height: 1.2;
+}
+
+.policy-item.valid {
+  color: #2E7D5B;
+  background: #EEF7F2;
+  border-color: #A2D6BC;
+}
+
+.policy-item .policy-icon {
+  font-weight: 900;
+  font-size: 0.85rem;
+  display: inline-block;
+  line-height: 1;
+}
+
+.password-match-feedback {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #C0392B;
+  background: #FFF5F4;
+  border: 1.5px solid #F5D5D0;
+  padding: 0.4rem 0.75rem;
+  border-radius: 10px;
+  margin-top: 0.45rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  animation: fadeIn 0.2s ease;
+}
+
+.password-match-feedback.valid {
+  color: #2E7D5B;
+  background: #EEF7F2;
+  border-color: #A2D6BC;
+}
+
+.form-input.input-error {
+  border-color: #C0392B !important;
+  box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.18) !important;
+}
+
+.form-input.input-valid {
+  border-color: #2E7D5B !important;
+}
+
 

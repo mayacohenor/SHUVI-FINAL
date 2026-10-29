@@ -1,4 +1,4 @@
-import { API, AuthState, showToast } from './api.js';
+import { API, AuthState, showToast, checkPasswordPolicy, updatePasswordChecklistUI } from './api.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   const loginForm = document.getElementById('loginForm');
@@ -192,6 +192,17 @@ function initForgotPasswordFlow() {
     step1Form?.reset();
     step2Form?.reset();
     step3Form?.reset();
+    const forgotPasswordChecklist = document.getElementById('forgotPasswordChecklist');
+    const forgotMatchFeedback = document.getElementById('forgotMatchFeedback');
+    const updatePasswordBtn = document.getElementById('updatePasswordBtn');
+    if (forgotPasswordChecklist) updatePasswordChecklistUI('', forgotPasswordChecklist);
+    if (forgotMatchFeedback) {
+      forgotMatchFeedback.style.display = 'none';
+      forgotMatchFeedback.textContent = '';
+    }
+    newPassInput?.classList.remove('input-error', 'input-valid');
+    confirmPassInput?.classList.remove('input-error', 'input-valid');
+    if (updatePasswordBtn) updatePasswordBtn.disabled = true;
     setStep(1);
   }
 
@@ -290,14 +301,77 @@ function initForgotPasswordFlow() {
     showToast(`קוד אימות חדש נשלח אל ${verifiedTarget || 'חשבונך'}`, 'info');
   });
 
+  // Step 3: Real-time Live Password Policy & Match Validation
+  const forgotPasswordChecklist = document.getElementById('forgotPasswordChecklist');
+  const forgotMatchFeedback = document.getElementById('forgotMatchFeedback');
+  const updatePasswordBtn = document.getElementById('updatePasswordBtn');
+
+  function validateForgotStep3() {
+    const newPass = newPassInput?.value || '';
+    const confirmPass = confirmPassInput?.value || '';
+
+    const policyRes = updatePasswordChecklistUI(newPass, forgotPasswordChecklist);
+
+    let matchValid = false;
+    if (confirmPass.length > 0) {
+      if (newPass === confirmPass) {
+        matchValid = true;
+        if (forgotMatchFeedback) {
+          forgotMatchFeedback.style.display = 'flex';
+          forgotMatchFeedback.className = 'password-match-feedback valid';
+          forgotMatchFeedback.textContent = '✓ הסיסמאות תואמות';
+        }
+        confirmPassInput?.classList.remove('input-error');
+        confirmPassInput?.classList.add('input-valid');
+      } else {
+        matchValid = false;
+        if (forgotMatchFeedback) {
+          forgotMatchFeedback.style.display = 'flex';
+          forgotMatchFeedback.className = 'password-match-feedback';
+          forgotMatchFeedback.textContent = '✕ הסיסמאות אינן תואמות';
+        }
+        confirmPassInput?.classList.add('input-error');
+        confirmPassInput?.classList.remove('input-valid');
+      }
+    } else {
+      if (forgotMatchFeedback) {
+        forgotMatchFeedback.style.display = 'none';
+        forgotMatchFeedback.textContent = '';
+      }
+      confirmPassInput?.classList.remove('input-error', 'input-valid');
+    }
+
+    if (newPass.length > 0) {
+      if (policyRes.isValid) {
+        newPassInput?.classList.remove('input-error');
+        newPassInput?.classList.add('input-valid');
+      } else {
+        newPassInput?.classList.add('input-error');
+        newPassInput?.classList.remove('input-valid');
+      }
+    } else {
+      newPassInput?.classList.remove('input-error', 'input-valid');
+    }
+
+    const canSubmit = policyRes.isValid && matchValid;
+    if (updatePasswordBtn) {
+      updatePasswordBtn.disabled = !canSubmit;
+    }
+    return canSubmit;
+  }
+
+  newPassInput?.addEventListener('input', validateForgotStep3);
+  confirmPassInput?.addEventListener('input', validateForgotStep3);
+
   // Step 3: Set and confirm new password
   step3Form?.addEventListener('submit', (e) => {
     e.preventDefault();
     const newPass = newPassInput?.value || '';
     const confirmPass = confirmPassInput?.value || '';
 
-    if (!newPass || newPass.length < 6) {
-      showToast('הסיסמה חייבת להכיל לפחות 6 תווים', 'error');
+    const policyRes = checkPasswordPolicy(newPass);
+    if (!policyRes.isValid) {
+      showToast('הסיסמה אינה עומדת בדרישות האבטחה (לפחות 8 תווים, אותיות ומספרים)', 'error');
       newPassInput?.focus();
       return;
     }
@@ -308,17 +382,16 @@ function initForgotPasswordFlow() {
       return;
     }
 
-    const updateBtn = document.getElementById('updatePasswordBtn');
-    const originalText = updateBtn ? updateBtn.innerHTML : '';
-    if (updateBtn) {
-      updateBtn.disabled = true;
-      updateBtn.innerHTML = '<span>מעדכן סיסמה...</span>';
+    const originalText = updatePasswordBtn ? updatePasswordBtn.innerHTML : '';
+    if (updatePasswordBtn) {
+      updatePasswordBtn.disabled = true;
+      updatePasswordBtn.innerHTML = '<span>מעדכן סיסמה...</span>';
     }
 
     setTimeout(() => {
-      if (updateBtn) {
-        updateBtn.disabled = false;
-        updateBtn.innerHTML = originalText;
+      if (updatePasswordBtn) {
+        updatePasswordBtn.disabled = false;
+        updatePasswordBtn.innerHTML = originalText;
       }
 
       showToast('הסיסמה עודכנה בהצלחה! כעת תוכל להתחבר למערכת', 'success');

@@ -582,6 +582,30 @@ document.addEventListener('DOMContentLoaded', () => {
       messages.unshift(newInquiry);
       saveInboxMessages(messages);
 
+      // Sync to shared admin inquiries in LocalStorage
+      try {
+        let adminInquiries = [];
+        const rawAdminInq = localStorage.getItem('shuvi_inquiries');
+        if (rawAdminInq) adminInquiries = JSON.parse(rawAdminInq);
+
+        const newAdminInq = {
+          id: Date.now(),
+          sender_name: name,
+          school_id: user?.school_id || 1,
+          school_name: user?.school_name || 'בית ספר יסודי אלון',
+          date: `היום, ${nowTimeStr}`,
+          timestamp: new Date().toISOString(),
+          subject: subject,
+          content: message,
+          status: 'חדש'
+        };
+
+        adminInquiries.unshift(newAdminInq);
+        localStorage.setItem('shuvi_inquiries', JSON.stringify(adminInquiries));
+      } catch (adminSyncErr) {
+        console.warn('Could not sync to shuvi_inquiries:', adminSyncErr);
+      }
+
       showToast('פנייתך נשלחה בהצלחה ונוספה לתיבת ההודעות! 💌', 'success');
 
       // 3. Show success state

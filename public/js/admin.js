@@ -3,6 +3,17 @@ import { API, AuthState, showToast, setupNavigation } from './api.js';
 let allUsers = [];
 let allSchools = [];
 let allItems = [];
+let allInquiries = [];
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
   setupNavigation('admin');
@@ -26,6 +37,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadUsers();
   await loadSchools();
   await loadAllItems();
+  await loadInquiries();
+
+  // Real-time synchronization for inquiries sent from other tabs
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'shuvi_inquiries' || e.key === 'shuvi_user_inbox_messages') {
+      loadInquiries();
+    }
+  });
 
   // Search & Filter Listeners
   document.getElementById('usersSearchInput')?.addEventListener('input', (e) => filterUsers(e.target.value));
@@ -200,6 +219,54 @@ function setupUserModals() {
 
   usernameInput?.addEventListener('input', validateUsernameRealtime);
 
+  // Real-time password policy validation (min 8 chars, letter, number)
+  function updateUserPasswordChecklistUI(val = '') {
+    const hasLength = val.length >= 8;
+    const hasLetter = /[a-zA-Zא-ת]/.test(val);
+    const hasNumber = /\d/.test(val);
+
+    const lenEl = document.getElementById('userPwCheckLength');
+    const letterEl = document.getElementById('userPwCheckLetter');
+    const numEl = document.getElementById('userPwCheckNumber');
+
+    if (lenEl) {
+      lenEl.classList.toggle('valid', hasLength);
+      const icon = lenEl.querySelector('.policy-icon');
+      if (icon) icon.textContent = hasLength ? '✓' : '✕';
+    }
+    if (letterEl) {
+      letterEl.classList.toggle('valid', hasLetter);
+      const icon = letterEl.querySelector('.policy-icon');
+      if (icon) icon.textContent = hasLetter ? '✓' : '✕';
+    }
+    if (numEl) {
+      numEl.classList.toggle('valid', hasNumber);
+      const icon = numEl.querySelector('.policy-icon');
+      if (icon) icon.textContent = hasNumber ? '✓' : '✕';
+    }
+
+    const isValid = hasLength && hasLetter && hasNumber;
+    const userPw = document.getElementById('userPassword');
+    if (userPw) {
+      if (val.length > 0) {
+        if (isValid) {
+          userPw.classList.remove('input-error');
+          userPw.classList.add('input-valid');
+        } else {
+          userPw.classList.add('input-error');
+          userPw.classList.remove('input-valid');
+        }
+      } else {
+        userPw.classList.remove('input-error', 'input-valid');
+      }
+    }
+    return isValid;
+  }
+
+  document.getElementById('userPassword')?.addEventListener('input', (e) => {
+    updateUserPasswordChecklistUI(e.target.value);
+  });
+
   // Profile Picture File Upload Handler
   picFileInput?.addEventListener('change', (e) => {
     const file = e.target.files && e.target.files[0];
@@ -352,6 +419,9 @@ function setupUserModals() {
     form.reset();
     document.getElementById('editUserId').value = '';
     if (document.getElementById('userEmail')) document.getElementById('userEmail').value = '';
+    const userPw = document.getElementById('userPassword');
+    if (userPw) userPw.value = '';
+    updateUserPasswordChecklistUI('');
     currentAvatarData = '';
     if (avatarPreviewContainer) avatarPreviewContainer.style.display = 'none';
     if (fileUploadLabel) fileUploadLabel.textContent = 'בחר תמונה מהמכשיר (PNG, JPG, WebP)';
@@ -431,6 +501,29 @@ function setupUserModals() {
       return;
     }
 
+    const passwordInput = document.getElementById('userPassword');
+    const passwordVal = (passwordInput?.value || '').trim();
+
+    // Password policy check: required for new users, optional on edit but must satisfy policy if entered
+    if (!editId) {
+      if (!passwordVal) {
+        showToast('נא להזין סיסמה ראשונית לחשבון המשתמש החדש', 'error');
+        passwordInput?.focus();
+        return;
+      }
+      if (!updateUserPasswordChecklistUI(passwordVal)) {
+        showToast('הסיסמה אינה עומדת בדרישות האבטחה (8 תווים לפחות, אותיות ומספרים)', 'error');
+        passwordInput?.focus();
+        return;
+      }
+    } else if (passwordVal) {
+      if (!updateUserPasswordChecklistUI(passwordVal)) {
+        showToast('הסיסמה אינה עומדת בדרישות האבטחה (8 תווים לפחות, אותיות ומספרים)', 'error');
+        passwordInput?.focus();
+        return;
+      }
+    }
+
     // Collect all children
     const childCards = childrenContainer.querySelectorAll('.child-card');
     const childrenArray = [];
@@ -475,6 +568,10 @@ function setupUserModals() {
       profile_picture: currentAvatarData || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100',
       children: childrenArray
     };
+
+    if (passwordVal) {
+      hierarchicalUser.password = passwordVal;
+    }
 
     console.log('✅ Final Hierarchical User JSON to Save:', hierarchicalUser);
 
@@ -812,10 +909,194 @@ function translateStatus(status) {
   }
 }
 
-// ------------------- INQUIRIES & MESSAGES MODALS -------------------
-function setupMessageModals() {
+// ------------------- INQUIRIES & MESSAGES MANAGEMENT -------------------
+async function loadInquiries() {
+  const tbody = document.getElementById('messagesTableBody');
+  if (!tbody) return;
+
+  try {
+    let serverInquiries = [];
+    try {
+      const res = await API.get('/inquiries');
+      serverInquiries = res.data || [];
+    } catch (err) {
+      console.warn('Could not fetch inquiries from server API, using local storage:', err.message);
+    }
+
+    let localInquiries = [];
+    try {
+      const raw = localStorage.getItem('shuvi_inquiries');
+      if (raw) localInquiries = JSON.parse(raw);
+    } catch (e) {}
+
+    // Merge inquiries ensuring no duplicates by id
+    const map = new Map();
+    serverInquiries.forEach(i => map.set(String(i.id), i));
+    localInquiries.forEach(i => {
+      if (!map.has(String(i.id))) {
+        map.set(String(i.id), i);
+      } else {
+        // Keep local status if updated locally
+        const existing = map.get(String(i.id));
+        if (i.status === 'טופל' || i.status === 'נקרא') {
+          map.set(String(i.id), { ...existing, ...i });
+        }
+      }
+    });
+
+    allInquiries = Array.from(map.values());
+
+    // Fallback seed if nothing exists anywhere
+    if (allInquiries.length === 0) {
+      allInquiries = [
+        {
+          id: 1,
+          sender_name: "יעל כהן",
+          school_id: 1,
+          school_name: "בית ספר יסודי אלון",
+          date: "היום, 08:35",
+          subject: "בירור לגבי מעיל חורף שאבד בכיתה ב'2",
+          content: "מעיל כחול עם רוכסן צהוב, נשכח ליד המחשבים אתמול בצהריים.",
+          status: "חדש"
+        },
+        {
+          id: 2,
+          sender_name: "ישראל ישראלי",
+          school_id: 1,
+          school_name: "בית ספר יסודי אלון",
+          date: "היום, 07:50",
+          subject: "שאלה לגבי קלמר שנשכח",
+          content: "שלום, הבת שלי שכחה אתמול קלמר אדום בכיתה ג3, אשמח לדעת אם הגיע.",
+          status: "חדש"
+        },
+        {
+          id: 3,
+          sender_name: "דנה לוי",
+          school_id: 2,
+          school_name: "בית ספר גולדה מאיר",
+          date: "אתמול, 17:15",
+          subject: "סיוע בהפעלת תגית NFC",
+          content: "האם ניתן לצמד שתי תגיות לאותו פריט? תודה מראש.",
+          status: "חדש"
+        },
+        {
+          id: 4,
+          sender_name: "רונן כץ",
+          school_id: 1,
+          school_name: "בית ספר יסודי אלון",
+          date: "27.10.2026",
+          subject: "השבת בקבוק שתייה ירוק",
+          content: "הבקבוק נמצא והושב לתלמיד, תודה רבה על העזרה!",
+          status: "טופל"
+        }
+      ];
+      localStorage.setItem('shuvi_inquiries', JSON.stringify(allInquiries));
+    }
+
+    renderInquiriesTable(allInquiries);
+    updateInquiriesBadges(allInquiries);
+  } catch (err) {
+    console.error('Error loading inquiries:', err);
+    tbody.innerHTML = `<tr><td colspan="7" style="color:red; text-align:center;">שגיאה בטעינת פניות: ${err.message}</td></tr>`;
+  }
+}
+
+function renderInquiriesTable(inquiries) {
+  const tbody = document.getElementById('messagesTableBody');
+  if (!tbody) return;
+
+  if (inquiries.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--text-muted);">לא נמצאו פניות בתיבה</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = inquiries.map(inq => {
+    const isUnread = (inq.status === 'חדש' || inq.status === 'unread' || inq.status === 'new');
+    const isReplied = (inq.status === 'טופל' || inq.status === 'replied' || inq.status === 'handled');
+    const isSeen = (inq.status === 'נקרא' || inq.status === 'read' || inq.status === 'seen');
+
+    let statusPillHtml = '';
+    if (isReplied) {
+      statusPillHtml = '<span class="status-pill status-read">טופל ✓</span>';
+    } else if (isSeen) {
+      statusPillHtml = '<span class="status-pill status-seen">נקרא 📭</span>';
+    } else {
+      statusPillHtml = '<span class="status-pill status-unread">חדש ✉️</span>';
+    }
+
+    const schoolDisplay = inq.school_name || (inq.school_id === 2 ? 'בית ספר גולדה מאיר' : 'בית ספר יסודי אלון');
+
+    return `
+      <tr class="message-row ${isUnread ? 'unread-row' : ''} clickable-row" 
+          data-id="${inq.id}" 
+          data-sender="${escapeHtml(inq.sender_name)}" 
+          data-subject="${escapeHtml(inq.subject)}" 
+          data-content="${escapeHtml(inq.content)}" 
+          data-date="${escapeHtml(inq.date)}" 
+          data-school="${escapeHtml(schoolDisplay)}" 
+          data-status="${isReplied ? 'replied' : isSeen ? 'read' : 'unread'}">
+        <td>${statusPillHtml}</td>
+        <td><strong>${escapeHtml(inq.sender_name)}</strong></td>
+        <td>${escapeHtml(inq.subject)}</td>
+        <td style="max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(inq.content)}</td>
+        <td>${escapeHtml(inq.date)}</td>
+        <td>${escapeHtml(schoolDisplay)}</td>
+        <td>
+          ${isReplied ? `
+            <button type="button" class="btn btn-secondary btn-sm" disabled style="opacity:0.6;">סגור</button>
+          ` : `
+            <button type="button" class="btn btn-secondary btn-sm reply-btn" data-id="${inq.id}" data-sender="${escapeHtml(inq.sender_name)}" data-subject="${escapeHtml(inq.subject)}">השב לפניה</button>
+          `}
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  attachInquiryRowListeners();
+}
+
+function updateInquiriesBadges(inquiries = allInquiries) {
+  const inquiriesCountPill = document.getElementById('inquiriesCountPill');
+  const unreadCount = inquiries.filter(i => i.status === 'חדש' || i.status === 'unread' || i.status === 'new').length;
+
+  // 1. Update the counter pill above the table
+  if (inquiriesCountPill) {
+    if (unreadCount > 0) {
+      inquiriesCountPill.textContent = `${unreadCount} פניות חדשות`;
+      inquiriesCountPill.style.background = '#FFF5F4';
+      inquiriesCountPill.style.color = '#C84B42';
+      inquiriesCountPill.style.borderColor = '#E57368';
+      inquiriesCountPill.style.display = 'inline-block';
+    } else {
+      inquiriesCountPill.textContent = 'כל הפניות נקראו ✓';
+      inquiriesCountPill.style.background = '#EEF7F2';
+      inquiriesCountPill.style.color = '#2E7D5B';
+      inquiriesCountPill.style.borderColor = '#A2D6BC';
+      inquiriesCountPill.style.display = 'inline-block';
+    }
+  }
+
+  // 2. Update all unread badges across the UI (tab button & dashboard cards)
+  document.querySelectorAll('.unread-messages-badge').forEach(badge => {
+    if (unreadCount > 0) {
+      badge.textContent = unreadCount;
+      badge.style.display = 'flex';
+    } else {
+      badge.style.display = 'none'; // completely hidden when 0
+    }
+  });
+
+  // 3. Update dashboard stat if present
+  const statInquiriesCount = document.getElementById('statInquiriesCount');
+  if (statInquiriesCount) {
+    statInquiriesCount.textContent = unreadCount;
+  }
+}
+
+let activeMessageData = null;
+
+function attachInquiryRowListeners() {
   const viewModal = document.getElementById('viewMessageModal');
-  const replyModal = document.getElementById('replyMessageModal');
   const viewSender = document.getElementById('viewMsgSender');
   const viewBadge = document.getElementById('viewMsgStatusBadge');
   const viewSchool = document.getElementById('viewMsgSchool');
@@ -824,92 +1105,14 @@ function setupMessageModals() {
   const viewContent = document.getElementById('viewMsgContent');
   const replyFromViewBtn = document.getElementById('replyFromViewBtn');
 
-  const replyForm = document.getElementById('replyMessageForm');
-  const replyMsgId = document.getElementById('replyMsgId');
-  const replyToSender = document.getElementById('replyToSender');
-  const replyToSubject = document.getElementById('replyToSubject');
-  const replyTextarea = document.getElementById('replyMessageTextarea');
-  const inquiriesCountPill = document.getElementById('inquiriesCountPill');
-  const searchInput = document.getElementById('messagesSearchInput');
-
-  let activeMessageData = null;
-
-  // Recalculate remaining unread messages and update badges dynamically
-  function updateUnreadBadges() {
-    const unreadRows = document.querySelectorAll('.message-row[data-status="unread"]');
-    const remainingUnread = unreadRows.length;
-
-    // 1. Update the counter pill above the table
-    if (inquiriesCountPill) {
-      if (remainingUnread > 0) {
-        inquiriesCountPill.textContent = `${remainingUnread} פניות חדשות`;
-        inquiriesCountPill.style.background = '#FFF5F4';
-        inquiriesCountPill.style.color = '#C84B42';
-        inquiriesCountPill.style.borderColor = '#E57368';
-      } else {
-        inquiriesCountPill.textContent = 'כל הפניות נקראו ✓';
-        inquiriesCountPill.style.background = '#EEF7F2';
-        inquiriesCountPill.style.color = '#2E7D5B';
-        inquiriesCountPill.style.borderColor = '#A2D6BC';
-      }
-    }
-
-    // 2. Update all unread badges across the UI (tab button & dashboard cards)
-    document.querySelectorAll('.unread-messages-badge').forEach(badge => {
-      if (remainingUnread > 0) {
-        badge.textContent = remainingUnread;
-        badge.style.display = 'flex';
-      } else {
-        badge.style.display = 'none';
-      }
-    });
-
-    // 3. Update dashboard stat if present
-    const statInquiriesCount = document.getElementById('statInquiriesCount');
-    if (statInquiriesCount) {
-      statInquiriesCount.textContent = remainingUnread;
-    }
-  }
-
-  // Instantly mark a message as read in UI and decrement badge
-  function markMessageAsRead(msgId) {
-    const row = document.querySelector(`.message-row[data-id="${msgId}"]`);
-    if (!row) return;
-
-    if (row.dataset.status === 'unread') {
-      // 1. Update internal state
-      row.dataset.status = 'read';
-
-      // 2. Remove visual unread indicator (remove bold, change background)
-      row.classList.remove('unread-row');
-
-      // 3. Update the envelope status pill to open envelope / read
-      const statusTd = row.querySelector('td:first-child');
-      if (statusTd) {
-        statusTd.innerHTML = '<span class="status-pill status-seen">נקרא 📭</span>';
-      }
-
-      // 4. Update View Modal badge if open
-      if (viewBadge) {
-        viewBadge.textContent = 'נקרא 📭';
-        viewBadge.className = 'status-pill status-seen';
-      }
-
-      // 5. Decrement and update badges
-      updateUnreadBadges();
-    }
-  }
-
-  // 1. Open View Modal on Row Click & Mark as Read
+  // Row click -> View details & mark as read
   document.querySelectorAll('.message-row.clickable-row').forEach(row => {
     row.addEventListener('click', (e) => {
-      // If clicked on reply button or disabled button, handle via button handler
       if (e.target.closest('.reply-btn') || e.target.closest('button')) {
         return;
       }
 
       const msgId = row.dataset.id;
-      // Mark as read immediately on interaction
       markMessageAsRead(msgId);
 
       activeMessageData = {
@@ -944,26 +1147,7 @@ function setupMessageModals() {
     });
   });
 
-  // 2. Open Reply Modal Function (and also mark as read)
-  function openReplyModal(msgId, sender, subject) {
-    markMessageAsRead(msgId);
-
-    if (replyMsgId) replyMsgId.value = msgId;
-    if (replyToSender) replyToSender.textContent = sender;
-    if (replyToSubject) replyToSubject.textContent = subject;
-    if (replyTextarea) {
-      replyTextarea.value = '';
-    }
-
-    viewModal?.classList.remove('active');
-    replyModal?.classList.add('active');
-
-    setTimeout(() => {
-      replyTextarea?.focus();
-    }, 120);
-  }
-
-  // 3. Trigger Reply Modal from table row buttons
+  // Reply button click
   document.querySelectorAll('.reply-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -973,34 +1157,75 @@ function setupMessageModals() {
       openReplyModal(msgId, sender, subject);
     });
   });
+}
 
-  // 4. Trigger Reply Modal from inside View Modal
+function markMessageAsRead(msgId) {
+  const inq = allInquiries.find(i => String(i.id) === String(msgId));
+  if (inq && (inq.status === 'חדש' || inq.status === 'unread' || inq.status === 'new')) {
+    inq.status = 'נקרא';
+    localStorage.setItem('shuvi_inquiries', JSON.stringify(allInquiries));
+
+    const row = document.querySelector(`.message-row[data-id="${msgId}"]`);
+    if (row) {
+      row.dataset.status = 'read';
+      row.classList.remove('unread-row');
+      const statusTd = row.querySelector('td:first-child');
+      if (statusTd) {
+        statusTd.innerHTML = '<span class="status-pill status-seen">נקרא 📭</span>';
+      }
+    }
+    updateInquiriesBadges(allInquiries);
+  }
+}
+
+function openReplyModal(msgId, sender, subject) {
+  markMessageAsRead(msgId);
+
+  const replyModal = document.getElementById('replyMessageModal');
+  const viewModal = document.getElementById('viewMessageModal');
+  const replyMsgId = document.getElementById('replyMsgId');
+  const replyToSender = document.getElementById('replyToSender');
+  const replyToSubject = document.getElementById('replyToSubject');
+  const replyTextarea = document.getElementById('replyMessageTextarea');
+
+  if (replyMsgId) replyMsgId.value = msgId;
+  if (replyToSender) replyToSender.textContent = sender;
+  if (replyToSubject) replyToSubject.textContent = subject;
+  if (replyTextarea) replyTextarea.value = '';
+
+  viewModal?.classList.remove('active');
+  replyModal?.classList.add('active');
+
+  setTimeout(() => {
+    replyTextarea?.focus();
+  }, 120);
+}
+
+function setupMessageModals() {
+  const viewModal = document.getElementById('viewMessageModal');
+  const replyModal = document.getElementById('replyMessageModal');
+  const replyFromViewBtn = document.getElementById('replyFromViewBtn');
+  const replyForm = document.getElementById('replyMessageForm');
+  const replyMsgId = document.getElementById('replyMsgId');
+  const replyToSender = document.getElementById('replyToSender');
+  const replyTextarea = document.getElementById('replyMessageTextarea');
+  const searchInput = document.getElementById('messagesSearchInput');
+
+  // Trigger reply from view modal
   replyFromViewBtn?.addEventListener('click', () => {
     if (!activeMessageData) return;
     openReplyModal(activeMessageData.id, activeMessageData.sender, activeMessageData.subject);
   });
 
-  // 5. Close Buttons
-  document.getElementById('closeViewModalBtn')?.addEventListener('click', () => {
-    viewModal?.classList.remove('active');
-  });
-  document.getElementById('closeViewModalBottomBtn')?.addEventListener('click', () => {
-    viewModal?.classList.remove('active');
-  });
+  // Close modals
+  document.getElementById('closeViewModalBtn')?.addEventListener('click', () => viewModal?.classList.remove('active'));
+  document.getElementById('closeViewModalBottomBtn')?.addEventListener('click', () => viewModal?.classList.remove('active'));
+  document.getElementById('closeReplyModalBtn')?.addEventListener('click', () => replyModal?.classList.remove('active'));
+  document.getElementById('cancelReplyModalBtn')?.addEventListener('click', () => replyModal?.classList.remove('active'));
 
-  document.getElementById('closeReplyModalBtn')?.addEventListener('click', () => {
-    replyModal?.classList.remove('active');
-  });
-  document.getElementById('cancelReplyModalBtn')?.addEventListener('click', () => {
-    replyModal?.classList.remove('active');
-  });
-
-  // 6. Close on backdrop click & Escape key
   [viewModal, replyModal].forEach(modalEl => {
     modalEl?.addEventListener('click', (e) => {
-      if (e.target === modalEl) {
-        modalEl.classList.remove('active');
-      }
+      if (e.target === modalEl) modalEl.classList.remove('active');
     });
   });
 
@@ -1011,8 +1236,8 @@ function setupMessageModals() {
     }
   });
 
-  // 7. Handle Reply Form Submission
-  replyForm?.addEventListener('submit', (e) => {
+  // Reply Form Submission
+  replyForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const id = replyMsgId.value;
     const replyText = replyTextarea.value.trim();
@@ -1023,49 +1248,47 @@ function setupMessageModals() {
       return;
     }
 
-    // Mock flow: Log reply details
-    console.log(`[Admin Inquiry Reply] Message ID: ${id} | Recipient: ${recipient} | Reply: "${replyText}"`);
+    try {
+      // 1. Send update to server
+      await API.patch(`/inquiries/${id}/status`, {
+        status: 'טופל',
+        replyText
+      }).catch(err => console.warn('Could not sync reply to server:', err.message));
 
-    // Show pleasant user feedback toast
-    showToast(`המענה נשלח בהצלחה ל${recipient}! הפנייה עודכנה כטופלה.`, 'success');
-
-    // Update row in DOM as handled/replied
-    const row = document.querySelector(`.message-row[data-id="${id}"]`);
-    if (row) {
-      row.dataset.status = 'replied';
-      row.classList.remove('unread-row');
-
-      // Update status column to 'טופל'
-      const statusTd = row.querySelector('td:first-child');
-      if (statusTd) {
-        statusTd.innerHTML = '<span class="status-pill status-read">טופל ✓</span>';
+      // 2. Update local state
+      const inq = allInquiries.find(i => String(i.id) === String(id));
+      if (inq) {
+        inq.status = 'טופל';
+        inq.reply = replyText;
       }
+      localStorage.setItem('shuvi_inquiries', JSON.stringify(allInquiries));
 
-      // Update action column
-      const actionTd = row.querySelector('td:last-child');
-      if (actionTd) {
-        actionTd.innerHTML = '<button type="button" class="btn btn-secondary btn-sm" disabled style="opacity:0.6;">סגור</button>';
-      }
+      // 3. Re-render and update badge
+      renderInquiriesTable(allInquiries);
+      updateInquiriesBadges(allInquiries);
+
+      showToast(`המענה נשלח בהצלחה ל${recipient}! הפנייה עודכנה כטופלה.`, 'success');
+      replyModal?.classList.remove('active');
+    } catch (err) {
+      showToast('שגיאה בשמירת המענה: ' + err.message, 'error');
     }
-
-    // Update badges
-    updateUnreadBadges();
-
-    // Close modal
-    replyModal?.classList.remove('active');
   });
 
-  // 8. Search input filter for messages
+  // Search input filter for messages
   searchInput?.addEventListener('input', (e) => {
     const q = e.target.value.toLowerCase().trim();
-    document.querySelectorAll('.message-row').forEach(row => {
-      const sender = (row.dataset.sender || '').toLowerCase();
-      const subject = (row.dataset.subject || '').toLowerCase();
-      const content = (row.dataset.content || '').toLowerCase();
-      const school = (row.dataset.school || '').toLowerCase();
-      const match = sender.includes(q) || subject.includes(q) || content.includes(q) || school.includes(q);
-      row.style.display = match ? '' : 'none';
+    if (!q) {
+      renderInquiriesTable(allInquiries);
+      return;
+    }
+    const filtered = allInquiries.filter(i => {
+      const sender = (i.sender_name || '').toLowerCase();
+      const subject = (i.subject || '').toLowerCase();
+      const content = (i.content || '').toLowerCase();
+      const school = (i.school_name || '').toLowerCase();
+      return sender.includes(q) || subject.includes(q) || content.includes(q) || school.includes(q);
     });
+    renderInquiriesTable(filtered);
   });
 }
 

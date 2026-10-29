@@ -105,37 +105,15 @@ export function getSmartFallbackImage(name = '', category = '') {
   return 'https://images.unsplash.com/photo-1544022613-e87ca75a784a?w=500&auto=format&fit=crop&q=80';
 }
 
-// Helper to return multiple image URLs for an item
-export function getItemImages(primaryImage, name = '', category = '') {
-  const images = [];
-  if (primaryImage) images.push(primaryImage);
-
-  const text = `${name} ${category}`.toLowerCase();
-
-  if (text.includes('פיקאצ') || text.includes('pikachu') || text.includes('קלמר')) {
-    images.push('https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=600&auto=format&fit=crop&q=80');
-    images.push('https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?w=600&auto=format&fit=crop&q=80');
-  } else if (text.includes('סווטשירט') || text.includes('גקט') || text.includes('מעיל') || text.includes('ביגוד')) {
-    images.push('https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=600&auto=format&fit=crop&q=80');
-    images.push('https://images.unsplash.com/photo-1544022613-e87ca75a784a?w=600&auto=format&fit=crop&q=80');
-  } else if (text.includes('בקבוק') || text.includes('תרמוס')) {
-    images.push('https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=600&auto=format&fit=crop&q=80');
-    images.push('https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=600&auto=format&fit=crop&q=80');
-  } else if (text.includes('תיק') || text.includes('ילקוט')) {
-    images.push('https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600&auto=format&fit=crop&q=80');
-    images.push('https://images.unsplash.com/photo-1622560480605-d83c853bc5c3?w=600&auto=format&fit=crop&q=80');
-  } else if (text.includes('כובע')) {
-    images.push('https://images.unsplash.com/photo-1576871337622-98d48d1cf531?w=600&auto=format&fit=crop&q=80');
-    images.push('https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=600&auto=format&fit=crop&q=80');
-  } else if (text.includes('אוזניות')) {
-    images.push('https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=600&auto=format&fit=crop&q=80');
-    images.push('https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&auto=format&fit=crop&q=80');
-  } else {
-    images.push('https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?w=600&auto=format&fit=crop&q=80');
-    images.push('https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=600&auto=format&fit=crop&q=80');
+// Helper to return only explicitly associated images without random fictitious stock images
+export function getItemImages(primaryImage, itemExplicitImages = null) {
+  if (Array.isArray(itemExplicitImages) && itemExplicitImages.length > 0) {
+    return itemExplicitImages.filter(Boolean);
   }
-
-  return [...new Set(images)];
+  if (primaryImage) {
+    return [primaryImage];
+  }
+  return [];
 }
 
 // Helper to track localized status history log for each item
