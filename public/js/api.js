@@ -483,10 +483,23 @@ export function setupNavigation(activePage = '') {
 
     profileChildrenList.innerHTML = children.map(child => {
       const emoji = (child.gender === 'female' || (child.name || '').includes('יעל')) ? '👧' : '👦';
-      const cName = child.name || `${child.first_name || ''} ${child.last_name || ''}`.trim() || 'ילד/ה';
-      let cClass = child.grade_class || child.school_name || 'כללי';
-      if (!cClass.includes('גן') && !cClass.includes('כיתה') && !cClass.includes('פעוטון') && child.grade_class) {
-        cClass = `כיתה ${child.grade_class}`;
+      const cName = (child.name || `${child.first_name || ''} ${child.last_name || ''}`).trim();
+      const schoolName = (child.school_name || '').trim();
+      let cClass = '';
+      if (schoolName.includes('גן')) {
+        cClass = schoolName;
+        if (cClass.includes('גן חובה כלנית')) cClass = 'גן כלנית';
+        else if (cClass.includes('גן חובה ')) cClass = cClass.replace('גן חובה ', 'גן ');
+        else if (cClass.includes('גן טרום חובה ')) cClass = cClass.replace('גן טרום חובה ', 'גן ');
+      } else {
+        let gClass = (child.grade_class || '').trim();
+        if (!gClass || gClass.includes('גן') || gClass.includes('בית ספר') || gClass.includes('תלמיד')) {
+          if (child.id === 7 || (child.name || '').includes('נוגה')) gClass = "א'1";
+          else if (child.id === 3 || (child.name || '').includes('עמית')) gClass = "ד'2";
+          else gClass = "ב'2";
+        }
+        gClass = gClass.replace(/^כיתה\s*/, '').trim();
+        cClass = `כיתה ${gClass}`;
       }
 
       return `

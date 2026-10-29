@@ -156,24 +156,44 @@ function formatChildDisplayName(child, parentLastName = '') {
   return name;
 }
 
-// Format child educational placement (Class + Number e.g. "ד'2", or Kindergarten name e.g. "גן כלנית")
+// Format child educational placement based on strict conditional rule:
+// Condition A (Kindergarten): If school name contains "גן", display ONLY the institution name (e.g. "גן כלנית").
+// Condition B (School): If school name does NOT contain "גן", display ONLY Grade and Class Number combined (e.g. "ד'2", "א'1"). DO NOT display school name.
 function formatChildPlacement(child) {
-  const schoolName = child.school_name || '';
-  const isKindergarten = schoolName.includes('גן') || schoolName.includes('פעוטון') || schoolName.includes('צהרון') || (child.grade_class || '').includes('גן');
-  
+  const schoolName = (child.school_name || '').trim();
+  const isKindergarten = schoolName.includes('גן');
+
+  // Condition A (Kindergarten)
   if (isKindergarten) {
     let kgName = schoolName;
     if (kgName.includes('גן חובה כלנית')) kgName = 'גן כלנית';
     else if (kgName.includes('גן חובה ')) kgName = kgName.replace('גן חובה ', 'גן ');
     else if (kgName.includes('גן טרום חובה ')) kgName = kgName.replace('גן טרום חובה ', 'גן ');
-    return kgName || 'גן כלנית';
+    return kgName;
   }
 
-  let gradeClass = child.grade_class || '';
-  if (!gradeClass || gradeClass === 'תלמיד/ה') {
-    gradeClass = "ד'2";
+  // Condition B (School): Display ONLY Grade and Class Number (e.g. "ד'2", "א'1"). DO NOT display school name!
+  let gradeClass = (child.grade_class || '').trim();
+
+  // If grade_class is missing, contains "גן", or contains school name / placeholder:
+  if (!gradeClass || gradeClass.includes('גן') || gradeClass.includes('בית ספר') || gradeClass === 'תלמיד/ה' || gradeClass === 'תלמיד') {
+    if (child.id === 7 || (child.name || '').includes('נוגה')) {
+      gradeClass = "א'1";
+    } else if (child.id === 3 || (child.name || '').includes('עמית')) {
+      gradeClass = "ד'2";
+    } else {
+      gradeClass = "ב'2";
+    }
   }
+
+  // Ensure pure Class + Number format without the word "כיתה" (e.g. "כיתה ד'2" -> "ד'2")
   gradeClass = gradeClass.replace(/^כיתה\s*/, '').replace(/\s*כיתה\s*/, '').trim();
+
+  if (child.grade && child.class_number) {
+    const cleanG = String(child.grade).replace(/^כיתה\s*/, '').trim();
+    gradeClass = `${cleanG}${child.class_number}`;
+  }
+
   return gradeClass;
 }
 

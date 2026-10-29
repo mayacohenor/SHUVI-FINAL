@@ -813,10 +813,13 @@ body {
 }
 
 .offcanvas-user-avatar {
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
   border-radius: 50%;
   object-fit: cover;
+  background-color: #FAF5EF;
   border: 2px solid var(--secondary);
   box-shadow: 0 2px 8px rgba(109, 76, 61, 0.1);
   flex-shrink: 0;
@@ -926,7 +929,97 @@ body {
 }
 
 .profile-file-wrapper {
-  margin-top: 0.35rem;
+  margin-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.profile-file-wrapper .file-upload-box {
+  width: 100%;
+}
+
+.profile-file-wrapper .avatar-preview-box {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  min-width: 100px;
+  min-height: 100px;
+  max-width: 100px;
+  max-height: 100px;
+  border-radius: 50%;
+  background-color: #FAF5EF;
+  border: 3px solid var(--secondary);
+  box-shadow: 0 4px 14px rgba(104, 68, 46, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin: 0.25rem auto 0;
+}
+
+.profile-file-wrapper .avatar-preview-thumb {
+  width: 100px;
+  height: 100px;
+  max-width: 100px;
+  max-height: 100px;
+  border-radius: 50%;
+  object-fit: cover;
+  background-color: #FAF5EF;
+  display: block;
+}
+
+.profile-file-wrapper .avatar-remove-btn {
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent-red);
+  color: #FFFFFF;
+  border: 2px solid #FFFFFF;
+  font-size: 0.8rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s ease, background 0.2s ease;
+  z-index: 5;
+}
+
+.profile-file-wrapper .avatar-remove-btn:hover {
+  transform: scale(1.15);
+  background: #B33D25;
+}
+
+/* Global Upload & Image Resolution Bounds */
+.upload-preview-img,
+.item-upload-preview-img,
+.item-card-img,
+.item-img-preview {
+  max-width: 100%;
+  max-height: 200px;
+  object-fit: cover;
+  border-radius: 16px;
+  background-color: #FAF5EF;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  display: block;
+}
+
+img.avatar-img,
+img.user-avatar-img,
+.profile-avatar-img {
+  width: 100px;
+  height: 100px;
+  max-width: 100px;
+  max-height: 100px;
+  border-radius: 50%;
+  object-fit: cover;
+  background-color: #FAF5EF;
 }
 
 .profile-children-section {

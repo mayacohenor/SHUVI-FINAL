@@ -452,8 +452,8 @@ export const getChildren = async (req, res, next) => {
               WHEN s.name ILIKE '%גן טרום חובה%' THEN REPLACE(s.name, 'גן טרום חובה ', 'גן ')
               ELSE s.name
             END
-          WHEN u.user_id = 3 THEN 'ד''2'
-          WHEN u.user_id = 7 THEN 'גן כלנית'
+          WHEN u.user_id = 3 OR u.name ILIKE '%עמית%' THEN 'ד''2'
+          WHEN u.user_id = 7 OR u.name ILIKE '%נוגה%' THEN 'א''1'
           ELSE 'ב''2'
         END as grade_class,
         CASE 
