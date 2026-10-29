@@ -80,6 +80,24 @@ export function getSmartFallbackImage(name = '', category = '') {
   if (text.includes('מטריה') || text.includes('מטרייה')) {
     return 'https://images.unsplash.com/photo-1517685352821-92cf88aee5a5?w=500&auto=format&fit=crop&q=80';
   }
+  if (text.includes('אופניים') || text.includes('bike')) {
+    return '/assets/images/אופניים.jpeg';
+  }
+  if (text.includes('טלפון') || text.includes('נייד') || text.includes('phone')) {
+    return '/assets/images/טלפון נייד.jpeg';
+  }
+  if (text.includes('כדורגל') || text.includes('soccer')) {
+    return '/assets/images/כדורגל ירוק כחול.jpeg';
+  }
+  if (text.includes('קורקינט שחור')) {
+    return '/assets/images/קורקינט שחור.jpeg';
+  }
+  if (text.includes('קורקינט') || text.includes('scooter')) {
+    return '/assets/images/קורקינט.jpeg';
+  }
+  if (text.includes('כוכבים') || text.includes('תיק גב כוכבים')) {
+    return '/assets/images/תיק גב כוכבים.jpeg';
+  }
   if (text.includes('אוכל') || text.includes('בנטו')) {
     return 'https://images.unsplash.com/photo-1590496793929-36417d3117de?w=500&auto=format&fit=crop&q=80';
   }

@@ -177,9 +177,9 @@ function initForgotPasswordFlow() {
   function openModal() {
     modal.classList.add('active');
     modal.setAttribute('aria-hidden', 'false');
-    // Pre-fill identity from login form if user already typed one
+    // Pre-fill email from login form only if it looks like an email
     const currentUsername = document.getElementById('username')?.value.trim();
-    if (currentUsername && identityInput && !identityInput.value) {
+    if (currentUsername && currentUsername.includes('@') && identityInput && !identityInput.value) {
       identityInput.value = currentUsername;
     }
     setStep(1);
@@ -216,18 +216,20 @@ function initForgotPasswordFlow() {
     }
   });
 
-  // Step 1: Send verification code
+  // Step 1: Send verification code (Strict Email Only)
   step1Form?.addEventListener('submit', (e) => {
     e.preventDefault();
     const val = identityInput?.value.trim() || '';
     if (!val) {
-      showToast('נא להזין כתובת אימייל או מספר נייד', 'error');
+      showToast('נא להזין כתובת דוא"ל', 'error');
       identityInput?.focus();
       return;
     }
 
-    if (val.length < 3) {
-      showToast('נא להזין כתובת אימייל או מספר נייד תקין', 'error');
+    // Strict email format validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(val)) {
+      showToast('שחזור מתאפשר בדוא"ל בלבד - נא להזין כתובת תקינה (למשל: name@school.edu)', 'error');
       identityInput?.focus();
       return;
     }
@@ -236,7 +238,7 @@ function initForgotPasswordFlow() {
     const originalText = sendBtn ? sendBtn.innerHTML : '';
     if (sendBtn) {
       sendBtn.disabled = true;
-      sendBtn.innerHTML = '<span>שולח קוד אימות...</span>';
+      sendBtn.innerHTML = '<span>שולח קוד לדוא"ל...</span>';
     }
 
     setTimeout(() => {

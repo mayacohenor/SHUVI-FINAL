@@ -50,18 +50,18 @@
       </div>
 
       <div class="table-responsive">
-        <table class="admin-table">
+        <table class="admin-table users-table">
           <thead>
             <tr>
-              <th>פרופיל</th>
-              <th>שם מלא</th>
-              <th>שם משתמש</th>
-              <th>תפקיד (Role)</th>
-              <th>מוסד לימודים</th>
-              <th>תאריך הצטרפות</th>
-              <th>פריטים שנסרקו</th>
-              <th>פריטים שאבדו</th>
-              <th>פעולות</th>
+              <th class="col-avatar">פרופיל</th>
+              <th class="col-name">שם מלא</th>
+              <th class="col-username">שם משתמש</th>
+              <th class="col-role">תפקיד</th>
+              <th class="col-school">מוסד לימודים</th>
+              <th class="col-date">תאריך הצטרפות</th>
+              <th class="col-scanned">סריקות</th>
+              <th class="col-lost">אבידות</th>
+              <th class="col-actions">פעולות</th>
             </tr>
           </thead>
           <tbody id="usersTableBody">
@@ -215,40 +215,118 @@
 
   </main>
 
-  <!-- Modal: Add / Edit User -->
-  <div class="modal-overlay" id="userModal">
-    <div class="modal-card">
+  <!-- Modal: Add / Edit User & Family Hierarchy -->
+  <div class="modal-overlay" id="userModal" aria-hidden="true">
+    <div class="modal-card user-modal-card">
       <div class="modal-header">
-        <h3 id="userModalTitle" style="font-weight:800; color:var(--primary);">הוספת משתמש חדש</h3>
-        <button class="modal-close" id="closeUserModalBtn">&times;</button>
+        <div class="modal-header-text">
+          <h3 id="userModalTitle" class="modal-title">הוספת משתמש והגדרת משפחה 👥</h3>
+          <p class="modal-subtitle">רישום משתמש ראשי (הורה/סגל) ושיוך היררכיית ילדים במערכת שובי</p>
+        </div>
+        <button type="button" class="modal-close" id="closeUserModalBtn" aria-label="סגור חלון">&times;</button>
       </div>
+
       <form id="userForm">
         <input type="hidden" id="editUserId">
-        <div class="form-group" style="margin-bottom:1rem;">
-          <label class="form-label">שם פרטי</label>
-          <input type="text" id="userFirstName" class="form-input" required>
+
+        <!-- SECTION 1: Parent / Main User Details -->
+        <div class="modal-section-card">
+          <div class="modal-section-header">
+            <span class="section-badge">שלב 1</span>
+            <h4 class="section-title">פרטי המשתמש הראשי (הורה / סגל)</h4>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="userFirstName" class="form-label">שם פרטי *</label>
+              <input type="text" id="userFirstName" class="form-input" placeholder="למשל: דוד" required>
+            </div>
+            <div class="form-group">
+              <label for="userLastName" class="form-label">שם משפחה *</label>
+              <input type="text" id="userLastName" class="form-input" placeholder="למשל: כהן" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="userUsername" class="form-label">שם משתמש (באנגלית בלבד, לפחות 6 תווים) *</label>
+            <div class="input-wrapper">
+              <input type="text" id="userUsername" class="form-input" placeholder="למשל: david_cohen" required pattern="[A-Za-z]{6,}" title="יש להזין אותיות באנגלית בלבד (לפחות 6 תווים)" dir="ltr" autocomplete="off">
+            </div>
+            <!-- Immediate Username Feedback -->
+            <div id="usernameFeedback" class="username-feedback" aria-live="polite"></div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="userRole" class="form-label">סוג משתמש (Role) *</label>
+              <select id="userRole" class="form-input">
+                <option value="community">קהילה (Parent/Student)</option>
+                <option value="administrative">סגל מנהלי (Administrative)</option>
+                <option value="admin">מנהל מערכת (Admin)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="userSchool" class="form-label">מוסד לימודים משויך</label>
+              <select id="userSchool" class="form-input">
+                <option value="בית ספר יסודי אלון">בית ספר יסודי אלון</option>
+                <option value="חטיבת ביניים שרת">חטיבת ביניים שרת</option>
+                <option value="בית ספר גולדה מאיר">בית ספר גולדה מאיר</option>
+                <option value="כללי">כללי / מנהלה</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Profile Picture File Upload -->
+          <div class="form-group">
+            <label class="form-label">תמונת פרופיל</label>
+            <div class="file-upload-wrapper">
+              <label for="userProfilePicFile" class="file-upload-box">
+                <input type="file" id="userProfilePicFile" class="file-upload-input" accept="image/*">
+                <div class="file-upload-content">
+                  <span class="file-upload-icon">📷</span>
+                  <span class="file-upload-text" id="fileUploadLabel">בחר תמונה מהמכשיר (PNG, JPG, WebP)</span>
+                </div>
+              </label>
+              <div class="avatar-preview-box" id="avatarPreviewContainer" style="display:none;">
+                <img id="avatarPreviewImg" src="" alt="תצוגה מקדימה" class="avatar-preview-thumb">
+                <button type="button" id="removeAvatarBtn" class="avatar-remove-btn" title="הסר תמונה">✕</button>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="form-group" style="margin-bottom:1rem;">
-          <label class="form-label">שם משפחה</label>
-          <input type="text" id="userLastName" class="form-input" required>
+
+        <!-- SECTION 2: Family Hierarchy / Children List -->
+        <div class="modal-section-card hierarchy-section">
+          <div class="modal-section-header between">
+            <div class="modal-section-header-left">
+              <span class="section-badge badge-amber">שלב 2</span>
+              <h4 class="section-title">שיוך ילדים ומשפחה (Family Hierarchy) 🎒</h4>
+            </div>
+            <button type="button" id="addChildBtn" class="btn btn-secondary btn-sm add-child-btn">
+              <span>+ הוסף ילד</span>
+            </button>
+          </div>
+          <p class="section-subtitle">
+            הוסף את ילדי המשפחה הלומדים במוסדות החינוך לצורך שיוך אוטומטי של חפצים ואבידות.
+          </p>
+
+          <!-- Dynamic Children Cards Container -->
+          <div id="childrenContainer" class="children-container">
+            <div class="no-children-placeholder" id="noChildrenPlaceholder">
+              <span>👨‍👩‍👧‍👦</span>
+              <p>לא נוספו עדיין ילדים למשתמש זה.</p>
+              <button type="button" id="addChildPlaceholderBtn" class="btn-link">לחץ כאן להוספת ילד ראשון</button>
+            </div>
+          </div>
         </div>
-        <div class="form-group" style="margin-bottom:1rem;">
-          <label class="form-label">שם משתמש</label>
-          <input type="text" id="userUsername" class="form-input" required>
+
+        <!-- SECTION 3: Final Submit -->
+        <div class="modal-footer-actions">
+          <button type="button" class="btn btn-secondary" id="cancelUserModalBtn">ביטול</button>
+          <button type="submit" id="saveUserSubmitBtn" class="btn btn-primary btn-save-user">
+            <span>💾 שמור נתוני משתמש והיררכיה</span>
+          </button>
         </div>
-        <div class="form-group" style="margin-bottom:1rem;">
-          <label class="form-label">סוג משתמש (Role)</label>
-          <select id="userRole" class="form-input">
-            <option value="community">קהילה (Parent/Student)</option>
-            <option value="administrative">סגל מנהלי (Administrative)</option>
-            <option value="admin">מנהל מערכת (Admin)</option>
-          </select>
-        </div>
-        <div class="form-group" style="margin-bottom:1.25rem;">
-          <label class="form-label">תמונת פרופיל (URL)</label>
-          <input type="url" id="userProfilePic" class="form-input" placeholder="https://...">
-        </div>
-        <button type="submit" class="btn btn-primary btn-block">שמור נתוני משתמש</button>
       </form>
     </div>
   </div>

@@ -151,16 +151,16 @@
         </div>
       </div>
 
-      <!-- Step 1: Identity Verification -->
+      <!-- Step 1: Identity Verification (Email Only) -->
       <div class="step-pane active" id="forgotStep1">
         <p class="step-description">
-          הזן את כתובת האימייל או מספר הטלפון הנייד ששויכו לחשבונך. נשלח אליך קוד אימות חד-פעמי:
+          הזן את כתובת הדוא"ל הרשומה בחשבונך. נשלח אליך קוד אימות חד-פעמי:
         </p>
         <form id="forgotStep1Form">
           <div class="form-group">
-            <label for="forgotIdentityInput" class="form-label">אימייל או מספר טלפון נייד</label>
+            <label for="forgotIdentityInput" class="form-label">כתובת דוא"ל (Email) *</label>
             <div class="input-wrapper">
-              <input type="text" id="forgotIdentityInput" class="form-input" placeholder="למשל: user@school.edu או 0501234567" required autocomplete="username">
+              <input type="email" id="forgotIdentityInput" class="form-input" placeholder="למשל: user@school.edu" required autocomplete="email" dir="ltr">
             </div>
           </div>
           <button type="submit" id="sendCodeBtn" class="btn btn-primary btn-block">
@@ -172,7 +172,7 @@
       <!-- Step 2: Code Entry -->
       <div class="step-pane" id="forgotStep2">
         <p class="step-description">
-          קוד אימות בן 6 ספרות נשלח אל <strong id="sentTargetDisplay" class="sent-target-highlight"></strong>.<br>
+          קוד אימות בן 6 ספרות נשלח אל כתובת הדוא"ל <strong id="sentTargetDisplay" class="sent-target-highlight"></strong>.<br>
           הזן את הקוד להמשך:
         </p>
         <form id="forgotStep2Form">

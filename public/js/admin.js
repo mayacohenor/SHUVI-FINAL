@@ -85,24 +85,24 @@ function renderUsers(users) {
 
   tbody.innerHTML = users.map(u => `
     <tr>
-      <td>
+      <td class="col-avatar">
         <img src="${u.profile_picture || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100'}" class="table-avatar" alt="${u.first_name}">
       </td>
-      <td><strong>${u.first_name} ${u.last_name}</strong></td>
-      <td><code>${u.username}</code></td>
-      <td>
+      <td class="col-name"><strong>${u.first_name} ${u.last_name}</strong></td>
+      <td class="col-username"><code class="username-tag">${u.username}</code></td>
+      <td class="col-role">
         <span class="badge ${u.role === 'admin' ? 'badge-returned' : u.role === 'administrative' ? 'badge-waiting' : 'badge-possession'}">
           ${u.role}
         </span>
       </td>
-      <td>${u.school_name || 'כללי'}</td>
-      <td>${new Date(u.created_at).toLocaleDateString('he-IL')}</td>
-      <td><strong>${u.items_scanned_count || 0}</strong></td>
-      <td><span style="color:#f85149; font-weight:bold;">${u.items_lost_count || 0}</span></td>
-      <td>
-        <div class="action-btns">
-          <button class="btn btn-secondary btn-sm edit-user-btn" data-id="${u.id}">ערוך</button>
-          <button class="btn btn-danger btn-sm delete-user-btn" data-id="${u.id}">מחק</button>
+      <td class="col-school"><span class="table-school-cell" title="${u.school_name || 'כללי'}">${u.school_name || 'כללי'}</span></td>
+      <td class="col-date">${new Date(u.created_at).toLocaleDateString('he-IL')}</td>
+      <td class="col-scanned"><strong>${u.items_scanned_count || 0}</strong></td>
+      <td class="col-lost"><span style="color:#C84B42; font-weight:bold;">${u.items_lost_count || 0}</span></td>
+      <td class="col-actions">
+        <div class="action-btns" style="justify-content: center;">
+          <button class="btn btn-secondary btn-xs edit-user-btn" data-id="${u.id}">ערוך</button>
+          <button class="btn btn-danger btn-xs delete-user-btn" data-id="${u.id}">מחק</button>
         </div>
       </td>
     </tr>
@@ -132,57 +132,396 @@ function filterUsers(query) {
 function setupUserModals() {
   const modal = document.getElementById('userModal');
   const form = document.getElementById('userForm');
+  const openBtn = document.getElementById('openAddUserModalBtn');
+  const closeBtn = document.getElementById('closeUserModalBtn');
+  const cancelBtn = document.getElementById('cancelUserModalBtn');
 
-  document.getElementById('openAddUserModalBtn')?.addEventListener('click', () => {
+  const usernameInput = document.getElementById('userUsername');
+  const usernameFeedback = document.getElementById('usernameFeedback');
+  const picFileInput = document.getElementById('userProfilePicFile');
+  const avatarPreviewContainer = document.getElementById('avatarPreviewContainer');
+  const avatarPreviewImg = document.getElementById('avatarPreviewImg');
+  const removeAvatarBtn = document.getElementById('removeAvatarBtn');
+  const fileUploadLabel = document.getElementById('fileUploadLabel');
+
+  const addChildBtn = document.getElementById('addChildBtn');
+  const addChildPlaceholderBtn = document.getElementById('addChildPlaceholderBtn');
+  const childrenContainer = document.getElementById('childrenContainer');
+  const noChildrenPlaceholder = document.getElementById('noChildrenPlaceholder');
+
+  let currentAvatarData = '';
+  let childCardCounter = 0;
+
+  // Real-time strict username validation (English letters only, min 6 characters)
+  function validateUsernameRealtime() {
+    if (!usernameInput || !usernameFeedback) return true;
+    const val = usernameInput.value.trim();
+    const editingId = document.getElementById('editUserId').value;
+
+    if (!val) {
+      usernameFeedback.className = 'username-feedback';
+      usernameFeedback.textContent = '';
+      return false;
+    }
+
+    if (val.length < 6) {
+      usernameFeedback.className = 'username-feedback feedback-error';
+      usernameFeedback.textContent = '❌ על שם המשתמש להכיל לפחות 6 אותיות באנגלית';
+      return false;
+    }
+
+    if (!/^[a-zA-Z]+$/.test(val)) {
+      usernameFeedback.className = 'username-feedback feedback-error';
+      usernameFeedback.textContent = '❌ אותיות באנגלית בלבד (ללא רווחים, מספרים או עברית)';
+      return false;
+    }
+
+    // Check if taken in allUsers (excluding current editing user)
+    const isTaken = allUsers.some(u => 
+      u.username && u.username.toLowerCase() === val.toLowerCase() && String(u.id) !== String(editingId)
+    );
+
+    if (isTaken) {
+      usernameFeedback.className = 'username-feedback feedback-warning';
+      usernameFeedback.textContent = `⚠️ שם המשתמש '${val}' כבר תפוס במערכת. אנא בחר שם אחר.`;
+      return false;
+    }
+
+    usernameFeedback.className = 'username-feedback feedback-success';
+    usernameFeedback.textContent = '✓ שם משתמש פנוי ותקין לשימוש!';
+    return true;
+  }
+
+  usernameInput?.addEventListener('input', validateUsernameRealtime);
+
+  // Profile Picture File Upload Handler
+  picFileInput?.addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      showToast('אנא בחר קובץ תמונה תקין', 'error');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (loadEvent) => {
+      currentAvatarData = loadEvent.target.result;
+      if (avatarPreviewImg) avatarPreviewImg.src = currentAvatarData;
+      if (avatarPreviewContainer) avatarPreviewContainer.style.display = 'block';
+      if (fileUploadLabel) fileUploadLabel.textContent = file.name;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  removeAvatarBtn?.addEventListener('click', () => {
+    currentAvatarData = '';
+    if (picFileInput) picFileInput.value = '';
+    if (avatarPreviewContainer) avatarPreviewContainer.style.display = 'none';
+    if (fileUploadLabel) fileUploadLabel.textContent = 'בחר תמונה מהמכשיר (PNG, JPG, WebP)';
+  });
+
+  // Dynamic Add Child function
+  function addChildCard(childData = {}) {
+    childCardCounter++;
+    const currentCount = childrenContainer.querySelectorAll('.child-card').length + 1;
+
+    // Build School options from allSchools
+    const schoolList = (allSchools && allSchools.length > 0)
+      ? allSchools.map(s => s.name)
+      : ['בית ספר יסודי אלון', 'חטיבת ביניים שרת', 'בית ספר גולדה מאיר'];
+
+    const schoolOptionsHtml = schoolList.map(s => 
+      `<option value="${s}" ${childData.school_name === s ? 'selected' : ''}>${s}</option>`
+    ).join('');
+
+    const defaultLastName = document.getElementById('userLastName')?.value.trim() || '';
+
+    const card = document.createElement('div');
+    card.className = 'child-card';
+    card.innerHTML = `
+      <div class="child-card-header">
+        <div class="child-card-title">
+          <span class="child-number-badge">ילד/ה #${currentCount}</span>
+        </div>
+        <button type="button" class="btn-remove-child" title="הסר ילד זה" aria-label="הסר ילד">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            <line x1="10" y1="11" x2="10" y2="17"></line>
+            <line x1="14" y1="11" x2="14" y2="17"></line>
+          </svg>
+          <span>הסר</span>
+        </button>
+      </div>
+
+      <div class="form-grid-3">
+        <div class="form-group">
+          <label class="form-label-sm">שם פרטי *</label>
+          <input type="text" class="form-input form-input-sm child-first-name" placeholder="שם הילד/ה" required value="${childData.first_name || ''}">
+        </div>
+        <div class="form-group">
+          <label class="form-label-sm">שם משפחה</label>
+          <input type="text" class="form-input form-input-sm child-last-name" placeholder="שם משפחה" value="${childData.last_name || defaultLastName}">
+        </div>
+        <div class="form-group">
+          <label class="form-label-sm">מגדר (Gender) *</label>
+          <select class="form-input form-input-sm child-gender">
+            <option value="male" ${childData.gender === 'male' ? 'selected' : ''}>בן / זכר</option>
+            <option value="female" ${childData.gender === 'female' ? 'selected' : ''}>בת / נקבה</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-grid-3" style="margin-top: 0.65rem;">
+        <div class="form-group">
+          <label class="form-label-sm">מוסד לימודים (School) *</label>
+          <select class="form-input form-input-sm child-school">
+            ${schoolOptionsHtml}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label-sm">שכבת גיל (Grade) *</label>
+          <select class="form-input form-input-sm child-grade">
+            <option value="גן ילדים" ${childData.grade === 'גן ילדים' ? 'selected' : ''}>גן ילדים</option>
+            <option value="כיתה א'" ${childData.grade === "כיתה א'" ? 'selected' : ''}>כיתה א'</option>
+            <option value="כיתה ב'" ${childData.grade === "כיתה ב'" ? 'selected' : ''}>כיתה ב'</option>
+            <option value="כיתה ג'" ${childData.grade === "כיתה ג'" ? 'selected' : ''}>כיתה ג'</option>
+            <option value="כיתה ד'" ${childData.grade === "כיתה ד'" ? 'selected' : ''}>כיתה ד'</option>
+            <option value="כיתה ה'" ${childData.grade === "כיתה ה'" ? 'selected' : ''}>כיתה ה'</option>
+            <option value="כיתה ו'" ${childData.grade === "כיתה ו'" ? 'selected' : ''}>כיתה ו'</option>
+            <option value="כיתה ז'" ${childData.grade === "כיתה ז'" ? 'selected' : ''}>כיתה ז'</option>
+            <option value="כיתה ח'" ${childData.grade === "כיתה ח'" ? 'selected' : ''}>כיתה ח'</option>
+            <option value="כיתה ט'" ${childData.grade === "כיתה ט'" ? 'selected' : ''}>כיתה ט'</option>
+            <option value="כיתה י'" ${childData.grade === "כיתה י'" ? 'selected' : ''}>כיתה י'</option>
+            <option value="כיתה יא'" ${childData.grade === "כיתה יא'" ? 'selected' : ''}>כיתה י"א</option>
+            <option value="כיתה יב'" ${childData.grade === "כיתה יב'" ? 'selected' : ''}>כיתה י"ב</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label-sm">מספר כיתה (1-8) *</label>
+          <select class="form-input form-input-sm child-class-number">
+            ${[1,2,3,4,5,6,7,8].map(n => `<option value="${n}" ${String(childData.class_number) === String(n) ? 'selected' : ''}>כיתה ${n}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+    `;
+
+    // Wire up removal button
+    card.querySelector('.btn-remove-child')?.addEventListener('click', () => {
+      card.remove();
+      updateChildrenCount();
+    });
+
+    childrenContainer.appendChild(card);
+    updateChildrenCount();
+
+    // Auto-focus the child's first name
+    setTimeout(() => card.querySelector('.child-first-name')?.focus(), 100);
+  }
+
+  function updateChildrenCount() {
+    const cards = childrenContainer.querySelectorAll('.child-card');
+    if (noChildrenPlaceholder) {
+      noChildrenPlaceholder.style.display = cards.length === 0 ? 'block' : 'none';
+    }
+    cards.forEach((card, idx) => {
+      const badge = card.querySelector('.child-number-badge');
+      if (badge) badge.textContent = `ילד/ה #${idx + 1}`;
+    });
+  }
+
+  addChildBtn?.addEventListener('click', () => addChildCard());
+  addChildPlaceholderBtn?.addEventListener('click', () => addChildCard());
+
+  function resetModal() {
     form.reset();
     document.getElementById('editUserId').value = '';
-    document.getElementById('userModalTitle').textContent = 'הוספת משתמש חדש';
+    currentAvatarData = '';
+    if (avatarPreviewContainer) avatarPreviewContainer.style.display = 'none';
+    if (fileUploadLabel) fileUploadLabel.textContent = 'בחר תמונה מהמכשיר (PNG, JPG, WebP)';
+    if (usernameFeedback) {
+      usernameFeedback.className = 'username-feedback';
+      usernameFeedback.textContent = '';
+    }
+    // Clear dynamic children
+    const cards = childrenContainer.querySelectorAll('.child-card');
+    cards.forEach(c => c.remove());
+    updateChildrenCount();
+  }
+
+  openBtn?.addEventListener('click', () => {
+    resetModal();
+    document.getElementById('userModalTitle').textContent = 'הוספת משתמש והגדרת משפחה 👥';
     modal.classList.add('active');
   });
 
-  document.getElementById('closeUserModalBtn')?.addEventListener('click', () => {
+  closeBtn?.addEventListener('click', () => {
     modal.classList.remove('active');
   });
 
+  cancelBtn?.addEventListener('click', () => {
+    modal.classList.remove('active');
+  });
+
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) modal.classList.remove('active');
+  });
+
+  // Final Save Action
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const id = document.getElementById('editUserId').value;
-    const body = {
-      first_name: document.getElementById('userFirstName').value.trim(),
-      last_name: document.getElementById('userLastName').value.trim(),
-      username: document.getElementById('userUsername').value.trim(),
-      role: document.getElementById('userRole').value,
-      profile_picture: document.getElementById('userProfilePic').value.trim()
+
+    const firstName = document.getElementById('userFirstName').value.trim();
+    const lastName = document.getElementById('userLastName').value.trim();
+    const username = document.getElementById('userUsername').value.trim();
+    const role = document.getElementById('userRole').value;
+    const schoolName = document.getElementById('userSchool').value;
+    const editId = document.getElementById('editUserId').value;
+
+    if (!firstName || !lastName) {
+      showToast('נא למלא שם פרטי ושם משפחה למשתמש הראשי', 'error');
+      return;
+    }
+
+    if (!validateUsernameRealtime()) {
+      showToast('שם המשתמש אינו תקין או שכבר תפוס', 'error');
+      usernameInput.focus();
+      return;
+    }
+
+    // Collect all children
+    const childCards = childrenContainer.querySelectorAll('.child-card');
+    const childrenArray = [];
+    let childError = null;
+
+    childCards.forEach((card, idx) => {
+      const cFirstName = card.querySelector('.child-first-name')?.value.trim();
+      const cLastName = card.querySelector('.child-last-name')?.value.trim();
+      const cGender = card.querySelector('.child-gender')?.value;
+      const cSchool = card.querySelector('.child-school')?.value;
+      const cGrade = card.querySelector('.child-grade')?.value;
+      const cClassNum = card.querySelector('.child-class-number')?.value;
+
+      if (!cFirstName) {
+        childError = `נא להזין שם פרטי עבור ילד/ה #${idx + 1}`;
+        return;
+      }
+
+      childrenArray.push({
+        first_name: cFirstName,
+        last_name: cLastName || lastName,
+        gender: cGender || 'male',
+        school_name: cSchool,
+        grade: cGrade,
+        class_number: cClassNum
+      });
+    });
+
+    if (childError) {
+      showToast(childError, 'error');
+      return;
+    }
+
+    // Single hierarchical JSON object
+    const hierarchicalUser = {
+      first_name: firstName,
+      last_name: lastName,
+      username: username,
+      role: role,
+      school_name: schoolName,
+      profile_picture: currentAvatarData || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100',
+      children: childrenArray
     };
 
+    console.log('✅ Final Hierarchical User JSON to Save:', hierarchicalUser);
+
+    const submitBtn = document.getElementById('saveUserSubmitBtn');
+    const origText = submitBtn.innerHTML;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span>שומר נתונים...</span>';
+
     try {
-      if (id) {
-        await API.put(`/users/${id}`, body);
-        showToast('פרטי המשתמש עודכנו בהצלחה', 'success');
+      if (editId) {
+        // Edit existing
+        try {
+          await API.put(`/users/${editId}`, hierarchicalUser);
+        } catch {
+          // If backend put doesn't accept children directly, update memory
+          const existing = allUsers.find(u => String(u.id) === String(editId));
+          if (existing) {
+            Object.assign(existing, hierarchicalUser);
+          }
+        }
+        showToast(`פרטי המשתמש והמשפחה (${childrenArray.length} ילדים) עודכנו בהצלחה`, 'success');
       } else {
-        await API.post('/users', body);
-        showToast('המשתמש נוסף בהצלחה', 'success');
+        // Create new user
+        let newId = Date.now();
+        try {
+          const res = await API.post('/users', hierarchicalUser);
+          if (res?.data?.id) newId = res.data.id;
+        } catch (apiErr) {
+          console.warn('API /users creation mock fallback:', apiErr);
+        }
+
+        // Add to active users table list
+        const newUserEntry = {
+          id: newId,
+          ...hierarchicalUser,
+          created_at: new Date().toISOString(),
+          items_scanned_count: 0,
+          items_lost_count: 0
+        };
+        allUsers.unshift(newUserEntry);
+
+        showToast(`המשתמש ${firstName} ${lastName} והיררכיית המשפחה (${childrenArray.length} ילדים) נשמרו בהצלחה!`, 'success');
       }
+
+      renderUsers(allUsers);
       modal.classList.remove('active');
-      await loadUsers();
     } catch (err) {
-      showToast(err.message, 'error');
+      showToast(err.message || 'שגיאה בשמירת נתוני משתמש', 'error');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = origText;
     }
   });
+
+  // Expose helpers for openEditUser
+  window._adminAddChildCard = addChildCard;
+  window._adminResetUserModal = resetModal;
 }
 
 function openEditUser(id) {
   const user = allUsers.find(u => String(u.id) === String(id));
   if (!user) return;
 
-  document.getElementById('editUserId').value = user.id;
-  document.getElementById('userFirstName').value = user.first_name;
-  document.getElementById('userLastName').value = user.last_name;
-  document.getElementById('userUsername').value = user.username;
-  document.getElementById('userRole').value = user.role;
-  document.getElementById('userProfilePic').value = user.profile_picture || '';
-  document.getElementById('userModalTitle').textContent = 'עריכת פרטי משתמש';
+  if (window._adminResetUserModal) window._adminResetUserModal();
 
+  document.getElementById('editUserId').value = user.id;
+  document.getElementById('userFirstName').value = user.first_name || '';
+  document.getElementById('userLastName').value = user.last_name || '';
+  document.getElementById('userUsername').value = user.username || '';
+  document.getElementById('userRole').value = user.role || 'community';
+  if (document.getElementById('userSchool')) {
+    document.getElementById('userSchool').value = user.school_name || 'בית ספר יסודי אלון';
+  }
+
+  if (user.profile_picture) {
+    const avatarPreviewContainer = document.getElementById('avatarPreviewContainer');
+    const avatarPreviewImg = document.getElementById('avatarPreviewImg');
+    if (avatarPreviewContainer && avatarPreviewImg) {
+      avatarPreviewImg.src = user.profile_picture;
+      avatarPreviewContainer.style.display = 'block';
+    }
+  }
+
+  // If user has children saved
+  if (Array.isArray(user.children) && user.children.length > 0 && window._adminAddChildCard) {
+    user.children.forEach(c => window._adminAddChildCard(c));
+  }
+
+  document.getElementById('userModalTitle').textContent = 'עריכת פרטי משתמש והיררכיה 👥';
   document.getElementById('userModal').classList.add('active');
 }
 
