@@ -2708,4 +2708,118 @@
   flex-shrink: 0;
 }
 
+/* ========================================================
+   Finder Unhappy Path Dropoff Choices & Unrecognized UI
+   ======================================================== */
+.btn-dropoff-option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.85rem 1.15rem;
+  background: #FFFDF9;
+  border: 1.8px solid var(--border);
+  border-radius: 16px;
+  color: var(--primary);
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-align: right;
+  cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 2px 6px rgba(109, 76, 61, 0.06);
+}
+
+.btn-dropoff-option:hover {
+  background: #FFF5E3;
+  border-color: #D49B55;
+  color: #8C5919;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(212, 155, 85, 0.2);
+}
+
+.btn-dropoff-option.btn-left-as-is {
+  border-color: #F5D5D0;
+  background: #FFF8F6;
+}
+
+.btn-dropoff-option.btn-left-as-is:hover {
+  border-color: #C0392B;
+  background: #FFF1F0;
+  color: #C0392B;
+}
+
+.option-emoji {
+  font-size: 1.35rem;
+  flex-shrink: 0;
+}
+
+.option-text {
+  flex: 1;
+}
+
+/* ========================================================
+   Anonymous Chat Finder Timeout Auto-Notification Banner
+   ======================================================== */
+.chat-timeout-sticky-banner {
+  background: #FFF8EE;
+  border-top: 2px solid #D49B55;
+  border-bottom: 2px solid #D49B55;
+  padding: 1rem 1.25rem;
+  box-shadow: 0 6px 20px rgba(109, 76, 61, 0.16);
+  border-radius: 18px;
+  margin: 0.5rem 1rem;
+}
+
+.btn-chat-timeout-action {
+  background: #6D4C3D !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 9999px !important;
+  font-weight: 800 !important;
+  font-size: 0.92rem !important;
+  padding: 0.55rem 1.35rem !important;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 3px 8px rgba(109, 76, 61, 0.25);
+}
+
+.btn-chat-timeout-action:hover {
+  background: #543A2F !important;
+  transform: translateY(-1px);
+}
+
+/* ========================================================
+   Clickable Scan History Cards
+   ======================================================== */
+.clickable-history-card {
+  cursor: pointer;
+  transition: all 0.22s ease;
+}
+
+.clickable-history-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--secondary) !important;
+  box-shadow: 0 6px 18px rgba(212, 155, 85, 0.18) !important;
+  background: #FFFDF9 !important;
+}
+
+/* ========================================================
+   Gamified Reward Modal Styles
+   ======================================================== */
+.gamified-reward-card {
+  animation: scaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes scaleIn {
+  from {
+    transform: scale(0.92);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+
 

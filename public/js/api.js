@@ -86,7 +86,9 @@ export const API = {
 
       if (!response.ok) {
         if (response.status === 401 && !endpoint.includes('/login') && !endpoint.includes('/anonymous')) {
-          AuthState.logout();
+          if (token) {
+            AuthState.logout();
+          }
         }
         throw new Error(data.message || 'שגיאת תקשורת עם השרת');
       }
@@ -269,9 +271,22 @@ export function setupNavigation(activePage = '') {
               <span class="offcanvas-link-desc">מדדי אבדות, השבות ופילוחים 📊</span>
             </div>
           </a>
-        ` : ''}
 
-        ${user?.role === 'admin' ? `
+          <!-- Unregistered Lost Items View (Global) -->
+          <a href="/admin.html#unregistered" class="offcanvas-link ${activePage === 'unregistered' ? 'active' : ''}">
+            <div class="offcanvas-link-icon-box">
+              <svg class="retro-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C0392B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+            </div>
+            <div class="offcanvas-link-text">
+              <span class="offcanvas-link-label">פריטים אבודים שאינם במאגר</span>
+              <span class="offcanvas-link-desc">מעקב גלובלי אחר סריקות ללא תגית רשומה ⚠️</span>
+            </div>
+          </a>
+
           <!-- Admin Center -->
           <a href="/admin.html" class="offcanvas-link ${activePage === 'admin' ? 'active' : ''}">
             <div class="offcanvas-link-icon-box">

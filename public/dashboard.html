@@ -20,51 +20,69 @@
         <h1 class="dash-title">🏠 מרכז שליטה ובקרה לוגיסטי</h1>
         <p class="dash-subtitle">תמונת מצב עדכנית וחמה של כלל האבדות והפריטים במוסד הלימודי — כי לכל דבר יש בית ❤️</p>
       </div>
-      <div>
+      <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
+        <button id="exportCsvBtn" class="btn btn-export-excel btn-sm" title="הורד דוח נתונים מלא כקובץ CSV">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>ייצוא לאקסל (CSV)</span>
+        </button>
         <button id="refreshDashboardBtn" class="btn btn-secondary btn-sm">🔄 רענן נתונים</button>
       </div>
     </div>
 
-    <!-- 4-Grid Statuses with Warm Icons -->
+    <!-- 4-Grid Statuses with Warm Icons (Clickable Drill-down KPI Cards) -->
     <div class="status-grid">
       <!-- Lost -->
-      <div class="metric-card card-lost">
+      <div class="metric-card card-lost clickable-kpi-card" id="statLostCard" data-status="Lost" title="לחץ לסינון ופירוט פריטים אבודים">
         <div class="metric-header">
           <span class="metric-title">💔 פריטים אבודים</span>
           <span class="metric-icon">⚠️</span>
         </div>
         <div class="metric-value" id="statLostCount">0</div>
-        <div class="metric-desc">דווחו כאבודים וממתינים לאיתור</div>
+        <div class="metric-desc">דווחו כאבודים וממתינים לאיתור ▾</div>
       </div>
 
       <!-- Waiting for Return -->
-      <div class="metric-card card-waiting">
+      <div class="metric-card card-waiting clickable-kpi-card" id="statWaitingCard" data-status="Waiting" title="לחץ לסינון ופירוט פריטים הממתינים להשבה">
         <div class="metric-header">
           <span class="metric-title">🏡 ממתינים להשבה</span>
           <span class="metric-icon">📦</span>
         </div>
         <div class="metric-value" id="statWaitingCount">0</div>
-        <div class="metric-desc">נמצאו ונשמרים במחסן/מזכירות</div>
+        <div class="metric-desc">נמצאו ונשמרים במחסן/מזכירות ▾</div>
+      </div>
+
+      <!-- Scanned but Not Returned (Open Process Bottlenecks) -->
+      <div class="metric-card card-open-process clickable-kpi-card" id="statOpenProcessCard" data-status="OpenProcess" title="לחץ לסינון ופירוט פריטים שנסרקו וטרם הושבו">
+        <div class="metric-header">
+          <span class="metric-title">⏳ נסרקו ולא הושבו</span>
+          <span class="metric-icon">⏳</span>
+        </div>
+        <div class="metric-value" id="statScannedNotReturnedCount">0</div>
+        <div class="metric-desc">אותרו או נסרקו וממתינים לסגירת מעגל ▾</div>
       </div>
 
       <!-- In Owner Possession -->
-      <div class="metric-card card-possession">
+      <div class="metric-card card-possession clickable-kpi-card" id="statPossessionCard" data-status="In possession" title="לחץ לסינון ופירוט פריטים שברשות התלמידים">
         <div class="metric-header">
           <span class="metric-title">🧸 בטוחים אצל הילד</span>
           <span class="metric-icon">🛡️</span>
         </div>
         <div class="metric-value" id="statPossessionCount">0</div>
-        <div class="metric-desc">רשומים ומאובטחים אצל התלמידים</div>
+        <div class="metric-desc">רשומים ומאובטחים אצל התלמידים ▾</div>
       </div>
 
       <!-- Returned -->
-      <div class="metric-card card-returned">
+      <div class="metric-card card-returned clickable-kpi-card" id="statReturnedCard" data-status="Returned" title="לחץ לסינון ופירוט פריטים שהושבו בהצלחה">
         <div class="metric-header">
           <span class="metric-title">❤️ הושבו הביתה</span>
           <span class="metric-icon">🎉</span>
         </div>
         <div class="metric-value" id="statReturnedCount">0</div>
-        <div class="metric-desc">הושבו לבעליהם באמצעות שובי</div>
+        <div class="metric-desc">הושבו לבעליהם באמצעות שובי ▾</div>
       </div>
 
       <!-- Messages / Inquiries Card with Notification Badge -->
@@ -77,19 +95,82 @@
           </span>
         </div>
         <div class="metric-value" id="statInquiriesCount">3</div>
-        <div class="metric-desc">פניות חדשות ממתינות למענה מוסדי</div>
+        <div class="metric-desc">פניות חדשות ממתינות למענה מוסדי ➔</div>
       </a>
+
+      <!-- Unregistered Scanned Items Card (Global & Clickable Drill-down) -->
+      <div class="metric-card card-unregistered clickable-kpi-card" id="unregisteredCard" data-status="Unregistered" title="לחץ לסינון ופירוט סריקות לא מזוהות">
+        <div class="metric-header">
+          <span class="metric-title" style="color:#C0392B;">❓ סריקות לא מזוהות</span>
+          <span class="metric-icon">❓</span>
+        </div>
+        <div class="metric-value" id="statUnregisteredCount" style="color:#C0392B;">0</div>
+        <div class="metric-desc">סריקות ללא התאמה (פריטים שאינם במאגר) ▾</div>
+      </div>
+    </div>
+
+    <!-- Dynamic Drill-Down Detailed Items Table -->
+    <div id="drillDownSection" class="panel-card" style="display:none; margin-bottom:2rem; animation:fadeIn 0.25s ease;">
+      <div class="panel-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+        <div style="display:flex; align-items:center; gap:0.6rem;">
+          <span style="font-size:1.35rem;" id="drillDownTitleIcon">🔍</span>
+          <span id="drillDownTitleText">פירוט פריטים</span>
+          <span class="badge badge-waiting" id="drillDownCountBadge" style="font-size:0.82rem;">0 פריטים</span>
+        </div>
+        <div style="display:flex; gap:0.5rem; align-items:center;">
+          <button id="exportDrillDownCsvBtn" class="btn btn-secondary btn-sm" style="font-size:0.8rem; padding:0.35rem 0.75rem;">
+            📥 ייצוא נתוני תצוגה
+          </button>
+          <button id="closeDrillDownBtn" class="btn btn-secondary btn-sm" style="font-size:0.85rem; padding:0.35rem 0.65rem;" title="סגור תצוגת פירוט">
+            ✕ סגור פירוט
+          </button>
+        </div>
+      </div>
+
+      <div class="table-responsive" style="margin-top:0.75rem; max-height:420px; overflow-y:auto;">
+        <table class="admin-table" style="width:100%;">
+          <thead>
+            <tr>
+              <th style="width:65px;">תמונה</th>
+              <th>שם הפריט</th>
+              <th>קטגוריה</th>
+              <th>תאריך / שעת סריקה</th>
+              <th>סטטוס נוכחי</th>
+              <th>שייך לילד / מיקום</th>
+            </tr>
+          </thead>
+          <tbody id="drillDownTableBody">
+            <!-- Rendered dynamically via dashboard.js -->
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <!-- Analytics & Activity Grid -->
     <div class="analytics-grid">
-      <!-- Category Breakdown -->
+      <!-- Category Breakdown (Includes Unregistered slice) -->
       <div class="panel-card">
         <div class="panel-title">
-          <span>🏷️ פילוח פריטים לפי קטגוריות</span>
+          <span>🏷️ פילוח פריטים ופעילות סריקה</span>
         </div>
         <div class="bar-list" id="categoryBarsList">
           <div style="color:var(--text-muted); text-align:center; padding:1rem;">טוען נתונים...</div>
+        </div>
+      </div>
+
+      <!-- Status Breakdown Pie / Donut Chart with Unregistered -->
+      <div class="panel-card">
+        <div class="panel-title" style="display:flex; justify-content:space-between; align-items:center;">
+          <span>🥧 התפלגות סטטוסים מלאה</span>
+          <span style="font-size:0.78rem; color:var(--text-muted); background:#FAF5EF; padding:0.2rem 0.55rem; border-radius:9999px;">כולל סריקות לא מזוהות</span>
+        </div>
+        <div class="chart-flex-wrapper" style="margin-top:0.75rem;">
+          <div id="dashDonutChartContainer" style="position:relative; width:160px; height:160px; flex-shrink:0;">
+            <!-- SVG Donut Chart -->
+          </div>
+          <div class="chart-legend" id="dashChartLegend" style="flex:1;">
+            <!-- Dynamic Legend with Unregistered -->
+          </div>
         </div>
       </div>
 
@@ -104,7 +185,7 @@
             <strong style="font-size:1.3rem; color:var(--primary);" id="statTotalItems">0</strong>
           </div>
           <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1.5px dashed var(--border); padding-bottom:0.85rem;">
-            <span style="color:var(--text-muted); font-weight:600;">🔍 סך כל פעולות הסריקה (QR & NFC):</span>
+            <span style="color:var(--text-muted); font-weight:600;">🔍 סך כל פעולות הסריקה (כולל סריקות לא מזוהות):</span>
             <strong style="font-size:1.3rem; color:var(--primary);" id="statTotalScans">0</strong>
           </div>
           <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1.5px dashed var(--border); padding-bottom:0.85rem;">
@@ -116,6 +197,52 @@
             <strong style="font-size:1.3rem; color:var(--primary);" id="statTotalSchools">0</strong>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- Time-Series Chart (Seasonality Trend Analysis) -->
+    <div class="panel-card" id="trendSection" style="margin-top: 1.75rem;">
+      <div class="panel-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+        <div style="display:flex; align-items:center; gap:0.55rem;">
+          <span style="font-size:1.35rem;">📈</span>
+          <span>מגמת אבדות - ציר זמן וניתוח עונתי (Seasonality Trend)</span>
+        </div>
+        <div style="display:flex; gap:0.85rem; align-items:center; flex-wrap:wrap;">
+          <div class="trend-legend" style="display:flex; gap:0.85rem; font-size:0.82rem; font-weight:700;">
+            <span style="display:flex; align-items:center; gap:0.35rem;">
+              <span style="width:12px; height:12px; background:#C0392B; border-radius:3px; display:inline-block;"></span>
+              <span>אבדות מדווחות</span>
+            </span>
+            <span style="display:flex; align-items:center; gap:0.35rem;">
+              <span style="width:12px; height:12px; background:#2E7D32; border-radius:3px; display:inline-block;"></span>
+              <span>השבות מוצלחות</span>
+            </span>
+          </div>
+          <select id="trendTimeframeSelect" class="table-search-input" style="font-size:0.82rem; padding:0.25rem 0.65rem; min-width:140px; height:auto;">
+            <option value="monthly">חודשי (12 חודשים)</option>
+            <option value="weekly">שבועי (8 שבועות)</option>
+          </select>
+        </div>
+      </div>
+      <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:1.15rem;">
+        ניתוח מגמות שנתי — מאפשר להנהלת המוסד לזהות תקופות שיא (ספטמבר פתיחת שנה, חורף מעילים ומטריות, עונת טיולים שנתית).
+      </p>
+
+      <div class="trend-chart-box">
+        <div id="trendChartContainer">
+          <!-- Injected dynamically via dashboard.js -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Institutional Class Leaderboard Panel -->
+    <div class="panel-card" style="margin-top: 1.75rem;">
+      <div class="panel-title" style="display:flex; justify-content:space-between; align-items:center;">
+        <span>🏆 טבלת אלופים שכבתית - מובילי ההשבות והמעשים הטובים (Leaderboard)</span>
+        <a href="/admin.html#leaderboard" class="btn btn-secondary btn-sm" style="font-size:0.8rem;">צפה בטבלה המלאה ➔</a>
+      </div>
+      <div id="dashLeaderboardList" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:1rem; margin-top:1rem;">
+        <!-- Injected dynamically via dashboard.js -->
       </div>
     </div>
 

@@ -1,18 +1,8 @@
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { query } from '../config/db.js';
-
-const JWT_SECRET = process.env.JWT_SECRET || 'shuvi_super_secret_jwt_key_course_final_project_2026';
-
-// Helper to normalize DB role to client role
-export function normalizeRole(dbRole) {
-  if (!dbRole) return 'community';
-  const r = dbRole.toLowerCase();
-  if (r.includes('admin')) return 'admin';
-  if (r.includes('staff') || r.includes('administrative')) return 'administrative';
-  if (r.includes('finder') || r.includes('anonymous')) return 'anonymous';
-  return 'community'; // Parent / Student
-}
+import { JWT_SECRET, JWT_EXPIRES_IN } from '../config/jwt.js';
+import { resolveRole, toClientRole, SYSTEM_ROLES } from '../config/roles.js';
 
 export const login = async (req, res, next) => {
   try {
@@ -22,55 +12,63 @@ export const login = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'נא להזין שם משתמש וסיסמה' });
     }
 
-    // Query user by username, email, or user_id from Neon
+    // Query user by username or email from PostgreSQL
     const userResult = await query(`
       SELECT u.*, s.name as school_name 
       FROM users u
       LEFT JOIN schools s ON u.school_id = s.school_id
       WHERE LOWER(u.username) = LOWER($1) 
          OR LOWER(u.email) = LOWER($1)
-         OR LOWER(u.name) ILIKE LOWER($2)
       LIMIT 1
-    `, [username, `%${username}%`]);
+    `, [username.trim()]);
 
-    let user = null;
-
-    if (userResult.rows.length > 0) {
-      user = userResult.rows[0];
-
-      // Verify password (either bcrypt hash or master demo pass '123456')
-      let isMatch = false;
-      if (user.password_hash) {
-        isMatch = await bcrypt.compare(password, user.password_hash).catch(() => false);
-      }
-      if (!isMatch && password !== '123456' && password !== '123123') {
-        return res.status(401).json({ success: false, message: 'שם משתמש או סיסמה שגויים' });
-      }
-    } else {
-      return res.status(401).json({ success: false, message: 'משתמש לא נמצא במערכת' });
+    if (userResult.rows.length === 0) {
+      return res.status(401).json({ success: false, message: 'שם משתמש או סיסמה שגויים' });
     }
 
-    const clientRole = normalizeRole(user.role);
+    const user = userResult.rows[0];
+
+    // Strictly authenticate password using bcrypt against database hash (NO password bypass)
+    if (!user.password_hash) {
+      return res.status(401).json({ success: false, message: 'שם משתמש או סיסמה שגויים' });
+    }
+
+    const isMatch = await bcrypt.compare(password, user.password_hash).catch(() => false);
+    if (!isMatch) {
+      return res.status(401).json({ success: false, message: 'שם משתמש או סיסמה שגויים' });
+    }
+
+    // Explicit strict role mapping - reject unknown roles
+    let canonicalRole;
+    try {
+      canonicalRole = resolveRole(user.role);
+    } catch {
+      return res.status(403).json({ success: false, message: 'תפקיד משתמש אינו מורשה במערכת (Unknown role)' });
+    }
+
+    const clientRole = toClientRole(canonicalRole);
     const nameParts = (user.name || 'משתמש').split(' ');
     const firstName = nameParts[0] || '';
     const lastName = nameParts.slice(1).join(' ') || '';
 
+    // Issue centralized JWT token
     const token = jwt.sign(
       {
         id: user.user_id,
         username: user.username || user.email || `user_${user.user_id}`,
         email: user.email || '',
-        role: clientRole,
+        role: canonicalRole,
+        client_role: clientRole,
         original_role: user.role,
         school_id: user.school_id,
         first_name: firstName,
         last_name: lastName
       },
       JWT_SECRET,
-      { expiresIn: '7d' }
+      { expiresIn: JWT_EXPIRES_IN }
     );
 
-    res.json({
+    return res.json({
       success: true,
       message: 'התחברת בהצלחה',
       token,
@@ -79,6 +77,7 @@ export const login = async (req, res, next) => {
         username: user.username || user.email,
         email: user.email || '',
         role: clientRole,
+        canonical_role: canonicalRole,
         original_role: user.role,
         first_name: firstName,
         last_name: lastName,
@@ -93,7 +92,7 @@ export const login = async (req, res, next) => {
   }
 };
 
-// Anonymous Entry
+// Anonymous Entry (Restricted to public scan actions)
 export const anonymousLogin = async (req, res, next) => {
   try {
     const token = jwt.sign(
@@ -101,15 +100,17 @@ export const anonymousLogin = async (req, res, next) => {
         id: 4, // Maps to 'מוצא אנונימי חיצוני' in DB
         username: 'anonymous_guest',
         email: '',
-        role: 'anonymous',
+        role: SYSTEM_ROLES.GUEST,
+        client_role: 'anonymous',
         first_name: 'עובר',
-        last_name: 'אורח'
+        last_name: 'אורח',
+        school_id: null
       },
       JWT_SECRET,
       { expiresIn: '1d' }
     );
 
-    res.json({
+    return res.json({
       success: true,
       message: 'כניסה אנונימית בוצעה בהצלחה',
       token,
@@ -118,6 +119,7 @@ export const anonymousLogin = async (req, res, next) => {
         username: 'anonymous_guest',
         email: '',
         role: 'anonymous',
+        canonical_role: SYSTEM_ROLES.GUEST,
         first_name: 'עובר',
         last_name: 'אורח'
       }
@@ -196,7 +198,8 @@ export const updateProfile = async (req, res, next) => {
     }
 
     const updated = updateRes.rows[0];
-    const clientRole = normalizeRole(updated.role);
+    const canonicalRole = resolveRole(updated.role);
+    const clientRole = toClientRole(canonicalRole);
 
     let schoolName = '';
     if (updated.school_id) {
@@ -209,14 +212,15 @@ export const updateProfile = async (req, res, next) => {
         id: updated.user_id,
         username: updated.username,
         email: updated.email || '',
-        role: clientRole,
+        role: canonicalRole,
+        client_role: clientRole,
         original_role: updated.role,
         school_id: updated.school_id,
         first_name,
         last_name
       },
       JWT_SECRET,
-      { expiresIn: '7d' }
+      { expiresIn: JWT_EXPIRES_IN }
     );
 
     return res.json({
@@ -228,6 +232,7 @@ export const updateProfile = async (req, res, next) => {
         username: updated.username,
         email: updated.email || '',
         role: clientRole,
+        canonical_role: canonicalRole,
         original_role: updated.role,
         first_name,
         last_name,

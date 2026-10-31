@@ -490,6 +490,58 @@
     </div>
   </div>
 
+  <!-- Modal 7: Item Full Details (מודל פרטי חפץ מלא עם גלריה והיסטוריה) -->
+  <div class="modal-overlay" id="itemFullDetailsModal" aria-hidden="true">
+    <div class="modal-card item-full-details-card" style="max-width: 520px; border-radius: 24px; padding: 1.75rem; background: #FFFDF9; border: 2px solid var(--border); box-shadow: 0 12px 36px rgba(109, 76, 61, 0.22);">
+      <div class="modal-header" style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1rem; border-bottom:1.5px dashed var(--border); padding-bottom:0.75rem;">
+        <div>
+          <h3 id="fullDetailsItemName" style="font-weight: 900; color: var(--primary); font-size: 1.35rem; margin-bottom: 0.25rem;">פרטי פריט</h3>
+          <span class="badge" id="fullDetailsStatusBadge">סטטוס</span>
+        </div>
+        <button type="button" class="modal-close" id="closeItemFullDetailsModalBtn" aria-label="סגור חלון">&times;</button>
+      </div>
+
+      <div class="item-full-details-body">
+        <!-- Image Gallery with Swipeable/Clickable Carousel -->
+        <div class="full-details-gallery-wrapper" id="fullDetailsGalleryWrapper" style="margin-bottom: 1.15rem; position: relative;">
+          <!-- Injected dynamically -->
+        </div>
+
+        <!-- Meta Grid -->
+        <div class="full-details-meta-grid" style="background:#FAF5EF; border-radius:16px; border:1.5px solid var(--border); padding:1rem; margin-bottom:1.25rem; font-size:0.88rem; line-height:1.6;">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.6rem;">
+            <div>🏷️ קוד: <strong id="fullDetailsTrackingCode">-</strong></div>
+            <div>🧸 שייך ל: <strong id="fullDetailsChildName">-</strong></div>
+            <div>📂 קטגוריה: <strong id="fullDetailsCategory">-</strong></div>
+            <div>🏫 בית ספר: <strong id="fullDetailsSchoolName">-</strong></div>
+          </div>
+          <div id="fullDetailsLastLocationRow" style="margin-top:0.5rem; border-top:1px dashed var(--border); padding-top:0.4rem; display:none;">
+            📍 מיקום אחרון: <strong id="fullDetailsLastLocationVal">-</strong>
+          </div>
+        </div>
+
+        <!-- Scrollable Timeline (Newest to Oldest) -->
+        <div class="full-details-timeline-section" style="margin-bottom: 1.25rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
+            <h4 style="font-weight:800; color:var(--primary); font-size:1.05rem;">⏱️ היסטוריית פריט וסריקות</h4>
+            <span style="font-size:0.78rem; color:var(--text-muted); background:#FAF5EF; padding:0.2rem 0.5rem; border-radius:9999px;">מהחדש לישן</span>
+          </div>
+          <div class="timeline-scroll-box" style="max-height: 200px; overflow-y: auto; padding-left: 0.5rem; padding-right: 0.5rem;">
+            <div class="timeline-container-vertical" id="fullDetailsTimelineList">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="display:flex; gap:0.75rem; justify-content:flex-end;">
+        <button type="button" class="btn btn-secondary" id="closeFullDetailsBottomBtn">
+          <span>סגור</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script type="module" src="js/scans.js"></script>
 </body>
 </html>

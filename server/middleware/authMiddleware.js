@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
-
-const JWT_SECRET = process.env.JWT_SECRET || 'shuvi_super_secret_jwt_key_change_in_production';
+import { JWT_SECRET } from '../config/jwt.js';
+import { resolveRole, SYSTEM_ROLES } from '../config/roles.js';
 
 // Verify JWT token or check for anonymous session
 export const authenticateToken = (req, res, next) => {
@@ -10,49 +10,125 @@ export const authenticateToken = (req, res, next) => {
   if (!token) {
     // If no token, check if anonymous header is set
     if (req.headers['x-anonymous-user'] === 'true') {
-      req.user = { id: null, role: 'anonymous', username: 'guest' };
+      req.user = {
+        id: 4,
+        role: SYSTEM_ROLES.GUEST,
+        canonicalRole: SYSTEM_ROLES.GUEST,
+        username: 'guest',
+        school_id: null
+      };
       return next();
     }
-    return res.status(401).json({ success: false, message: 'Authentication required' });
+    return res.status(401).json({ success: false, message: 'אימות נדרש לגישה למשאב זה (Authentication required)' });
   }
 
   jwt.verify(token, JWT_SECRET, (err, decoded) => {
     if (err) {
-      return res.status(403).json({ success: false, message: 'Invalid or expired token' });
+      return res.status(403).json({ success: false, message: 'אסימון התחברות אינו תקין או שפג תוקפו (Invalid or expired token)' });
     }
+
+    // Strictly validate and resolve user's role from token
+    try {
+      decoded.canonicalRole = resolveRole(decoded.role || decoded.original_role);
+    } catch {
+      return res.status(403).json({ success: false, message: 'תפקיד משתמש אינו מורשה במערכת (Unknown role rejected)' });
+    }
+
     req.user = decoded;
     next();
   });
 };
 
-// Role-based access control
+// Strict Role-based access control
 export const authorizeRoles = (...allowedRoles) => {
+  const canonicalAllowed = allowedRoles.map(r => {
+    try {
+      return resolveRole(r);
+    } catch {
+      return r;
+    }
+  });
+
   return (req, res, next) => {
-    if (!req.user || !allowedRoles.includes(req.user.role)) {
-      return res.status(403).json({ 
+    if (!req.user || !req.user.role) {
+      return res.status(401).json({ 
         success: false, 
-        message: 'Access denied: You do not have permission to view this resource' 
+        message: 'אימות נדרש לגישה למשאב זה' 
       });
     }
+
+    let userCanonical;
+    try {
+      userCanonical = resolveRole(req.user.role);
+    } catch {
+      return res.status(403).json({ 
+        success: false, 
+        message: 'תפקיד משתמש אינו מורשה במערכת' 
+      });
+    }
+
+    if (!canonicalAllowed.includes(userCanonical)) {
+      return res.status(403).json({ 
+        success: false, 
+        message: 'אין לך הרשאה מתאימה לביצוע פעולה זו (Access denied: insufficient role)' 
+      });
+    }
+
+    req.user.canonicalRole = userCanonical;
     next();
   };
 };
 
-// Optional Auth middleware (falls back to anonymous user instead of rejecting)
+// Middleware restricting guests: only authenticated registered users (Admin, Staff, Parent, Student) allowed
+export const requireRegisteredUser = (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({ success: false, message: 'אימות נדרש' });
+  }
+
+  const role = req.user.canonicalRole || resolveRole(req.user.role);
+  if (role === SYSTEM_ROLES.GUEST) {
+    return res.status(403).json({ 
+      success: false, 
+      message: 'פעולה זו חסומה לאורחים. אורחים מורשים לבצע פעולות סריקה ציבוריות בלבד' 
+    });
+  }
+  next();
+};
+
+// Optional Auth middleware (falls back to anonymous guest user instead of rejecting)
 export const optionalAuth = (req, res, next) => {
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1];
 
   if (!token) {
-    req.user = { id: 4, role: 'anonymous', username: 'guest' };
+    req.user = { 
+      id: 4, 
+      role: SYSTEM_ROLES.GUEST, 
+      canonicalRole: SYSTEM_ROLES.GUEST,
+      username: 'guest',
+      school_id: null
+    };
     return next();
   }
 
   jwt.verify(token, JWT_SECRET, (err, decoded) => {
     if (err) {
-      req.user = { id: 4, role: 'anonymous', username: 'guest' };
+      req.user = { 
+        id: 4, 
+        role: SYSTEM_ROLES.GUEST, 
+        canonicalRole: SYSTEM_ROLES.GUEST,
+        username: 'guest',
+        school_id: null
+      };
       return next();
     }
+
+    try {
+      decoded.canonicalRole = resolveRole(decoded.role || decoded.original_role);
+    } catch {
+      decoded.canonicalRole = SYSTEM_ROLES.GUEST;
+    }
+
     req.user = decoded;
     next();
   });

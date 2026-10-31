@@ -24,7 +24,8 @@
 
     <!-- Navigation Sub-Tabs -->
     <nav class="tabs-nav">
-      <button class="tab-btn active" id="tabUsersBtn" data-target="usersSection">👥 ניהול משתמשים ומשפחות</button>
+      <button class="tab-btn active" id="tabReportsBtn" data-target="reportsSection">📊 דוחות ניהול וסקירה</button>
+      <button class="tab-btn" id="tabUsersBtn" data-target="usersSection">👥 ניהול משתמשים ומשפחות</button>
       <button class="tab-btn" id="tabSchoolsBtn" data-target="schoolsSection">🏫 בתי ספר ומוסדות</button>
       <button class="tab-btn" id="tabItemsBtn" data-target="itemsSection">🧸 כלל הפריטים במערכת</button>
       <button class="tab-btn messages-tab-btn" id="tabMessagesBtn" data-target="messagesSection">
@@ -34,10 +35,139 @@
         </span>
         <span>תיבת פניות והודעות</span>
       </button>
+      <button class="tab-btn" id="tabUnregisteredBtn" data-target="unregisteredSection">
+        <span class="unregistered-icon" style="margin-left:0.35rem;">⚠️</span>
+        <span>פריטים אבודים שאינם במאגר</span>
+        <span class="unread-messages-badge" id="unregisteredCountBadge" style="display:none; background:#C0392B;">0</span>
+      </button>
+      <button class="tab-btn" id="tabLeaderboardBtn" data-target="leaderboardSection">
+        <span style="margin-left:0.35rem;">🏆</span>
+        <span>טבלת אלופים (Leaderboard)</span>
+      </button>
     </nav>
 
+    <!-- SECTION 0: Admin Overview & Management Reports (דוחות ניהול) -->
+    <section id="reportsSection" class="table-panel" style="background:transparent; border:none; box-shadow:none; padding:0; margin-bottom:2rem;">
+      <div class="table-header-row" style="background:var(--bg-card-warm); border:2px solid var(--border); border-radius:20px; padding:1.25rem 1.6rem; margin-bottom:1.5rem; box-shadow:var(--shadow);">
+        <div>
+          <h2 style="font-size:1.35rem; font-weight:900; color:var(--primary); display:flex; align-items:center; gap:0.5rem;">
+            <span>📊 דוחות ניהול וסקירת פעילות סריקה</span>
+          </h2>
+          <p style="font-size:0.88rem; color:var(--text-muted); margin-top:0.25rem;">תמונת מצב אגרגטיבית של 100% מפעולות הסריקה — כולל סריקות ללא התאמה במאגר</p>
+        </div>
+        <div>
+          <button id="refreshReportsBtn" class="btn btn-secondary btn-sm">🔄 רענן נתוני דוחות</button>
+        </div>
+      </div>
+
+      <!-- KPI Metrics Cards Grid -->
+      <div class="status-grid">
+        <!-- Lost -->
+        <div class="metric-card card-lost">
+          <div class="metric-header">
+            <span class="metric-title">💔 פריטים אבודים</span>
+            <span class="metric-icon">⚠️</span>
+          </div>
+          <div class="metric-value" id="reportStatLost">0</div>
+          <div class="metric-desc">דווחו כאבודים וממתינים לאיתור</div>
+        </div>
+
+        <!-- Waiting -->
+        <div class="metric-card card-waiting">
+          <div class="metric-header">
+            <span class="metric-title">🏡 ממתינים להשבה</span>
+            <span class="metric-icon">📦</span>
+          </div>
+          <div class="metric-value" id="reportStatWaiting">0</div>
+          <div class="metric-desc">נמצאו ונשמרים במחסן/מזכירות</div>
+        </div>
+
+        <!-- Scanned but Not Returned (Open Process Bottlenecks) -->
+        <div class="metric-card card-open-process" id="reportOpenProcessCard" style="cursor:pointer;" title="לחץ לסינון פריטים שנסרקו וטרם הושבו">
+          <div class="metric-header">
+            <span class="metric-title">⏳ נסרקו ולא הושבו</span>
+            <span class="metric-icon">⏳</span>
+          </div>
+          <div class="metric-value" id="reportStatOpenProcess">0</div>
+          <div class="metric-desc">אותרו או נסרקו וממתינים להשבה</div>
+        </div>
+
+        <!-- In Possession -->
+        <div class="metric-card card-possession">
+          <div class="metric-header">
+            <span class="metric-title">🧸 בטוחים אצל הילד</span>
+            <span class="metric-icon">🛡️</span>
+          </div>
+          <div class="metric-value" id="reportStatPossession">0</div>
+          <div class="metric-desc">רשומים ומאובטחים אצל התלמידים</div>
+        </div>
+
+        <!-- Returned -->
+        <div class="metric-card card-returned">
+          <div class="metric-header">
+            <span class="metric-title">❤️ הושבו הביתה</span>
+            <span class="metric-icon">🎉</span>
+          </div>
+          <div class="metric-value" id="reportStatReturned">0</div>
+          <div class="metric-desc">הושבו לבעליהם באמצעות שובי</div>
+        </div>
+
+        <!-- NEW KPI CARD: Unregistered / Unidentified Scans -->
+        <div class="metric-card card-unregistered" id="reportUnregisteredCard" style="cursor:pointer;" title="לחץ לצפייה בפריטים לא מזוהים">
+          <div class="metric-header">
+            <span class="metric-title">❓ סריקות לא מזוהות</span>
+            <span class="metric-icon" style="filter:drop-shadow(0 2px 4px rgba(192,57,43,0.25));">❓</span>
+          </div>
+          <div class="metric-value" id="reportStatUnregistered">0</div>
+          <div class="metric-desc">סריקות ללא התאמה (פריטים שאינם במאגר) ➔</div>
+        </div>
+
+        <!-- Total Physical Scans (100% Aggregation) -->
+        <div class="metric-card" style="border-right:6px solid #6D4C3D; background:linear-gradient(135deg, #FFFDF9 80%, #F5EDE4 100%);">
+          <div class="metric-header">
+            <span class="metric-title" style="color:var(--primary);">📱 סך סריקות פיזיות (100%)</span>
+            <span class="metric-icon">🔍</span>
+          </div>
+          <div class="metric-value" id="reportStatTotalScans" style="color:var(--primary);">0</div>
+          <div class="metric-desc">סך כל ניסיונות הסריקה (רשומים + לא מזוהים)</div>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(360px, 1fr)); gap:1.5rem; margin-top:1.5rem;">
+        
+        <!-- Chart 1: Donut/Pie Chart with Unregistered Slice -->
+        <div class="chart-card">
+          <div class="panel-title" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; border-bottom:1.5px dashed var(--border); padding-bottom:0.75rem;">
+            <span style="font-weight:800; font-size:1.05rem; color:var(--primary);">🥧 פילוח סטטוסים כולל סריקות לא מזוהות</span>
+            <span style="font-size:0.78rem; color:var(--text-muted); background:#FAF5EF; padding:0.2rem 0.55rem; border-radius:9999px;">התפלגות מצרפית</span>
+          </div>
+          <div class="chart-flex-wrapper">
+            <div id="reportDonutChartContainer" style="position:relative; width:180px; height:180px; flex-shrink:0;">
+              <!-- Dynamic SVG Donut Chart -->
+            </div>
+            <div class="chart-legend" id="reportChartLegend" style="flex:1;">
+              <!-- Dynamic Legend -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Chart 2: Scanning Activity & Categories Bar Chart with Unregistered -->
+        <div class="chart-card">
+          <div class="panel-title" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; border-bottom:1.5px dashed var(--border); padding-bottom:0.75rem;">
+            <span style="font-weight:800; font-size:1.05rem; color:var(--primary);">📊 פעילות סריקה ופילוח קטגוריות</span>
+            <span style="font-size:0.78rem; color:var(--text-muted); background:#FAF5EF; padding:0.2rem 0.55rem; border-radius:9999px;">כולל פעילות שאינה במאגר</span>
+          </div>
+          <div id="reportCategoryBarsList" style="display:flex; flex-direction:column; gap:0.75rem; margin-top:0.75rem;">
+            <!-- Dynamic Category Bars -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
     <!-- SECTION 1: Users Table -->
-    <section id="usersSection" class="table-panel">
+    <section id="usersSection" class="table-panel" style="display:none;">
       <div class="table-header-row">
         <div>
           <h2 style="font-size:1.3rem; font-weight:800; color:var(--primary);">טבלת משתמשים ומשפחות 👨‍👩‍👧</h2>
@@ -173,6 +303,93 @@
             </tr>
           </thead>
           <tbody id="messagesTableBody">
+            <!-- Rendered dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 5: Unregistered Lost Items Table (Bypasses School Scope) -->
+    <section id="unregisteredSection" class="table-panel" style="display:none;">
+      <div class="table-header-row">
+        <div>
+          <h2 style="font-size:1.3rem; font-weight:800; color:#C0392B; display:flex; align-items:center; gap:0.5rem;">
+            <span>⚠️ פריטים אבודים שאינם במאגר (Unregistered Lost Items)</span>
+          </h2>
+          <p style="font-size:0.86rem; color:var(--text-muted);">
+            סריקות של תגיות שלא נמצאו במערכת, כולל מיקום גאוגרפי מדויק ובחירת המוצא (מזכירות/שומר/במקום)
+          </p>
+        </div>
+        <div style="display:flex; gap:0.75rem; align-items:center;">
+          <span class="inquiries-counter-pill" id="unregisteredTableCountPill" style="background:#FFF1F0; border-color:#FFA39E; color:#CF1322;">
+            0 דיווחים
+          </span>
+          <input type="text" id="unregisteredSearchInput" class="table-search-input" placeholder="חפש לפי מיקום או סטטוס...">
+        </div>
+      </div>
+
+      <!-- Scope Notice: explicitly bypasses school_id filtering -->
+      <div class="global-scope-notice-banner" style="display:flex; align-items:center; gap:0.75rem; background:#FFF8E6; border:1.5px solid #FAD390; border-radius:14px; padding:0.75rem 1.15rem; margin-bottom:1.25rem; font-size:0.86rem; color:#8C5919;">
+        <span style="font-size:1.3rem;">🌐</span>
+        <div>
+          <strong>תצוגה גלובלית חוצת-מוסדות:</strong>
+          טבלה זו מרכזת את כלל הפריטים הלא-מזוהים שנסרקו במערכת ברחבי הארץ, ללא סינון מוסדי, ומאפשרת לצוות בית הספר לאתר ציוד שננטש או הושאר בסביבת המוסד.
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="admin-table unregistered-items-table">
+          <thead>
+            <tr>
+              <th style="width:110px;">מזהה דיווח</th>
+              <th style="width:200px;">תאריך ושעת סריקה (scanDate)</th>
+              <th>מיקום גאוגרפי / כתובת (location)</th>
+              <th>פעולת מוצא / סטטוס השארה (status)</th>
+              <th style="width:140px; text-align:center;">סוג תיעוד</th>
+            </tr>
+          </thead>
+          <tbody id="unregisteredTableBody">
+            <!-- Rendered dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 6: Institutional Class Leaderboard -->
+    <section id="leaderboardSection" class="table-panel" style="display:none;">
+      <div class="table-header-row">
+        <div>
+          <h2 style="font-size:1.3rem; font-weight:800; color:var(--primary); display:flex; align-items:center; gap:0.5rem;">
+            <span>🏆 טבלת אלופים שכבתית וניקוד קארמה (Class Leaderboard)</span>
+          </h2>
+          <p style="font-size:0.86rem; color:var(--text-muted);">
+            דירוג שכבות וכיתות במוסד על בסיס נקודות קארמה שנצברו מפעולות השבה ומעשים טובים
+          </p>
+        </div>
+        <div style="display:flex; gap:0.75rem; align-items:center;">
+          <span class="inquiries-counter-pill" id="leaderboardTopClassPill">🥇 מקום 1: כיתה ד'2</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="resetClassScoresBtn">🔄 איפוס נקודות לדמו</button>
+        </div>
+      </div>
+
+      <!-- Podium Top 3 -->
+      <div class="leaderboard-podium-row" id="leaderboardPodiumRow" style="display:flex; justify-content:center; align-items:flex-end; gap:1.25rem; margin-bottom:2rem; padding:1rem 0;">
+        <!-- Injected dynamically -->
+      </div>
+
+      <div class="table-responsive">
+        <table class="admin-table leaderboard-table">
+          <thead>
+            <tr>
+              <th style="width:75px; text-align:center;">דירוג</th>
+              <th>שכבה וכיתה</th>
+              <th>מוסד לימודים</th>
+              <th>סך נקודות קארמה</th>
+              <th>התקדמות ליעד החודשי (200 נק')</th>
+              <th style="text-align:center;">עיטור הצטיינות</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardTableBody">
             <!-- Rendered dynamically -->
           </tbody>
         </table>

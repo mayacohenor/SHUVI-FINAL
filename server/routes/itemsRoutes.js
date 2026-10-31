@@ -13,26 +13,30 @@ import {
   updateChild,
   deleteChild
 } from '../controllers/itemsController.js';
-import { authenticateToken, optionalAuth } from '../middleware/authMiddleware.js';
+import {
+  authenticateToken,
+  optionalAuth,
+  requireRegisteredUser
+} from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
-// Public / Anonymous scan routes
+// Public / Anonymous scan routes (Guests allowed)
 router.get('/code/:code', getItemByCode);
-router.post('/scan', recordScan);
-router.get('/history', getScanHistory);
+router.post('/scan', optionalAuth, recordScan);
+router.get('/history', optionalAuth, getScanHistory);
 
-// Protected routes (Community / Admin / Administrative)
-router.get('/', authenticateToken, getItems);
-router.post('/', authenticateToken, createItem);
-router.put('/:id', authenticateToken, updateItem);
-router.delete('/:id', authenticateToken, deleteItem);
-router.patch('/:id/status', optionalAuth, updateItemStatus);
+// Protected routes (Only registered users: Parent / Staff / Admin)
+router.get('/', authenticateToken, requireRegisteredUser, getItems);
+router.post('/', authenticateToken, requireRegisteredUser, createItem);
+router.put('/:id', authenticateToken, requireRegisteredUser, updateItem);
+router.delete('/:id', authenticateToken, requireRegisteredUser, deleteItem);
+router.patch('/:id/status', authenticateToken, requireRegisteredUser, updateItemStatus);
 
-// Children endpoints
-router.get('/children', authenticateToken, getChildren);
-router.post('/children', authenticateToken, createChild);
-router.put('/children/:id', authenticateToken, updateChild);
-router.delete('/children/:id', authenticateToken, deleteChild);
+// Children endpoints (Protected)
+router.get('/children', authenticateToken, requireRegisteredUser, getChildren);
+router.post('/children', authenticateToken, requireRegisteredUser, createChild);
+router.put('/children/:id', authenticateToken, requireRegisteredUser, updateChild);
+router.delete('/children/:id', authenticateToken, requireRegisteredUser, deleteChild);
 
 export default router;

@@ -4,6 +4,7 @@ let allUsers = [];
 let allSchools = [];
 let allItems = [];
 let allInquiries = [];
+let allUnregisteredItems = [];
 
 function escapeHtml(str) {
   if (!str) return '';
@@ -20,9 +21,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const user = AuthState.getUser();
 
-  // Guard: Only Admin
-  if (!user || user.role !== 'admin') {
-    showToast('גישה מוגבלת למנהל מערכת (Admin) בלבד', 'error');
+  // Guard: Admin or Staff (Administrative)
+  const isAuthorizedStaffOrAdmin = user && (user.role === 'admin' || user.role === 'administrative' || user.role === 'staff');
+  if (!isAuthorizedStaffOrAdmin) {
+    showToast('גישה מוגבלת למנהלי מערכת וסגל מנהלי בלבד', 'error');
     setTimeout(() => {
       window.location.href = '/login.html';
     }, 1200);
@@ -38,11 +40,21 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadSchools();
   await loadAllItems();
   await loadInquiries();
+  await loadUnregisteredItems();
+  loadLeaderboard();
+  await loadManagementReports();
 
-  // Real-time synchronization for inquiries sent from other tabs
+  // Real-time synchronization across browser tabs
   window.addEventListener('storage', (e) => {
     if (e.key === 'shuvi_inquiries' || e.key === 'shuvi_user_inbox_messages') {
       loadInquiries();
+    }
+    if (e.key === 'shuvi_unregistered_items') {
+      loadUnregisteredItems();
+      loadManagementReports();
+    }
+    if (e.key === 'shuvi_class_scores') {
+      loadLeaderboard();
     }
   });
 
@@ -51,32 +63,243 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('schoolsSearchInput')?.addEventListener('input', (e) => filterSchools(e.target.value));
   document.getElementById('itemsStatusFilter')?.addEventListener('change', () => filterItems());
   document.getElementById('itemsSearchInput')?.addEventListener('input', () => filterItems());
+  document.getElementById('unregisteredSearchInput')?.addEventListener('input', (e) => filterUnregisteredItems(e.target.value));
+  document.getElementById('resetClassScoresBtn')?.addEventListener('click', resetClassScores);
+
+  // Reports refresh and card navigation
+  document.getElementById('refreshReportsBtn')?.addEventListener('click', async () => {
+    await loadManagementReports();
+    showToast('דוחות הניהול עודכנו בהצלחה 📊', 'info');
+  });
+  document.getElementById('reportUnregisteredCard')?.addEventListener('click', () => {
+    document.getElementById('tabUnregisteredBtn')?.click();
+  });
 });
 
 // Setup Main Tabs
 function setupTabs() {
   const tabs = [
+    { btn: 'tabReportsBtn', section: 'reportsSection' },
     { btn: 'tabUsersBtn', section: 'usersSection' },
     { btn: 'tabSchoolsBtn', section: 'schoolsSection' },
     { btn: 'tabItemsBtn', section: 'itemsSection' },
-    { btn: 'tabMessagesBtn', section: 'messagesSection' }
+    { btn: 'tabMessagesBtn', section: 'messagesSection' },
+    { btn: 'tabUnregisteredBtn', section: 'unregisteredSection' },
+    { btn: 'tabLeaderboardBtn', section: 'leaderboardSection' }
   ];
 
   tabs.forEach(t => {
     document.getElementById(t.btn)?.addEventListener('click', () => {
       tabs.forEach(other => {
         document.getElementById(other.btn)?.classList.remove('active');
-        document.getElementById(other.section).style.display = 'none';
+        const s = document.getElementById(other.section);
+        if (s) s.style.display = 'none';
       });
       document.getElementById(t.btn)?.classList.add('active');
-      document.getElementById(t.section).style.display = 'block';
+      const targetSec = document.getElementById(t.section);
+      if (targetSec) targetSec.style.display = 'block';
+
+      if (t.section === 'reportsSection') {
+        loadManagementReports();
+      } else if (t.section === 'leaderboardSection') {
+        renderLeaderboard();
+      } else if (t.section === 'unregisteredSection') {
+        renderUnregisteredItems(allUnregisteredItems);
+      }
     });
   });
 
   if (window.location.hash === '#messages') {
     document.getElementById('tabMessagesBtn')?.click();
+  } else if (window.location.hash === '#unregistered') {
+    document.getElementById('tabUnregisteredBtn')?.click();
+  } else if (window.location.hash === '#leaderboard') {
+    document.getElementById('tabLeaderboardBtn')?.click();
+  } else if (window.location.hash === '#users') {
+    document.getElementById('tabUsersBtn')?.click();
+  } else if (window.location.hash === '#items') {
+    document.getElementById('tabItemsBtn')?.click();
+  } else if (window.location.hash === '#schools') {
+    document.getElementById('tabSchoolsBtn')?.click();
+  } else {
+    document.getElementById('tabReportsBtn')?.click();
   }
 }
+
+// ========================================================
+// 0. ADMIN OVERVIEW & MANAGEMENT REPORTS (דוחות ניהול וסקירה)
+// Aggregates 100% of physical scans: registered DB + unregisteredItems
+// ========================================================
+async function loadManagementReports() {
+  try {
+    // 1. Fetch dashboard stats from backend
+    let dashStats = null;
+    try {
+      const res = await API.get('/stats/dashboard');
+      dashStats = res.data;
+    } catch (e) {
+      console.warn('Could not fetch /stats/dashboard:', e.message);
+    }
+
+    // 2. Aggregate Unregistered items count (from API + LocalStorage)
+    let unregCount = allUnregisteredItems.length;
+    if (unregCount === 0) {
+      try {
+        const local = JSON.parse(localStorage.getItem('shuvi_unregistered_items') || '[]');
+        unregCount = local.length;
+      } catch (e) {}
+    }
+
+    // 3. Fallback metrics if stats endpoint was unavailable
+    const lost = dashStats?.statuses?.lost ?? allItems.filter(i => i.status === 'Lost').length;
+    const waiting = dashStats?.statuses?.waiting ?? allItems.filter(i => i.status === 'Waiting for return' || i.status === 'Waiting_for_pickup').length;
+    const possession = dashStats?.statuses?.in_possession ?? allItems.filter(i => i.status === 'In possession' || i.status === 'Safe').length;
+    const returned = dashStats?.statuses?.returned ?? allItems.filter(i => i.status === 'Returned').length;
+    const registeredScans = dashStats?.metrics?.registered_scans ?? dashStats?.metrics?.total_scans ?? 0;
+    const totalPhysicalScans = registeredScans + unregCount;
+    const totalItemsAndScans = lost + waiting + possession + returned + unregCount;
+
+    // 4. Update Summary KPI Cards
+    const elLost = document.getElementById('reportStatLost');
+    if (elLost) elLost.textContent = lost;
+    const elWaiting = document.getElementById('reportStatWaiting');
+    if (elWaiting) elWaiting.textContent = waiting;
+    const elOpenProcess = document.getElementById('reportStatOpenProcess');
+    if (elOpenProcess) elOpenProcess.textContent = waiting + unregCount;
+    const elPossession = document.getElementById('reportStatPossession');
+    if (elPossession) elPossession.textContent = possession;
+    const elReturned = document.getElementById('reportStatReturned');
+    if (elReturned) elReturned.textContent = returned;
+    const elUnreg = document.getElementById('reportStatUnregistered');
+    if (elUnreg) elUnreg.textContent = unregCount;
+    const elTotalScans = document.getElementById('reportStatTotalScans');
+    if (elTotalScans) elTotalScans.textContent = totalPhysicalScans;
+
+    // 5. Render Donut/Pie Chart with Unregistered as distinct data category
+    renderReportDonutChart({
+      lost,
+      waiting,
+      possession,
+      returned,
+      unregistered: unregCount,
+      total: totalItemsAndScans
+    });
+
+    // 6. Render Scanning Activity & Categories Bar Chart with Unregistered category
+    renderReportCategoryBars(dashStats?.categories || [], unregCount, totalItemsAndScans);
+
+  } catch (err) {
+    console.error('Error loading management reports:', err);
+  }
+}
+
+function renderReportDonutChart(data) {
+  const container = document.getElementById('reportDonutChartContainer');
+  const legend = document.getElementById('reportChartLegend');
+  if (!container || !legend) return;
+
+  const slices = [
+    { name: 'בטוח אצל הילד', count: data.possession, color: '#2E7D32' },
+    { name: 'ממתין להשבה', count: data.waiting, color: '#D49B55' },
+    { name: 'אבוד', count: data.lost, color: '#E74C3C' },
+    { name: 'הושב הביתה', count: data.returned, color: '#2980B9' },
+    { name: 'סריקות לא מזוהות', count: data.unregistered, color: '#C0392B' }
+  ];
+
+  const total = data.total || 1;
+  const r = 45;
+  const c = 2 * Math.PI * r;
+  let offset = 0;
+
+  const circles = slices.map(s => {
+    if (s.count === 0) return '';
+    const sliceLen = (s.count / total) * c;
+    const currentOffset = offset;
+    offset += sliceLen;
+    return `
+      <circle class="donut-slice"
+        cx="60" cy="60" r="${r}"
+        fill="transparent"
+        stroke="${s.color}"
+        stroke-width="24"
+        stroke-dasharray="${sliceLen.toFixed(2)} ${(c - sliceLen).toFixed(2)}"
+        stroke-dashoffset="-${currentOffset.toFixed(2)}">
+        <title>${s.name}: ${s.count} (${Math.round((s.count / total) * 100)}%)</title>
+      </circle>
+    `;
+  }).join('');
+
+  container.innerHTML = `
+    <svg class="donut-chart-svg" width="100%" height="100%" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="${r}" fill="transparent" stroke="#FAF5EF" stroke-width="24" />
+      ${circles}
+    </svg>
+    <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); text-align:center; pointer-events:none;">
+      <span style="font-size:1.35rem; font-weight:900; color:var(--primary); line-height:1; display:block;">${data.total}</span>
+      <span style="font-size:0.72rem; font-weight:700; color:var(--text-muted);">סך הכל</span>
+    </div>
+  `;
+
+  legend.innerHTML = slices.map(s => {
+    const pct = total > 0 ? Math.round((s.count / total) * 100) : 0;
+    return `
+      <div class="chart-legend-item">
+        <div style="display:flex; align-items:center; gap:0.5rem;">
+          <span class="legend-color-dot" style="background:${s.color};"></span>
+          <span style="color:var(--primary); font-size:0.84rem;">${s.name}</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:0.4rem;">
+          <strong style="color:var(--primary); font-size:0.86rem;">${s.count}</strong>
+          <span style="color:var(--text-muted); font-size:0.75rem;">(${pct}%)</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderReportCategoryBars(dbCategories, unregCount, totalItems) {
+  const container = document.getElementById('reportCategoryBarsList');
+  if (!container) return;
+
+  const categories = dbCategories.map(c => ({
+    category: c.category,
+    count: parseInt(c.count) || 0
+  }));
+
+  if (unregCount > 0 || categories.length === 0) {
+    categories.push({
+      category: '❓ סריקות לא מזוהות (שאינן במאגר)',
+      count: unregCount,
+      isUnregistered: true
+    });
+  }
+
+  const grandTotal = totalItems || 1;
+
+  container.innerHTML = categories.map(cat => {
+    const pct = Math.round((cat.count / grandTotal) * 100);
+    const barGradient = cat.isUnregistered
+      ? 'linear-gradient(90deg, #E74C3C, #C0392B)'
+      : 'linear-gradient(90deg, #D49B55, #6D4C3D)';
+
+    return `
+      <div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:0.3rem;">
+          <strong style="font-size:0.88rem; color:${cat.isUnregistered ? '#C0392B' : 'var(--primary)'}; font-weight:800;">
+            ${escapeHtml(cat.category)}
+          </strong>
+          <span style="font-size:0.82rem; color:var(--text-muted); font-weight:700;">
+            ${cat.count} פריטים (${pct}%)
+          </span>
+        </div>
+        <div style="height:9px; background:#FAF5EF; border:1px solid var(--border); border-radius:9999px; overflow:hidden;">
+          <div style="width:${pct}%; height:100%; background:${barGradient}; border-radius:9999px; transition:width 0.4s ease;"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
 
 // ------------------- USERS MANAGEMENT -------------------
 async function loadUsers() {
@@ -1290,5 +1513,262 @@ function setupMessageModals() {
     });
     renderInquiriesTable(filtered);
   });
+}
+
+// ========================================================
+// 5. UNREGISTERED LOST ITEMS (פריטים אבודים שאינם במאגר)
+// Bypasses school scope: accessible globally to Admin & Staff
+// ========================================================
+async function loadUnregisteredItems() {
+  const tbody = document.getElementById('unregisteredTableBody');
+  if (!tbody) return;
+
+  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:1.5rem;">טוען פריטים לא רשומים... ⚠️</td></tr>';
+
+  try {
+    const res = await API.get('/unregistered-items');
+    allUnregisteredItems = res.data || [];
+  } catch (err) {
+    console.warn('Backend /unregistered-items error, checking localStorage fallback:', err.message);
+    try {
+      allUnregisteredItems = JSON.parse(localStorage.getItem('shuvi_unregistered_items') || '[]');
+    } catch (e) {
+      allUnregisteredItems = [];
+    }
+  }
+
+  // Also merge any offline/local items from localStorage
+  try {
+    const localItems = JSON.parse(localStorage.getItem('shuvi_unregistered_items') || '[]');
+    localItems.forEach(localItem => {
+      if (!allUnregisteredItems.some(i => String(i.id) === String(localItem.id))) {
+        allUnregisteredItems.unshift(localItem);
+      }
+    });
+  } catch (e) {}
+
+  // Update badges
+  const count = allUnregisteredItems.length;
+  const countBadge = document.getElementById('unregisteredCountBadge');
+  const countPill = document.getElementById('unregisteredTableCountPill');
+
+  if (countBadge) {
+    countBadge.textContent = count;
+    countBadge.style.display = count > 0 ? 'inline-block' : 'none';
+  }
+  if (countPill) {
+    countPill.textContent = `${count} דיווחים פעילים`;
+  }
+
+  renderUnregisteredItems(allUnregisteredItems);
+}
+
+function renderUnregisteredItems(items) {
+  const tbody = document.getElementById('unregisteredTableBody');
+  if (!tbody) return;
+
+  if (items.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="5" style="text-align:center; padding:3rem 1.5rem; color:var(--text-muted);">
+          <div style="font-size:2.4rem; margin-bottom:0.5rem;">✨</div>
+          <h4 style="font-weight:700; color:var(--primary);">אין כרגע פריטים אבודים לא-רשומים במערכת</h4>
+          <p style="font-size:0.86rem; margin-top:0.35rem;">כאשר מוצא יסרוק תגית שאינה במאגר, פרטי המיקום ובחירתו יתועדו כאן אוטומטית</p>
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  tbody.innerHTML = items.map(item => {
+    let dateStr = 'זה עתה';
+    if (item.scanDate) {
+      try {
+        dateStr = new Date(item.scanDate).toLocaleString('he-IL', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      } catch (e) {
+        dateStr = item.scanDate;
+      }
+    }
+
+    let statusBadgeClass = 'badge-lost';
+    let statusIcon = '📍';
+    if (item.status?.includes('מזכירות')) {
+      statusBadgeClass = 'badge-waiting';
+      statusIcon = '📬';
+    } else if (item.status?.includes('שומר')) {
+      statusBadgeClass = 'badge-possession';
+      statusIcon = '🛡️';
+    }
+
+    const isAutoAbandoned = item.status === 'השארתי את הפריט היכן שמצאתי אותו';
+
+    return `
+      <tr>
+        <td style="font-weight:800; font-family:monospace; color:var(--primary);">#${item.id}</td>
+        <td style="font-weight:600; color:var(--text-muted); font-size:0.88rem;">${dateStr}</td>
+        <td>
+          <div style="display:flex; align-items:center; gap:0.4rem;">
+            <span style="font-size:1.05rem;">📍</span>
+            <strong style="color:var(--primary); font-size:0.92rem;">${escapeHtml(item.location || 'מיקום לא צוין')}</strong>
+          </div>
+        </td>
+        <td>
+          <span class="badge ${statusBadgeClass}" style="display:inline-flex; align-items:center; gap:0.35rem; font-size:0.84rem; padding:0.35rem 0.85rem;">
+            <span>${statusIcon}</span>
+            <span>${escapeHtml(item.status)}</span>
+          </span>
+        </td>
+        <td style="text-align:center;">
+          <span style="font-size:0.78rem; font-weight:700; padding:0.25rem 0.65rem; border-radius:9999px; background:${isAutoAbandoned ? '#FFF1F0; color:#CF1322;' : '#F6FFED; color:#389E0D;'} border:1px solid currentColor;">
+            ${isAutoAbandoned ? 'נטישה / במקום' : 'בחירת מוצא'}
+          </span>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function filterUnregisteredItems(query) {
+  const q = (query || '').toLowerCase().trim();
+  if (!q) {
+    renderUnregisteredItems(allUnregisteredItems);
+    return;
+  }
+  const filtered = allUnregisteredItems.filter(item => {
+    const loc = (item.location || '').toLowerCase();
+    const st = (item.status || '').toLowerCase();
+    const id = String(item.id || '');
+    return loc.includes(q) || st.includes(q) || id.includes(q);
+  });
+  renderUnregisteredItems(filtered);
+}
+
+// ========================================================
+// 6. INSTITUTIONAL CLASS LEADERBOARD (טבלת אלופים שכבתית)
+// ========================================================
+const DEFAULT_CLASS_SCORES = {
+  "כיתה ד'2": 140,
+  "כיתה ב'1": 120,
+  "כיתה ה'3": 110,
+  "כיתה ג'2": 90,
+  "כיתה א'1": 80,
+  "כיתה ו'1": 70
+};
+
+function getStoredClassScores() {
+  try {
+    const raw = localStorage.getItem('shuvi_class_scores');
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  localStorage.setItem('shuvi_class_scores', JSON.stringify(DEFAULT_CLASS_SCORES));
+  return DEFAULT_CLASS_SCORES;
+}
+
+function loadLeaderboard() {
+  renderLeaderboard();
+}
+
+function renderLeaderboard() {
+  const podiumRow = document.getElementById('leaderboardPodiumRow');
+  const tbody = document.getElementById('leaderboardTableBody');
+  const topClassPill = document.getElementById('leaderboardTopClassPill');
+
+  const scores = getStoredClassScores();
+
+  // Convert to sorted array
+  const list = Object.keys(scores).map(className => ({
+    name: className,
+    school: 'בית ספר יסודי אלון',
+    points: parseInt(scores[className], 10) || 0
+  })).sort((a, b) => b.points - a.points);
+
+  if (list.length > 0 && topClassPill) {
+    topClassPill.textContent = `🥇 מקום 1: ${list[0].name} (${list[0].points} נקודות)`;
+  }
+
+  // Render Podium (Top 3)
+  if (podiumRow && list.length >= 3) {
+    const first = list[0];
+    const second = list[1];
+    const third = list[2];
+
+    podiumRow.innerHTML = `
+      <!-- 2nd Place -->
+      <div class="podium-step step-second" style="text-align:center; width:140px;">
+        <div style="font-size:2rem; margin-bottom:0.25rem;">🥈</div>
+        <strong style="display:block; font-size:1rem; color:var(--primary); font-weight:800;">${second.name}</strong>
+        <span class="badge badge-waiting" style="font-size:0.82rem; margin-top:0.25rem;">${second.points} נק'</span>
+        <div style="height:75px; background:linear-gradient(180deg, #E2E8F0 0%, #CBD5E1 100%); border-radius:14px 14px 0 0; margin-top:0.5rem; display:flex; align-items:center; justify-content:center; font-weight:900; color:#475569; font-size:1.4rem; border:2px solid #94A3B8;">2</div>
+      </div>
+
+      <!-- 1st Place (Center & Tallest) -->
+      <div class="podium-step step-first" style="text-align:center; width:160px;">
+        <div style="font-size:2.8rem; margin-bottom:0.25rem; filter:drop-shadow(0 4px 8px rgba(245,158,11,0.4));">👑</div>
+        <strong style="display:block; font-size:1.15rem; color:var(--primary); font-weight:900;">${first.name}</strong>
+        <span class="badge badge-possession" style="font-size:0.9rem; margin-top:0.25rem; background:#FEF3C7; color:#92400E; border:1.5px solid #F59E0B;">${first.points} נקודות!</span>
+        <div style="height:110px; background:linear-gradient(180deg, #FDE68A 0%, #F59E0B 100%); border-radius:16px 16px 0 0; margin-top:0.5rem; display:flex; align-items:center; justify-content:center; font-weight:900; color:#78350F; font-size:2rem; border:2.5px solid #D97706; box-shadow:0 8px 20px rgba(217,119,6,0.25);">1</div>
+      </div>
+
+      <!-- 3rd Place -->
+      <div class="podium-step step-third" style="text-align:center; width:140px;">
+        <div style="font-size:2rem; margin-bottom:0.25rem;">🥉</div>
+        <strong style="display:block; font-size:1rem; color:var(--primary); font-weight:800;">${third.name}</strong>
+        <span class="badge badge-returned" style="font-size:0.82rem; margin-top:0.25rem;">${third.points} נק'</span>
+        <div style="height:55px; background:linear-gradient(180deg, #FED7AA 0%, #FB923C 100%); border-radius:14px 14px 0 0; margin-top:0.5rem; display:flex; align-items:center; justify-content:center; font-weight:900; color:#7C2D12; font-size:1.4rem; border:2px solid #EA580C;">3</div>
+      </div>
+    `;
+  }
+
+  // Render Leaderboard Table
+  if (tbody) {
+    const GOAL_POINTS = 200;
+    tbody.innerHTML = list.map((c, idx) => {
+      const rank = idx + 1;
+      let medal = '⭐ פעילה ומצטיינת';
+      let rankEmoji = `#${rank}`;
+      if (rank === 1) { rankEmoji = '🥇 #1'; medal = '🏆 מקום ראשון שכבתי'; }
+      else if (rank === 2) { rankEmoji = '🥈 #2'; medal = '🥈 מקום שני שכבתי'; }
+      else if (rank === 3) { rankEmoji = '🥉 #3'; medal = '🥉 מקום שלישי שכבתי'; }
+
+      const progressPct = Math.min(100, Math.round((c.points / GOAL_POINTS) * 100));
+
+      return `
+        <tr style="${rank === 1 ? 'background:#FFFDF4;' : ''}">
+          <td style="text-align:center; font-weight:900; font-size:1.05rem; color:var(--primary);">${rankEmoji}</td>
+          <td style="font-weight:800; font-size:1.02rem; color:var(--primary);">${escapeHtml(c.name)}</td>
+          <td style="color:var(--text-muted); font-size:0.88rem;">${escapeHtml(c.school)}</td>
+          <td>
+            <strong style="font-size:1.1rem; color:#8C5919;">${c.points}</strong>
+            <span style="font-size:0.82rem; color:var(--text-muted);"> נקודות</span>
+          </td>
+          <td>
+            <div style="display:flex; align-items:center; gap:0.65rem;">
+              <div style="flex:1; height:10px; background:#FAF5EF; border:1px solid var(--border); border-radius:9999px; overflow:hidden;">
+                <div style="width:${progressPct}%; height:100%; background:linear-gradient(90deg, #D49B55, #2E7D32); border-radius:9999px; transition:width 0.4s ease;"></div>
+              </div>
+              <span style="font-size:0.8rem; font-weight:700; color:var(--text-muted); width:45px;">${progressPct}%</span>
+            </div>
+          </td>
+          <td style="text-align:center;">
+            <span class="badge ${rank === 1 ? 'badge-waiting' : 'badge-possession'}" style="font-size:0.82rem;">
+              ${medal}
+            </span>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+}
+
+function resetClassScores() {
+  localStorage.setItem('shuvi_class_scores', JSON.stringify(DEFAULT_CLASS_SCORES));
+  renderLeaderboard();
+  showToast('טבלת הניקוד אופסה לנתוני ברירת המחדל בהצלחה 🏆', 'success');
 }
 

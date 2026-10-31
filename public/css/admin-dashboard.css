@@ -124,7 +124,7 @@
 /* Analytics Panels Grid */
 .analytics-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
   gap: 1.5rem;
   margin-bottom: 2rem;
 }
@@ -1112,5 +1112,266 @@
 .btn-save-user {
   flex: 2 !important;
 }
+
+/* ========================================================
+   Institutional Class Leaderboard Podium & Unregistered Tables
+   ======================================================== */
+.leaderboard-podium-row {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 1.5rem;
+  margin: 1.5rem 0 2rem;
+  padding: 1.25rem 0;
+  border-bottom: 1.5px dashed var(--border);
+}
+
+.podium-step {
+  transition: transform 0.25s ease;
+}
+
+.podium-step:hover {
+  transform: translateY(-4px);
+}
+
+.unregistered-items-table tr:hover {
+  background: #FFFDF9 !important;
+}
+
+.unregistered-icon {
+  font-size: 1.1rem;
+}
+
+/* ========================================================
+   Admin Overview / Reports: Unregistered KPI & Charts
+   ======================================================== */
+.metric-card.card-unregistered {
+  border-right: 6px solid #C0392B;
+  background: linear-gradient(135deg, #FFFDF9 80%, #FFF1F0 100%);
+}
+.metric-card.card-unregistered .metric-title {
+  color: #C0392B;
+}
+.metric-card.card-unregistered .metric-value {
+  color: #C0392B;
+}
+
+.chart-card {
+  background: #FFFDF9;
+  border: 2px solid var(--border);
+  border-radius: 20px;
+  padding: 1.5rem;
+  box-shadow: var(--shadow);
+}
+
+.chart-flex-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+
+.donut-chart-svg {
+  transform: rotate(-90deg);
+  border-radius: 50%;
+  overflow: visible;
+}
+
+.donut-slice {
+  transition: stroke-width 0.3s ease, filter 0.3s ease;
+  cursor: pointer;
+}
+
+.donut-slice:hover {
+  stroke-width: 34;
+  filter: drop-shadow(0 4px 10px rgba(109,76,61,0.25));
+}
+
+.chart-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 220px;
+}
+
+.chart-legend-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  padding: 0.45rem 0.75rem;
+  border-radius: 10px;
+  background: #FAF5EF;
+  border: 1px solid var(--border);
+  transition: all 0.2s ease;
+}
+
+.chart-legend-item:hover {
+  transform: translateX(-3px);
+  background: #FFFDF9;
+  box-shadow: 0 2px 6px rgba(109,76,61,0.08);
+}
+
+.legend-color-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+/* ========================================================
+   BI Upgrades: Export, Drill-Down KPI Cards & Trend Analysis
+   ======================================================== */
+.btn-export-excel {
+  background: #2E7D32 !important;
+  border-color: #2E7D32 !important;
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.45rem !important;
+  transition: all 0.2s ease !important;
+  box-shadow: 0 3px 8px rgba(46, 125, 50, 0.25) !important;
+}
+
+.btn-export-excel:hover {
+  background: #256629 !important;
+  border-color: #256629 !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 5px 14px rgba(46, 125, 50, 0.35) !important;
+}
+
+.clickable-kpi-card {
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.clickable-kpi-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 24px rgba(109, 76, 61, 0.16);
+}
+
+.clickable-kpi-card.active-kpi {
+  outline: 3px solid #D49B55 !important;
+  box-shadow: 0 0 0 4px rgba(212, 155, 85, 0.3) !important;
+  transform: translateY(-3px);
+}
+
+.trend-chart-box {
+  background: #FFFDF9;
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 1.5rem 1rem 1rem;
+  overflow-x: auto;
+}
+
+.trend-bars-wrapper {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  height: 200px;
+  min-width: 650px;
+  padding-bottom: 2.25rem;
+  position: relative;
+  border-bottom: 2px solid var(--border);
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 49px,
+    rgba(212, 155, 85, 0.12) 49px,
+    rgba(212, 155, 85, 0.12) 50px
+  );
+}
+
+.trend-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  height: 100%;
+  justify-content: flex-end;
+  position: relative;
+}
+
+.trend-bars-pair {
+  display: flex;
+  gap: 5px;
+  align-items: flex-end;
+  height: 100%;
+}
+
+.trend-bar {
+  width: 16px;
+  border-radius: 6px 6px 0 0;
+  transition: height 0.5s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s ease;
+  position: relative;
+  cursor: pointer;
+}
+
+.trend-bar:hover {
+  transform: scaleY(1.06);
+  filter: brightness(1.12);
+}
+
+.trend-bar-lost {
+  background: linear-gradient(180deg, #E74C3C 0%, #C0392B 100%);
+  box-shadow: 0 2px 6px rgba(192, 57, 43, 0.25);
+}
+
+.trend-bar-returned {
+  background: linear-gradient(180deg, #4CAF50 0%, #2E7D32 100%);
+  box-shadow: 0 2px 6px rgba(46, 125, 50, 0.25);
+}
+
+.trend-col-label {
+  position: absolute;
+  bottom: -1.85rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--primary);
+  white-space: nowrap;
+}
+
+.trend-val-tooltip {
+  position: absolute;
+  top: -24px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: var(--primary);
+  background: #FFFDF9;
+  border: 1px solid var(--border);
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  white-space: nowrap;
+  z-index: 5;
+}
+
+.trend-bar:hover .trend-val-tooltip {
+  opacity: 1;
+}
+
+.drilldown-item-img {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1.5px solid var(--border);
+  box-shadow: 0 2px 6px rgba(109,76,61,0.08);
+}
+
+
+
 
 

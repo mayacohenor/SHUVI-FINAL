@@ -148,6 +148,22 @@
         <!-- Messages rendered dynamically -->
       </div>
 
+      <!-- Sticky Auto-Notification for Finder Inactivity Timeout (Visible only to finder upon timeout) -->
+      <div class="chat-timeout-sticky-banner" id="chatTimeoutStickyBanner" style="display:none; background:#FFF8EE; border-top:2px solid #D49B55; border-bottom:2px solid #D49B55; padding:1rem 1.25rem; box-shadow:0 6px 18px rgba(109,76,61,0.15); animation:slideUp 0.3s ease;">
+        <div class="timeout-banner-content" style="text-align:right;">
+          <div class="timeout-banner-header" style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.4rem; color:#8C5919; font-weight:800; font-size:0.95rem;">
+            <span style="font-size:1.25rem;">⏳🛡️</span>
+            <span>הודעת מערכת למוצא האבידה:</span>
+          </div>
+          <p class="timeout-banner-text" style="font-size:0.92rem; line-height:1.55; color:var(--text-main); margin-bottom:0.75rem; font-weight:700;">
+            בשל חוסר תגובה מבעל הפריט למעלה משעה, נודה על השארת הפריט האבוד בעמדת השומר בכניסה למוסד הלימודי.
+          </p>
+          <button type="button" class="btn btn-primary" id="chatTimeoutLeftWithGuardBtn" style="background:#6D4C3D; border-color:#6D4C3D; border-radius:9999px; font-weight:800; font-size:0.92rem; padding:0.55rem 1.25rem;">
+            <span>🛡️ השארתי אצל השומר</span>
+          </button>
+        </div>
+      </div>
+
       <!-- Quick Reply Action Chips -->
       <div class="chat-quick-replies" id="chatQuickReplies">
         <button type="button" class="chat-quick-chip" data-msg="השארתי את הפריט בעמדת שומר בית הספר 🛡️">
@@ -194,17 +210,144 @@
     </div>
   </div>
 
-  <!-- Modal: Unrecognized Tag / Scan Error -->
+  <!-- Modal: Unrecognized Tag / Scan Error & Finder Unhappy Path -->
   <div class="modal-overlay" id="scanErrorModal" aria-hidden="true">
-    <div class="modal-card" style="text-align: center; max-width: 440px; padding: 2rem 1.5rem; border-radius: 24px; box-shadow: 0 10px 30px rgba(109, 76, 61, 0.2);">
-      <div style="font-size: 3.2rem; margin-bottom: 0.75rem; line-height: 1;">🔍⚠️</div>
-      <h3 style="font-weight: 800; color: #C0392B; margin-bottom: 0.75rem; font-size: 1.3rem;">תגית לא זוהתה</h3>
-      <div style="font-size: 1rem; line-height: 1.6; color: var(--text-main); background: #FFF7ED; padding: 1.15rem 1rem; border-radius: 16px; border: 1.5px solid #F3DFCE; margin-bottom: 1.5rem; font-weight: 700;">
-        פריט לא קיים במאגר - אנא מסור אותו למזכירות בית הספר או השאר בעמדת השומר
+    <div class="modal-card unrecognized-error-card" style="text-align: center; max-width: 480px; padding: 2rem 1.6rem; border-radius: 24px; box-shadow: 0 12px 36px rgba(109, 76, 61, 0.22); background: #FFFDF9; border: 2px solid var(--border);">
+      <div style="font-size: 3.2rem; margin-bottom: 0.5rem; line-height: 1;">🔍⚠️</div>
+      <h3 style="font-weight: 900; color: #C0392B; margin-bottom: 0.5rem; font-size: 1.35rem;">תגית אינה קיימת במאגר (404)</h3>
+      
+      <div style="font-size: 0.94rem; line-height: 1.55; color: var(--text-main); background: #FFF7ED; padding: 1rem 1.15rem; border-radius: 16px; border: 1.5px solid #F3DFCE; margin-bottom: 1.15rem; font-weight: 600; text-align: right;">
+        פריט זה אינו רשום כרגע במאגר שובי. נודה לעזרתך בדיווח היכן הושאר כדי שצוות בית הספר יוכל לאתרו עבור המשפחה!
       </div>
-      <button type="button" class="btn btn-primary" id="closeScanErrorModalBtn" style="width: 100%; justify-content: center; font-size: 1rem; padding: 0.75rem 1rem;">
-        <span>הבנתי, תודה 👍</span>
+
+      <!-- Live Geolocation capture banner -->
+      <div class="unrecognized-geo-box" id="unrecognizedGeoBox" style="display:flex; align-items:center; gap:0.5rem; background:#FAF5EF; border:1.2px dashed #D49B55; border-radius:12px; padding:0.6rem 0.85rem; font-size:0.84rem; margin-bottom:1.15rem; text-align:right;">
+        <span style="font-size:1.1rem; flex-shrink:0;">📍</span>
+        <span style="color:var(--text-muted);">מיקום סריקה שנקלט: <strong id="unrecognizedLocationText" style="color:var(--primary);">מאתר מיקום נוכחי...</strong></span>
+      </div>
+
+      <!-- Button that reveals the 3 quick-action choices -->
+      <button type="button" class="btn btn-secondary btn-block" id="revealDropoffChoicesBtn" style="font-weight: 800; border: 2px solid var(--secondary); margin-bottom: 0.75rem; background: #FFF9EE; color: #8C5919;">
+        <span>📍 היכן הפריט נמצא עכשיו? (בחר אפשרות דיווח) ▾</span>
       </button>
+
+      <!-- 3 Quick Action Drop-off Choices -->
+      <div class="dropoff-choices-list" id="dropoffChoicesContainer" style="display: none; flex-direction: column; gap: 0.65rem; margin-bottom: 1.25rem;">
+        <button type="button" class="btn btn-dropoff-option" data-status="השארתי את הפריט אצל מזכירות בית הספר">
+          <span class="option-emoji">📬</span>
+          <span class="option-text">השארתי את הפריט אצל מזכירות בית הספר</span>
+        </button>
+
+        <button type="button" class="btn btn-dropoff-option" data-status="השארתי את הפריט בעמדת השומר בכניסה לבית הספר">
+          <span class="option-emoji">🛡️</span>
+          <span class="option-text">השארתי את הפריט בעמדת השומר בכניסה לבית הספר</span>
+        </button>
+
+        <button type="button" class="btn btn-dropoff-option btn-left-as-is" data-status="השארתי את הפריט היכן שמצאתי אותו">
+          <span class="option-emoji">📍</span>
+          <span class="option-text">השארתי את הפריט היכן שמצאתי אותו</span>
+        </button>
+      </div>
+
+      <!-- Action Resolution Confirmation Message -->
+      <div id="unrecognizedReportedSuccessBox" style="display: none; background: #F0FDF4; border: 1.5px solid #BBF7D0; border-radius: 14px; padding: 0.85rem; color: #166534; font-weight: 700; font-size: 0.92rem; margin-bottom: 1rem;">
+        ✓ הדיווח נרשם בהצלחה והועבר ללוח הבקרה המוסדי!
+      </div>
+
+      <button type="button" class="btn btn-primary" id="closeScanErrorModalBtn" style="width: 100%; justify-content: center; font-size: 0.95rem; padding: 0.75rem 1rem;">
+        <span>סגור חלון 👍</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal: Gamified Reward Celebration Banner / Modal -->
+  <div class="modal-overlay" id="gamifiedRewardModal" aria-hidden="true" style="z-index: 10010;">
+    <div class="modal-card gamified-reward-card" style="max-width: 460px; text-align: center; padding: 2.25rem 1.75rem; border-radius: 28px; box-shadow: 0 16px 40px rgba(109, 76, 61, 0.28); background: #FFFDF9; border: 2.5px solid #D49B55; position: relative;">
+      <div class="reward-sparkles-icon" style="margin-bottom: 0.75rem;">
+        <svg width="60" height="60" viewBox="0 0 24 24" fill="#F1C40F" stroke="#B7791F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+      </div>
+
+      <div class="reward-points-badge" style="display: inline-block; background: #FFF5E3; color: #8C5919; border: 2px dashed #D49B55; border-radius: 9999px; font-weight: 900; font-size: 1.15rem; padding: 0.4rem 1.35rem; margin-bottom: 0.85rem; box-shadow: 0 3px 8px rgba(212, 155, 85, 0.25);">
+        +10 נקודות קארמה! 🌟
+      </div>
+
+      <h3 style="font-weight: 900; color: var(--primary); font-size: 1.4rem; margin-bottom: 0.5rem;">כל הכבוד! צברת 10 נקודות קארמה.</h3>
+      <p style="font-size: 0.95rem; line-height: 1.5; color: var(--text-muted); margin-bottom: 1.25rem;">
+        תודה ענקית על עזרתך בהשבת הפריט — מעשה טוב שמשמח ילד ומשפחה! ❤️
+      </p>
+
+      <!-- Guest vs Registered Notice -->
+      <div class="reward-cta-box" id="rewardCtaBox" style="background: #FAF5EF; border-radius: 16px; border: 1.5px solid var(--border); padding: 1rem 1.1rem; margin-bottom: 1.35rem; font-size: 0.88rem; line-height: 1.5; text-align: right;">
+        <p id="rewardCtaText" style="color: var(--text-main); font-weight: 600; margin-bottom: 0.5rem;">
+          הנקודות שלך נשמרות במכשיר. רוצה לתרום אותן לשכבה? 
+          <a href="/login.html" class="reward-login-link" style="color: #C0392B; font-weight: 800; text-decoration: underline;">התחבר עכשיו ➔</a>
+        </p>
+        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed var(--border); padding-top: 0.5rem; font-size: 0.82rem; color: var(--text-muted);">
+          <span>סך נקודות הקארמה שלך:</span>
+          <strong id="rewardTotalScoreVal" style="color: var(--primary); font-size: 1.05rem;">10 נקודות</strong>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-primary btn-block" id="closeRewardModalBtn" style="font-size: 1rem; padding: 0.75rem 1.25rem;">
+        <span>סיום וחזרה 👍</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal: Item Full Details (מודל פרטי חפץ מלא) -->
+  <div class="modal-overlay" id="itemFullDetailsModal" aria-hidden="true">
+    <div class="modal-card item-full-details-card" style="max-width: 520px; border-radius: 24px; padding: 1.75rem; background: #FFFDF9; border: 2px solid var(--border); box-shadow: 0 12px 36px rgba(109, 76, 61, 0.22);">
+      <div class="modal-header" style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1rem; border-bottom:1.5px dashed var(--border); padding-bottom:0.75rem;">
+        <div>
+          <h3 id="fullDetailsItemName" style="font-weight: 900; color: var(--primary); font-size: 1.35rem; margin-bottom: 0.25rem;">פרטי פריט</h3>
+          <span class="badge" id="fullDetailsStatusBadge">סטטוס</span>
+        </div>
+        <button type="button" class="modal-close" id="closeItemFullDetailsModalBtn" aria-label="סגור חלון">&times;</button>
+      </div>
+
+      <div class="item-full-details-body">
+        <!-- Image Gallery with Swipeable/Clickable Carousel -->
+        <div class="full-details-gallery-wrapper" id="fullDetailsGalleryWrapper" style="margin-bottom: 1.15rem; position: relative;">
+          <!-- Injected dynamically -->
+        </div>
+
+        <!-- Meta Grid -->
+        <div class="full-details-meta-grid" style="background:#FAF5EF; border-radius:16px; border:1.5px solid var(--border); padding:1rem; margin-bottom:1.25rem; font-size:0.88rem; line-height:1.6;">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.6rem;">
+            <div>🏷️ קוד: <strong id="fullDetailsTrackingCode">-</strong></div>
+            <div>🧸 שייך ל: <strong id="fullDetailsChildName">-</strong></div>
+            <div>📂 קטגוריה: <strong id="fullDetailsCategory">-</strong></div>
+            <div>🏫 בית ספר: <strong id="fullDetailsSchoolName">-</strong></div>
+          </div>
+          <div id="fullDetailsLastLocationRow" style="margin-top:0.5rem; border-top:1px dashed var(--border); padding-top:0.4rem; display:none;">
+            📍 מיקום אחרון: <strong id="fullDetailsLastLocationVal">-</strong>
+          </div>
+        </div>
+
+        <!-- Scrollable Timeline (Newest to Oldest) -->
+        <div class="full-details-timeline-section" style="margin-bottom: 1.25rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
+            <h4 style="font-weight:800; color:var(--primary); font-size:1.05rem;">⏱️ היסטוריית פריט וסריקות</h4>
+            <span style="font-size:0.78rem; color:var(--text-muted); background:#FAF5EF; padding:0.2rem 0.5rem; border-radius:9999px;">מהחדש לישן</span>
+          </div>
+          <div class="timeline-scroll-box" style="max-height: 200px; overflow-y: auto; padding-left: 0.5rem; padding-right: 0.5rem;">
+            <div class="timeline-container-vertical" id="fullDetailsTimelineList">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="display:flex; gap:0.75rem; justify-content:flex-end;">
+        <button type="button" class="btn btn-primary btn-chat-trigger" id="fullDetailsChatBtn">
+          <span>💬 פתח צ'אט אנונימי</span>
+        </button>
+        <button type="button" class="btn btn-secondary" id="closeFullDetailsBottomBtn">
+          <span>סגור</span>
+        </button>
+      </div>
     </div>
   </div>
 

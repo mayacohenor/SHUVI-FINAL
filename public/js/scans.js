@@ -996,6 +996,171 @@ function renderFilteredItems() {
   attachStatusDropdownListeners();
   attachCarouselListeners();
   attachHistoryListeners();
+  attachCardClickListeners();
+}
+
+// Attach Card Click to open Item Details Modal
+function attachCardClickListeners() {
+  document.querySelectorAll('.item-card').forEach(card => {
+    card.style.cursor = 'pointer';
+    card.addEventListener('click', (e) => {
+      // Ignore click if it originated from interactive buttons or dropdowns
+      if (e.target.closest('button, .carousel-arrow, .badge-status-btn, .status-dropdown-menu, .btn-toggle-history, a, input, select')) {
+        return;
+      }
+      const itemId = card.dataset.id;
+      const item = cachedItems.find(i => String(i.id) === String(itemId));
+      if (item) {
+        openItemFullDetailsModal(item);
+      }
+    });
+  });
+
+  // Modal close buttons
+  document.getElementById('closeItemFullDetailsModalBtn')?.addEventListener('click', () => {
+    document.getElementById('itemFullDetailsModal')?.classList.remove('active');
+  });
+  document.getElementById('closeFullDetailsBottomBtn')?.addEventListener('click', () => {
+    document.getElementById('itemFullDetailsModal')?.classList.remove('active');
+  });
+}
+
+function openItemFullDetailsModal(item) {
+  const modal = document.getElementById('itemFullDetailsModal');
+  if (!modal) return;
+
+  document.getElementById('fullDetailsItemName').textContent = item.name || 'חפץ אישי';
+
+  const badgeEl = document.getElementById('fullDetailsStatusBadge');
+  if (badgeEl) {
+    badgeEl.className = `badge ${getStatusBadgeClass(item.status)}`;
+    badgeEl.textContent = translateStatus(item.status);
+  }
+
+  document.getElementById('fullDetailsTrackingCode').textContent = item.tracking_code || '-';
+  
+  const child = cachedChildren.find(c => c.id === (item.child_id || item.user_id));
+  const parentLastName = getParentLastName();
+  let childDisplayName = child ? formatChildDisplayName(child, parentLastName) : (item.child_name || item.owner_name || 'תלמיד/ה');
+  document.getElementById('fullDetailsChildName').textContent = childDisplayName;
+  
+  document.getElementById('fullDetailsCategory').textContent = item.category || 'כללי';
+  document.getElementById('fullDetailsSchoolName').textContent = item.school_name || 'בית ספר יסודי אלון';
+
+  const locRow = document.getElementById('fullDetailsLastLocationRow');
+  const locVal = document.getElementById('fullDetailsLastLocationVal');
+  let lastLoc = item.lastLocation || item.lastSeenAddress || item.last_location || item.last_seen_address;
+  if (!lastLoc) {
+    try {
+      const savedLoc = localStorage.getItem(`shuvi_loc_${item.id}`) || localStorage.getItem(`shuvi_loc_code_${item.tracking_code}`);
+      if (savedLoc) {
+        const parsed = JSON.parse(savedLoc);
+        if (parsed?.address) lastLoc = parsed.address;
+      }
+    } catch (e) {}
+  }
+
+  if (lastLoc && locRow && locVal) {
+    locRow.style.display = 'block';
+    locVal.textContent = lastLoc;
+  } else if (locRow) {
+    locRow.style.display = 'none';
+  }
+
+  // Gallery: Only real uploaded images (NO fake images!)
+  const galleryWrapper = document.getElementById('fullDetailsGalleryWrapper');
+  const images = (item.images && item.images.length > 0)
+    ? item.images
+    : (item.image_url ? [item.image_url] : []);
+
+  if (images.length === 0) {
+    galleryWrapper.innerHTML = `
+      <div style="text-align:center; padding:2rem; background:#FAF5EF; border-radius:18px; border:1.5px dashed var(--border);">
+        <div style="font-size:2.5rem; margin-bottom:0.35rem;">🎒</div>
+        <p style="color:var(--text-muted); font-size:0.88rem; font-weight:700;">לא הועלו תמונות עבור פריט זה</p>
+      </div>
+    `;
+  } else if (images.length === 1) {
+    galleryWrapper.innerHTML = `
+      <img src="${images[0]}" alt="${item.name}" style="width:100%; height:230px; object-fit:cover; border-radius:18px; border:2px solid var(--border); box-shadow:var(--shadow);">
+    `;
+  } else {
+    // Multi-image carousel
+    galleryWrapper.innerHTML = `
+      <div class="full-modal-carousel-track" data-current-index="0" style="position:relative; width:100%; height:230px; overflow:hidden; border-radius:18px; border:2px solid var(--border); box-shadow:var(--shadow);">
+        ${images.map((img, i) => `
+          <img src="${img}" alt="${item.name} - ${i+1}" class="full-modal-carousel-img ${i === 0 ? 'active' : ''}" data-index="${i}" style="width:100%; height:100%; object-fit:cover; position:absolute; top:0; left:0; opacity:${i===0?1:0}; transition:opacity 0.3s ease;">
+        `).join('')}
+        <button type="button" class="carousel-arrow carousel-arrow-prev full-carousel-prev" title="הקודם" style="position:absolute; top:50%; right:12px; transform:translateY(-50%); background:rgba(255,255,255,0.9); border:1.5px solid var(--border); width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:1.1rem; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,0.15);">›</button>
+        <button type="button" class="carousel-arrow carousel-arrow-next full-carousel-next" title="הבא" style="position:absolute; top:50%; left:12px; transform:translateY(-50%); background:rgba(255,255,255,0.9); border:1.5px solid var(--border); width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:1.1rem; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,0.15);">‹</button>
+        <div class="full-carousel-counter" style="position:absolute; bottom:10px; right:12px; background:rgba(109,76,61,0.85); color:#fff; font-size:0.75rem; font-weight:800; padding:0.2rem 0.6rem; border-radius:9999px;">
+          <span class="full-carousel-idx">1</span>/${images.length}
+        </div>
+      </div>
+    `;
+
+    // Hook carousel buttons
+    const prevBtn = galleryWrapper.querySelector('.full-carousel-prev');
+    const nextBtn = galleryWrapper.querySelector('.full-carousel-next');
+    const imgs = galleryWrapper.querySelectorAll('.full-modal-carousel-img');
+    const idxEl = galleryWrapper.querySelector('.full-carousel-idx');
+
+    let curIdx = 0;
+    const updateSlide = (newIdx) => {
+      imgs[curIdx].style.opacity = '0';
+      imgs[curIdx].classList.remove('active');
+      curIdx = (newIdx + images.length) % images.length;
+      imgs[curIdx].style.opacity = '1';
+      imgs[curIdx].classList.add('active');
+      if (idxEl) idxEl.textContent = curIdx + 1;
+    };
+
+    prevBtn?.addEventListener('click', (e) => { e.stopPropagation(); updateSlide(curIdx - 1); });
+    nextBtn?.addEventListener('click', (e) => { e.stopPropagation(); updateSlide(curIdx + 1); });
+  }
+
+  // Timeline (ordered Newest to Oldest)
+  const timelineContainer = document.getElementById('fullDetailsTimelineList');
+  let historyEvents = [];
+  if (Array.isArray(item.history) && item.history.length > 0) {
+    historyEvents = [...item.history].reverse(); // newest first
+  } else {
+    historyEvents = [
+      {
+        status: translateStatus(item.status),
+        date: new Date().toLocaleDateString('he-IL'),
+        note: 'עדכון סטטוס נוכחי במערכת',
+        location: lastLoc
+      },
+      {
+        status: 'נרשם במערכת',
+        date: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toLocaleDateString('he-IL'),
+        note: 'רישום פריט ראשוני ושיוך תגית חכמה',
+        location: 'בית ספר יסודי אלון'
+      }
+    ];
+  }
+
+  if (timelineContainer) {
+    timelineContainer.innerHTML = `
+      <div style="position:relative; padding-right:1.75rem;">
+        <div style="position:absolute; top:8px; bottom:8px; right:7px; width:2px; background:#D49B55; opacity:0.5;"></div>
+        ${historyEvents.map((ev) => `
+          <div style="position:relative; margin-bottom:1rem;">
+            <div style="position:absolute; right:-1.55rem; top:3px; width:12px; height:12px; border-radius:50%; background:#D49B55; border:2px solid #FFFDF9; box-shadow:0 0 0 2px #D49B55;"></div>
+            <div style="display:flex; justify-content:space-between; align-items:baseline;">
+              <strong style="color:var(--primary); font-size:0.92rem;">${escapeHtml(ev.status)}</strong>
+              <span style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">${escapeHtml(ev.date || '')}</span>
+            </div>
+            ${ev.location ? `<div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.15rem;">📍 מיקום: ${escapeHtml(ev.location)}</div>` : ''}
+            ${ev.note ? `<div style="font-size:0.82rem; color:var(--text-main); margin-top:0.2rem; background:#FAF5EF; padding:0.25rem 0.5rem; border-radius:6px;">${escapeHtml(ev.note)}</div>` : ''}
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  modal.classList.add('active');
 }
 
 // Carousel Navigation Listeners

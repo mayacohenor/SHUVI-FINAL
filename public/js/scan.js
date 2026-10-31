@@ -3,6 +3,21 @@ import { API, AuthState, showToast, setupNavigation } from './api.js';
 let videoStream = null;
 let cameraScanTimeout = null;
 
+// Unrecognized tag & abandonment tracking state
+let unrecognizedCapturedLocation = 'רחוב הרצל 58, תל אביב';
+let hasResolvedUnrecognizedIncident = false;
+let unrecognizedScanTimestamp = null;
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   // Setup global RTL navigation and off-canvas drawer with 'scan' active
   setupNavigation('scan');
@@ -79,6 +94,103 @@ function setupScanEventListeners() {
   document.getElementById('closeScanErrorModalBtn')?.addEventListener('click', closeScanErrorModal);
   document.getElementById('scanErrorModal')?.addEventListener('click', (e) => {
     if (e.target.id === 'scanErrorModal') closeScanErrorModal();
+  });
+
+  // Reveal dropoff choices button
+  document.getElementById('revealDropoffChoicesBtn')?.addEventListener('click', () => {
+    const container = document.getElementById('dropoffChoicesContainer');
+    if (container) {
+      container.style.display = 'flex';
+      container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  });
+
+  // Dropoff option choices click
+  document.querySelectorAll('.btn-dropoff-option').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const status = btn.dataset.status;
+      hasResolvedUnrecognizedIncident = true;
+      recordUnregisteredItemIncident(status, unrecognizedCapturedLocation, false);
+
+      const successBox = document.getElementById('unrecognizedReportedSuccessBox');
+      const choicesContainer = document.getElementById('dropoffChoicesContainer');
+      const revealBtn = document.getElementById('revealDropoffChoicesBtn');
+
+      if (successBox) successBox.style.display = 'block';
+      if (choicesContainer) choicesContainer.style.display = 'none';
+      if (revealBtn) revealBtn.style.display = 'none';
+
+      // Award +10 Karma points and display reward celebration
+      const reward = awardKarmaPoints({ schoolId: 1, classGrade: "ד'2" });
+      setTimeout(() => {
+        closeScanErrorModal();
+        showGamifiedRewardModal(reward);
+      }, 700);
+    });
+  });
+
+  // Gamified Reward Modal Close
+  document.getElementById('closeRewardModalBtn')?.addEventListener('click', () => {
+    document.getElementById('gamifiedRewardModal')?.classList.remove('active');
+  });
+
+  // Item Full Details Modal Close
+  document.getElementById('closeItemFullDetailsModalBtn')?.addEventListener('click', () => {
+    document.getElementById('itemFullDetailsModal')?.classList.remove('active');
+  });
+  document.getElementById('closeFullDetailsBottomBtn')?.addEventListener('click', () => {
+    document.getElementById('itemFullDetailsModal')?.classList.remove('active');
+  });
+
+  // Auto-abandonment event listeners (beforeunload & visibilitychange)
+  window.addEventListener('beforeunload', () => handleUnrecognizedAbandonment(true));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      handleUnrecognizedAbandonment(false);
+    }
+  });
+
+  // Chat Inactivity Timeout Resolution Action (Left at Guard)
+  document.getElementById('chatTimeoutLeftWithGuardBtn')?.addEventListener('click', async () => {
+    if (!currentScannedItem) return;
+
+    // Update item's status in mock DB / LocalStorage to 'Left at Guard'
+    localStorage.setItem(`shuvi_status_${currentScannedItem.id}`, 'Left at Guard');
+    localStorage.setItem(`shuvi_status_code_${currentScannedItem.tracking_code}`, 'Left at Guard');
+
+    try {
+      if (AuthState.getToken()) {
+        await API.patch(`/items/${currentScannedItem.id}/status`, {
+          status: 'Waiting for return',
+          location_details: 'עמדת שומר בית הספר'
+        }).catch(e => console.warn('Patch item status fallback:', e.message));
+      }
+
+      await API.post('/items/scan', {
+        tracking_code: currentScannedItem.tracking_code,
+        scanner_method: 'chat',
+        scan_action: 'waiting',
+        location_details: 'עמדת שומר בית הספר'
+      }).catch(e => console.warn('Scan log fallback:', e.message));
+    } catch (e) {
+      console.warn('Backend update error:', e);
+    }
+
+    if (chatInactivityTimer) {
+      clearTimeout(chatInactivityTimer);
+      chatInactivityTimer = null;
+    }
+
+    document.getElementById('anonymousChatModal')?.classList.remove('active');
+    const banner = document.getElementById('chatTimeoutStickyBanner');
+    if (banner) banner.style.display = 'none';
+
+    showToast('תודה רבה! הפריט עודכן שהושאר בעמדת השומר בכניסה למוסד 🛡️', 'success');
+
+    const reward = awardKarmaPoints({ schoolId: currentScannedItem.school_id, classGrade: currentScannedItem.class_grade || "ד'2" });
+    showGamifiedRewardModal(reward);
+
+    loadHistory();
   });
 
   // Anonymous Chat Modal Listeners
@@ -177,18 +289,194 @@ function setupScanEventListeners() {
   });
 }
 
-// Show & Close Styled Retro Scan Error Modal
+// ========================================================
+// 1. UNRECOGNIZED TAGS & AUTO-ABANDONMENT (UNHAPPY PATH)
+// ========================================================
 function showScanErrorModal(message = 'פריט לא קיים במאגר - אנא מסור אותו למזכירות בית הספר או השאר בעמדת השומר') {
   const modal = document.getElementById('scanErrorModal');
-  if (modal) {
-    modal.classList.add('active');
-  }
+  if (!modal) return;
+
+  hasResolvedUnrecognizedIncident = false;
+  unrecognizedScanTimestamp = new Date().toISOString();
+
+  // Reset UI within modal
+  const choicesContainer = document.getElementById('dropoffChoicesContainer');
+  const revealBtn = document.getElementById('revealDropoffChoicesBtn');
+  const successBox = document.getElementById('unrecognizedReportedSuccessBox');
+  const locText = document.getElementById('unrecognizedLocationText');
+
+  if (choicesContainer) choicesContainer.style.display = 'none';
+  if (revealBtn) revealBtn.style.display = 'block';
+  if (successBox) successBox.style.display = 'none';
+  if (locText) locText.textContent = 'מאתר מיקום נוכחי... ⏳';
+
+  modal.classList.add('active');
   showToast(message, 'error');
+
+  // Immediately capture user's geolocation & reverse geocode to address
+  captureGeolocationForUnrecognized();
+}
+
+function captureGeolocationForUnrecognized() {
+  const locText = document.getElementById('unrecognizedLocationText');
+  const fallback = 'רחוב הרצל 58, תל אביב';
+
+  if (!navigator.geolocation) {
+    unrecognizedCapturedLocation = fallback;
+    if (locText) locText.textContent = fallback;
+    return;
+  }
+
+  let resolved = false;
+  const timer = setTimeout(() => {
+    if (!resolved) {
+      resolved = true;
+      unrecognizedCapturedLocation = fallback;
+      if (locText) locText.textContent = fallback;
+    }
+  }, 2200);
+
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      if (resolved) return;
+      resolved = true;
+      clearTimeout(timer);
+      const address = reverseGeocodeCoords(pos.coords.latitude, pos.coords.longitude) || fallback;
+      unrecognizedCapturedLocation = address;
+      if (locText) locText.textContent = address;
+    },
+    (err) => {
+      if (resolved) return;
+      resolved = true;
+      clearTimeout(timer);
+      unrecognizedCapturedLocation = fallback;
+      if (locText) locText.textContent = fallback;
+    },
+    { timeout: 2200, maximumAge: 60000, enableHighAccuracy: false }
+  );
+}
+
+function recordUnregisteredItemIncident(status, location, isBeacon = false) {
+  const effectiveLoc = location || unrecognizedCapturedLocation || 'רחוב הרצל 58, תל אביב';
+  const effectiveDate = unrecognizedScanTimestamp || new Date().toISOString();
+  const id = Math.floor(Math.random() * 900000) + 100000;
+
+  const record = {
+    id,
+    scanDate: effectiveDate,
+    location: effectiveLoc,
+    status
+  };
+
+  try {
+    let items = [];
+    const raw = localStorage.getItem('shuvi_unregistered_items');
+    if (raw) items = JSON.parse(raw);
+    items.unshift(record);
+    localStorage.setItem('shuvi_unregistered_items', JSON.stringify(items));
+  } catch (e) {
+    console.warn('LocalStorage error on unregistered items:', e);
+  }
+
+  const payload = {
+    location: effectiveLoc,
+    status,
+    scanDate: effectiveDate
+  };
+
+  if (isBeacon && navigator.sendBeacon) {
+    const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+    navigator.sendBeacon('/api/unregistered-items', blob);
+  } else {
+    API.post('/unregistered-items', payload).catch(e => console.warn('Sync unregistered item error:', e.message));
+  }
+
+  return record;
+}
+
+function handleUnrecognizedAbandonment(isUnload = false) {
+  const modal = document.getElementById('scanErrorModal');
+  if (modal && modal.classList.contains('active') && !hasResolvedUnrecognizedIncident) {
+    hasResolvedUnrecognizedIncident = true;
+    console.log('Unrecognized scan modal abandoned: auto-recording as "השארתי את הפריט היכן שמצאתי אותו"');
+    recordUnregisteredItemIncident('השארתי את הפריט היכן שמצאתי אותו', unrecognizedCapturedLocation, isUnload);
+  }
 }
 
 function closeScanErrorModal() {
   document.getElementById('scanErrorModal')?.classList.remove('active');
 }
+
+// ========================================================
+// 2. GAMIFICATION & KARMA REWARDS (+10 Points)
+// ========================================================
+function awardKarmaPoints({ schoolId = 1, classGrade = "ד'2" } = {}) {
+  const user = AuthState.getUser();
+  const isGuest = !user || user.role === 'anonymous' || user.role === 'Guest';
+  const POINTS = 10;
+
+  if (isGuest) {
+    const current = parseInt(localStorage.getItem('shuvi_guest_karma') || '0', 10);
+    const updated = current + POINTS;
+    localStorage.setItem('shuvi_guest_karma', updated);
+    return {
+      isGuest: true,
+      added: POINTS,
+      total: updated,
+      classGrade
+    };
+  } else {
+    const current = parseInt(user.karma_points || user.points || '0', 10);
+    const updated = current + POINTS;
+    user.karma_points = updated;
+    user.points = updated;
+    AuthState.setUser(user);
+    localStorage.setItem('shuvi_user', JSON.stringify(user));
+
+    const effectiveClass = user.grade_class || user.class_grade || classGrade || "כיתה ד'2";
+    let scores = {};
+    try {
+      scores = JSON.parse(localStorage.getItem('shuvi_class_scores') || '{}');
+    } catch (e) {}
+    scores[effectiveClass] = (scores[effectiveClass] || 0) + POINTS;
+    localStorage.setItem('shuvi_class_scores', JSON.stringify(scores));
+
+    return {
+      isGuest: false,
+      added: POINTS,
+      total: updated,
+      classGrade: effectiveClass
+    };
+  }
+}
+
+function showGamifiedRewardModal(reward) {
+  const modal = document.getElementById('gamifiedRewardModal');
+  const ctaText = document.getElementById('rewardCtaText');
+  const totalVal = document.getElementById('rewardTotalScoreVal');
+  if (!modal) return;
+
+  if (totalVal) {
+    totalVal.textContent = `${reward.total} נקודות`;
+  }
+
+  if (ctaText) {
+    if (reward.isGuest) {
+      ctaText.innerHTML = `הנקודות שלך נשמרות במכשיר. רוצה לתרום אותן לשכבה? <a href="/login.html" class="reward-login-link" style="color:#C0392B; font-weight:800; text-decoration:underline;">התחבר עכשיו ➔</a>`;
+    } else {
+      ctaText.innerHTML = `הנקודות שלך נתרמו בהצלחה ל<strong>${reward.classGrade}</strong>! תודה על שותפות בהשבה הביתה ❤️`;
+    }
+  }
+
+  modal.classList.add('active');
+  showToast('+10 נקודות קארמה נוספו לחשבונך! 🌟', 'success');
+}
+
+// Chat Inactivity Timer for Finder Timeout Edge-case
+// Production requirement: 1 hour (3,600,000 milliseconds)
+// Development/Testing requirement: 15 seconds (15,000 milliseconds)
+const CHAT_INACTIVITY_TIMEOUT_MS = 15000; // 15 seconds for verification (Production: 3600000 = 1 hour)
+let chatInactivityTimer = null;
 
 // Randomized Mock Scanning with 25% failure chance & error state
 function triggerRandomMockScan(method = 'camera') {
@@ -434,6 +722,33 @@ function openAnonymousChatModal(item, locationAddress) {
 
   renderChatMessages(messages);
 
+  // Reset and start chat inactivity timer (1 hour in production, 15s in testing)
+  if (chatInactivityTimer) {
+    clearTimeout(chatInactivityTimer);
+    chatInactivityTimer = null;
+  }
+  const timeoutBanner = document.getElementById('chatTimeoutStickyBanner');
+  if (timeoutBanner) timeoutBanner.style.display = 'none';
+
+  // Inactivity Condition: Start timer if no incoming message from item owner
+  const hasOwnerReplied = messages.some(m => m.sender === 'owner');
+  if (!hasOwnerReplied) {
+    console.log(`[Chat Timeout] Starting timer (${CHAT_INACTIVITY_TIMEOUT_MS / 1000}s) waiting for owner reply...`);
+    chatInactivityTimer = setTimeout(() => {
+      const chatModal = document.getElementById('anonymousChatModal');
+      if (chatModal && chatModal.classList.contains('active')) {
+        const currentMsgs = JSON.parse(localStorage.getItem(storageKey) || '[]');
+        if (!currentMsgs.some(m => m.sender === 'owner')) {
+          if (timeoutBanner) {
+            timeoutBanner.style.display = 'block';
+            timeoutBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+          showToast('בשל חוסר תגובה מבעל הפריט למעלה משעה, נודה על השארת הפריט בעמדת השומר', 'info');
+        }
+      }
+    }, CHAT_INACTIVITY_TIMEOUT_MS);
+  }
+
   modal?.classList.add('active');
   setTimeout(() => input?.focus(), 250);
 }
@@ -494,8 +809,15 @@ function sendChatMessage(text) {
   localStorage.setItem(storageKey, JSON.stringify(messages));
   renderChatMessages(messages);
 
-  // Simulate realistic parent response after 1.4 seconds
+  // Simulate realistic parent response after 25 seconds (giving the 15s timeout room to fire if waiting)
   setTimeout(() => {
+    if (chatInactivityTimer) {
+      clearTimeout(chatInactivityTimer);
+      chatInactivityTimer = null;
+    }
+    const banner = document.getElementById('chatTimeoutStickyBanner');
+    if (banner) banner.style.display = 'none';
+
     const parentReply = {
       id: 'msg-parent-' + Date.now(),
       sender: 'owner',
@@ -506,7 +828,7 @@ function sendChatMessage(text) {
     messages.push(parentReply);
     localStorage.setItem(storageKey, JSON.stringify(messages));
     renderChatMessages(messages);
-  }, 1400);
+  }, 25000);
 }
 
 // Handle Scanned Item Code (Camera, NFC or Manual)
@@ -572,13 +894,24 @@ async function handleScannedCode(code, method) {
     // 1. Mark as returned to secretariat
     document.getElementById('reportItemReturnedBtn')?.addEventListener('click', async () => {
       try {
+        await API.post('/items/scan', {
+          tracking_code: item.tracking_code,
+          scanner_method: 'camera',
+          scan_action: 'waiting',
+          location_details: 'מזכירות בית הספר'
+        }).catch(e => console.warn('Scan log fallback:', e.message));
+
         await API.patch(`/items/${item.id}/status`, { 
           status: 'Waiting for return',
           location_details: 'מזכירות בית הספר'
-        });
-        showToast('תודה רבה! המערכת עדכנה שהפריט ממתין להשבה במזכירות 🏡', 'success');
+        }).catch(e => console.warn('Item status patch fallback:', e.message));
+
         modal?.classList.remove('active');
         loadHistory();
+
+        // Award +10 Karma points and display gamified reward celebration
+        const reward = awardKarmaPoints({ schoolId: item.school_id, classGrade: item.class_grade || "ד'2" });
+        showGamifiedRewardModal(reward);
       } catch (err) {
         showToast(err.message, 'error');
       }
@@ -587,14 +920,26 @@ async function handleScannedCode(code, method) {
     // 2. Mark as left at school guard
     document.getElementById('reportLeftWithGuardBtn')?.addEventListener('click', async () => {
       try {
+        await API.post('/items/scan', {
+          tracking_code: item.tracking_code,
+          scanner_method: 'camera',
+          scan_action: 'waiting',
+          location_details: 'עמדת שומר בית הספר'
+        }).catch(e => console.warn('Scan log fallback:', e.message));
+
+        saveItemLocationRecord(item.id, item.tracking_code, 'עמדת שומר בית הספר', 'Waiting for return');
+
         await API.patch(`/items/${item.id}/status`, { 
           status: 'Waiting for return',
           location_details: 'עמדת שומר בית הספר'
-        });
-        saveItemLocationRecord(item.id, item.tracking_code, 'עמדת שומר בית הספר', 'Waiting for return');
-        showToast('תודה רבה! עודכן שהפריט הושאר בבטחה בעמדת שומר בית הספר 🛡️', 'success');
+        }).catch(e => console.warn('Item status patch fallback:', e.message));
+
         modal?.classList.remove('active');
         loadHistory();
+
+        // Award +10 Karma points and display gamified reward celebration
+        const reward = awardKarmaPoints({ schoolId: item.school_id, classGrade: item.class_grade || "ד'2" });
+        showGamifiedRewardModal(reward);
       } catch (err) {
         showToast(err.message, 'error');
       }
@@ -639,7 +984,7 @@ async function loadHistory() {
     }
 
     container.innerHTML = history.map(log => `
-      <div class="history-item">
+      <div class="history-item clickable-history-card" data-code="${log.tag_id || log.tracking_code || ''}" role="button" tabindex="0" title="לחץ לצפייה בפרטי הפריט המלאים">
         <div>
           <strong style="font-size:1.02rem; display:block; color:var(--primary); font-weight:800;">${log.item_name || 'פריט מערכת'}</strong>
           <span style="font-size:0.82rem; color:var(--text-muted);">
@@ -656,9 +1001,161 @@ async function loadHistory() {
         </div>
       </div>
     `).join('');
+
+    // Attach click listener to history cards to open Item Full Details Modal
+    container.querySelectorAll('.clickable-history-card').forEach(card => {
+      card.addEventListener('click', async () => {
+        const code = card.dataset.code;
+        if (!code) return;
+        try {
+          showToast(`טוען פרטי פריט ${code}...`, 'info');
+          const res = await API.get(`/items/code/${encodeURIComponent(code)}`);
+          if (res.data) {
+            openItemFullDetailsModal(res.data);
+          }
+        } catch (e) {
+          console.warn('Could not load full item from code:', e);
+        }
+      });
+    });
   } catch (err) {
     container.innerHTML = `<div style="color:red; text-align:center;">שגיאה בטעינת היסטוריה: ${err.message}</div>`;
   }
+}
+
+// ========================================================
+// 3. ITEM FULL DETAILS MODAL (גלריה, היסטוריה וצ'אט)
+// ========================================================
+function openItemFullDetailsModal(item) {
+  const modal = document.getElementById('itemFullDetailsModal');
+  if (!modal) return;
+
+  document.getElementById('fullDetailsItemName').textContent = item.name || 'חפץ אישי';
+
+  const badgeEl = document.getElementById('fullDetailsStatusBadge');
+  if (badgeEl) {
+    badgeEl.className = `badge ${getStatusBadgeClass(item.status)}`;
+    badgeEl.textContent = translateStatus(item.status);
+  }
+
+  document.getElementById('fullDetailsTrackingCode').textContent = item.tracking_code || '-';
+  document.getElementById('fullDetailsChildName').textContent = item.child_name || item.owner_name || 'תלמיד/ה';
+  document.getElementById('fullDetailsCategory').textContent = item.category || 'כללי';
+  document.getElementById('fullDetailsSchoolName').textContent = item.school_name || 'בית ספר יסודי אלון';
+
+  const locRow = document.getElementById('fullDetailsLastLocationRow');
+  const locVal = document.getElementById('fullDetailsLastLocationVal');
+  const lastLoc = item.last_location || item.lastLocation || item.last_seen_address;
+  if (lastLoc && locRow && locVal) {
+    locRow.style.display = 'block';
+    locVal.textContent = lastLoc;
+  } else if (locRow) {
+    locRow.style.display = 'none';
+  }
+
+  // Gallery: Only real uploaded images (NO fake images!)
+  const galleryWrapper = document.getElementById('fullDetailsGalleryWrapper');
+  const images = (item.images && item.images.length > 0)
+    ? item.images
+    : (item.image_url ? [item.image_url] : []);
+
+  if (images.length === 0) {
+    galleryWrapper.innerHTML = `
+      <div style="text-align:center; padding:2rem; background:#FAF5EF; border-radius:18px; border:1.5px dashed var(--border);">
+        <div style="font-size:2.5rem; margin-bottom:0.35rem;">🎒</div>
+        <p style="color:var(--text-muted); font-size:0.88rem; font-weight:700;">לא הועלו תמונות עבור פריט זה</p>
+      </div>
+    `;
+  } else if (images.length === 1) {
+    galleryWrapper.innerHTML = `
+      <img src="${images[0]}" alt="${item.name}" style="width:100%; height:230px; object-fit:cover; border-radius:18px; border:2px solid var(--border); box-shadow:var(--shadow);">
+    `;
+  } else {
+    // Multi-image carousel
+    galleryWrapper.innerHTML = `
+      <div class="full-modal-carousel-track" data-current-index="0" style="position:relative; width:100%; height:230px; overflow:hidden; border-radius:18px; border:2px solid var(--border); box-shadow:var(--shadow);">
+        ${images.map((img, i) => `
+          <img src="${img}" alt="${item.name} - ${i+1}" class="full-modal-carousel-img ${i === 0 ? 'active' : ''}" data-index="${i}" style="width:100%; height:100%; object-fit:cover; position:absolute; top:0; left:0; opacity:${i===0?1:0}; transition:opacity 0.3s ease;">
+        `).join('')}
+        <button type="button" class="carousel-arrow carousel-arrow-prev full-carousel-prev" title="הקודם" style="position:absolute; top:50%; right:12px; transform:translateY(-50%); background:rgba(255,255,255,0.9); border:1.5px solid var(--border); width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:1.1rem; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,0.15);">›</button>
+        <button type="button" class="carousel-arrow carousel-arrow-next full-carousel-next" title="הבא" style="position:absolute; top:50%; left:12px; transform:translateY(-50%); background:rgba(255,255,255,0.9); border:1.5px solid var(--border); width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:1.1rem; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,0.15);">‹</button>
+        <div class="full-carousel-counter" style="position:absolute; bottom:10px; right:12px; background:rgba(109,76,61,0.85); color:#fff; font-size:0.75rem; font-weight:800; padding:0.2rem 0.6rem; border-radius:9999px;">
+          <span class="full-carousel-idx">1</span>/${images.length}
+        </div>
+      </div>
+    `;
+
+    // Hook carousel buttons
+    const prevBtn = galleryWrapper.querySelector('.full-carousel-prev');
+    const nextBtn = galleryWrapper.querySelector('.full-carousel-next');
+    const imgs = galleryWrapper.querySelectorAll('.full-modal-carousel-img');
+    const idxEl = galleryWrapper.querySelector('.full-carousel-idx');
+
+    let curIdx = 0;
+    const updateSlide = (newIdx) => {
+      imgs[curIdx].style.opacity = '0';
+      imgs[curIdx].classList.remove('active');
+      curIdx = (newIdx + images.length) % images.length;
+      imgs[curIdx].style.opacity = '1';
+      imgs[curIdx].classList.add('active');
+      if (idxEl) idxEl.textContent = curIdx + 1;
+    };
+
+    prevBtn?.addEventListener('click', (e) => { e.stopPropagation(); updateSlide(curIdx - 1); });
+    nextBtn?.addEventListener('click', (e) => { e.stopPropagation(); updateSlide(curIdx + 1); });
+  }
+
+  // Timeline (ordered Newest to Oldest)
+  const timelineContainer = document.getElementById('fullDetailsTimelineList');
+  let historyEvents = [];
+  if (Array.isArray(item.history) && item.history.length > 0) {
+    historyEvents = [...item.history].reverse(); // newest first
+  } else {
+    historyEvents = [
+      {
+        status: translateStatus(item.status),
+        date: new Date().toLocaleDateString('he-IL'),
+        note: 'עדכון סטטוס נוכחי במערכת',
+        location: lastLoc
+      },
+      {
+        status: 'נרשם במערכת',
+        date: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toLocaleDateString('he-IL'),
+        note: 'רישום פריט ראשוני ושיוך תגית חכמה',
+        location: 'בית ספר יסודי אלון'
+      }
+    ];
+  }
+
+  if (timelineContainer) {
+    timelineContainer.innerHTML = `
+      <div style="position:relative; padding-right:1.75rem;">
+        <div style="position:absolute; top:8px; bottom:8px; right:7px; width:2px; background:#D49B55; opacity:0.5;"></div>
+        ${historyEvents.map((ev) => `
+          <div style="position:relative; margin-bottom:1rem;">
+            <div style="position:absolute; right:-1.55rem; top:3px; width:12px; height:12px; border-radius:50%; background:#D49B55; border:2px solid #FFFDF9; box-shadow:0 0 0 2px #D49B55;"></div>
+            <div style="display:flex; justify-content:space-between; align-items:baseline;">
+              <strong style="color:var(--primary); font-size:0.92rem;">${escapeHtml(ev.status)}</strong>
+              <span style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">${escapeHtml(ev.date || '')}</span>
+            </div>
+            ${ev.location ? `<div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.15rem;">📍 מיקום: ${escapeHtml(ev.location)}</div>` : ''}
+            ${ev.note ? `<div style="font-size:0.82rem; color:var(--text-main); margin-top:0.2rem; background:#FAF5EF; padding:0.25rem 0.5rem; border-radius:6px;">${escapeHtml(ev.note)}</div>` : ''}
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  // Chat button
+  const chatBtn = document.getElementById('fullDetailsChatBtn');
+  if (chatBtn) {
+    chatBtn.onclick = () => {
+      modal.classList.remove('active');
+      openAnonymousChatModal(item, lastLoc);
+    };
+  }
+
+  modal.classList.add('active');
 }
 
 // Status helpers

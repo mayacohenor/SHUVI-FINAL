@@ -1,4 +1,5 @@
 import { query } from '../config/db.js';
+import { SYSTEM_ROLES } from '../config/roles.js';
 
 // Helper to normalize DB status to Client status representation
 function normalizeItemStatus(dbStatus) {
@@ -22,7 +23,7 @@ function toDbStatus(clientStatus) {
   return clientStatus;
 }
 
-// Helper to return an intelligent matching image based on item name and category
+// Smart matching images based on item name and category
 export function getSmartFallbackImage(name = '', category = '') {
   const text = `${name} ${category}`.toLowerCase();
   
@@ -105,7 +106,6 @@ export function getSmartFallbackImage(name = '', category = '') {
   return 'https://images.unsplash.com/photo-1544022613-e87ca75a784a?w=500&auto=format&fit=crop&q=80';
 }
 
-// Helper to return only explicitly associated images without random fictitious stock images
 export function getItemImages(primaryImage, itemExplicitImages = null) {
   if (Array.isArray(itemExplicitImages) && itemExplicitImages.length > 0) {
     return itemExplicitImages.filter(Boolean);
@@ -116,7 +116,6 @@ export function getItemImages(primaryImage, itemExplicitImages = null) {
   return [];
 }
 
-// Helper to track localized status history log for each item
 export function getItemHistory(status, dateStr = '29.10.2026', itemId = 1) {
   const normStatus = normalizeItemStatus(status);
 
@@ -144,18 +143,26 @@ export function getItemHistory(status, dateStr = '29.10.2026', itemId = 1) {
     ];
   }
 
-  // Safe / In possession
   return [
     { status: 'אצל הילד/ה', date: '29.10.2026', note: 'הפריט בטוח ומוגן במערכת' }
   ];
 }
 
-// Get items (with filter for user/child, status, search)
+// -------------------------------------------------------------
+// GET /api/items (Authenticated: Admin=all, Staff=own school, Parent=own/children)
+// -------------------------------------------------------------
 export const getItems = async (req, res, next) => {
   try {
-    const { childId, status, search } = req.query;
-    const userRole = req.user?.role;
+    const userRole = req.user?.canonicalRole;
     const userId = req.user?.id;
+    const userSchoolId = req.user?.school_id;
+
+    if (userRole === SYSTEM_ROLES.GUEST) {
+      return res.status(403).json({
+        success: false,
+        message: 'אורחים מורשים לפעולות סריקה ציבוריות בלבד'
+      });
+    }
 
     let queryText = `
       SELECT 
@@ -168,6 +175,7 @@ export const getItems = async (req, res, next) => {
         t.tag_id as tracking_code,
         u.name as owner_name,
         u.role as owner_role,
+        u.school_id,
         s.name as school_name,
         loc.location as last_location,
         CURRENT_DATE as created_at
@@ -185,14 +193,22 @@ export const getItems = async (req, res, next) => {
     `;
     const params = [];
 
-    // If specific child or owner is requested
-    if (childId) {
-      params.push(childId);
-      queryText += ` AND i.user_id = $${params.length}`;
-    } else if (userRole === 'community' && userId) {
-      // Show items for parent or related students
+    // Ownership & Authorization Scoping
+    if (userRole === SYSTEM_ROLES.STAFF) {
+      // Scope staff strictly to their own school_id
+      params.push(userSchoolId);
+      queryText += ` AND u.school_id = $${params.length}`;
+    } else if (userRole === SYSTEM_ROLES.PARENT || userRole === SYSTEM_ROLES.STUDENT) {
+      // Scope parents strictly to their own items or their children's items
       params.push(userId);
-      queryText += ` AND (i.user_id = $${params.length} OR i.user_id IN (SELECT user_id FROM users WHERE role = 'Student'))`;
+      queryText += ` AND (i.user_id = $${params.length} OR i.user_id IN (SELECT user_id FROM users WHERE parent_id = $${params.length}))`;
+    }
+    // Admin sees all items
+
+    const { childId, status, search } = req.query;
+    if (childId) {
+      params.push(parseInt(childId, 10));
+      queryText += ` AND i.user_id = $${params.length}`;
     }
 
     if (status) {
@@ -202,7 +218,7 @@ export const getItems = async (req, res, next) => {
     }
 
     if (search) {
-      params.push(`%${search}%`);
+      params.push(`%${search.trim()}%`);
       queryText += ` AND (i.name ILIKE $${params.length} OR t.tag_id ILIKE $${params.length})`;
     }
 
@@ -235,7 +251,9 @@ export const getItems = async (req, res, next) => {
   }
 };
 
-// Get item by QR/NFC tracking code
+// -------------------------------------------------------------
+// GET /api/items/code/:code (Public / Anonymous scan route)
+// -------------------------------------------------------------
 export const getItemByCode = async (req, res, next) => {
   try {
     const { code } = req.params;
@@ -257,7 +275,7 @@ export const getItemByCode = async (req, res, next) => {
       LEFT JOIN schools s ON u.school_id = s.school_id
       WHERE UPPER(t.tag_id) = UPPER($1) OR UPPER(CAST(i.item_id AS TEXT)) = UPPER($1)
       LIMIT 1
-    `, [code]);
+    `, [code.trim()]);
 
     if (result.rows.length === 0) {
       return res.status(404).json({ success: false, message: 'פריט לא נמצא במערכת' });
@@ -267,7 +285,7 @@ export const getItemByCode = async (req, res, next) => {
     const primaryImg = item.picture_url || getSmartFallbackImage(item.name, item.category);
     const normalizedStatus = normalizeItemStatus(item.db_status);
     const images = getItemImages(primaryImg, item.name, item.category);
-    const history = getItemHistory(normalizedStatus, '29.10.2026', item.item_id);
+    const history = getItemHistory(normalizedStatus, '29.10.2026', item.id);
 
     const formatted = {
       ...item,
@@ -299,11 +317,53 @@ export const getItemByCode = async (req, res, next) => {
   }
 };
 
-// Create / register new item
+// -------------------------------------------------------------
+// POST /api/items (Register new item with ownership verification)
+// -------------------------------------------------------------
 export const createItem = async (req, res, next) => {
   try {
-    const { name, category, image_url, child_id, notes, status } = req.body;
-    const targetUserId = child_id || req.user?.id || 1;
+    const userRole = req.user?.canonicalRole;
+    const userId = req.user?.id;
+    const { name, category, image_url, child_id, status } = req.body;
+
+    if (!name) {
+      return res.status(400).json({ success: false, message: 'נא להזין שם פריט' });
+    }
+
+    let targetUserId = userId;
+
+    if (child_id) {
+      const childIdInt = parseInt(child_id, 10);
+      // Ownership check for target child:
+      if (userRole === SYSTEM_ROLES.PARENT) {
+        const childCheck = await query(
+          'SELECT user_id FROM users WHERE user_id = $1 AND (parent_id = $2 OR user_id = $2)',
+          [childIdInt, userId]
+        );
+        if (childCheck.rows.length === 0) {
+          return res.status(403).json({
+            success: false,
+            message: 'אינך מורשה לרשום פריט עבור ילד/ה שאינם משויכים לחשבונך'
+          });
+        }
+        targetUserId = childIdInt;
+      } else if (userRole === SYSTEM_ROLES.STAFF) {
+        const staffCheck = await query(
+          'SELECT user_id FROM users WHERE user_id = $1 AND school_id = $2',
+          [childIdInt, req.user.school_id]
+        );
+        if (staffCheck.rows.length === 0) {
+          return res.status(403).json({
+            success: false,
+            message: 'אינך מורשה לרשום פריט עבור תלמיד שאינו משויך לבית הספר שלך'
+          });
+        }
+        targetUserId = childIdInt;
+      } else {
+        targetUserId = childIdInt;
+      }
+    }
+
     const dbStatus = toDbStatus(status || 'Safe');
     const finalImageUrl = image_url || getSmartFallbackImage(name, category);
 
@@ -311,7 +371,7 @@ export const createItem = async (req, res, next) => {
       INSERT INTO items (user_id, name, category, picture_url, status)
       VALUES ($1, $2, $3, $4, $5)
       RETURNING *
-    `, [targetUserId, name, category || 'כללי', finalImageUrl, dbStatus]);
+    `, [targetUserId, name.trim(), category || 'כללי', finalImageUrl, dbStatus]);
 
     const newItem = itemResult.rows[0];
     const tagCode = `SHUVI-${String(newItem.item_id).padStart(3, '0')}`;
@@ -325,7 +385,7 @@ export const createItem = async (req, res, next) => {
 
     return res.status(201).json({
       success: true,
-      message: 'הפריט נרשם בהצלחה',
+      message: 'הפריט נרשם בהצלחה במערכת',
       data: {
         id: newItem.item_id,
         name: newItem.name,
@@ -340,11 +400,173 @@ export const createItem = async (req, res, next) => {
   }
 };
 
-// Update item status
+// -------------------------------------------------------------
+// PUT /api/items/:id (Update item details with ownership check)
+// -------------------------------------------------------------
+export const updateItem = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const userRole = req.user?.canonicalRole;
+    const userId = req.user?.id;
+
+    // Check item existence and ownership
+    const itemRes = await query(`
+      SELECT i.*, u.school_id, u.parent_id
+      FROM items i
+      LEFT JOIN users u ON i.user_id = u.user_id
+      WHERE i.item_id = $1
+    `, [id]);
+
+    if (itemRes.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'פריט לא נמצא' });
+    }
+
+    const item = itemRes.rows[0];
+
+    // Ownership & Authorization enforcement
+    if (userRole === SYSTEM_ROLES.PARENT) {
+      const isOwner = (item.user_id === userId || item.parent_id === userId);
+      if (!isOwner) {
+        return res.status(403).json({
+          success: false,
+          message: 'גישה נדחתה: אינך מורשה לערוך פריט זה'
+        });
+      }
+    } else if (userRole === SYSTEM_ROLES.STAFF) {
+      if (item.school_id !== req.user?.school_id) {
+        return res.status(403).json({
+          success: false,
+          message: 'גישה נדחתה: אינך מורשה לערוך פריט של בית ספר אחר'
+        });
+      }
+    } else if (userRole !== SYSTEM_ROLES.ADMIN) {
+      return res.status(403).json({ success: false, message: 'גישה נדחתה' });
+    }
+
+    const { name, category, image_url, status } = req.body;
+    const dbStatus = status ? toDbStatus(status) : null;
+    const finalImg = image_url || (name ? getSmartFallbackImage(name, category) : null);
+
+    const result = await query(`
+      UPDATE items
+      SET name = COALESCE($1, name),
+          category = COALESCE($2, category),
+          picture_url = COALESCE($3, picture_url),
+          status = COALESCE($4, status)
+      WHERE item_id = $5
+      RETURNING *
+    `, [name ? name.trim() : null, category || null, finalImg, dbStatus, id]);
+
+    return res.json({
+      success: true,
+      message: 'הפריט עודכן בהצלחה',
+      data: {
+        ...result.rows[0],
+        image_url: result.rows[0].picture_url,
+        status: normalizeItemStatus(result.rows[0].status)
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// -------------------------------------------------------------
+// DELETE /api/items/:id (Delete item with ownership check)
+// -------------------------------------------------------------
+export const deleteItem = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const userRole = req.user?.canonicalRole;
+    const userId = req.user?.id;
+
+    // Check item existence and ownership
+    const itemRes = await query(`
+      SELECT i.*, u.school_id, u.parent_id
+      FROM items i
+      LEFT JOIN users u ON i.user_id = u.user_id
+      WHERE i.item_id = $1
+    `, [id]);
+
+    if (itemRes.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'פריט לא נמצא' });
+    }
+
+    const item = itemRes.rows[0];
+
+    // Ownership & Authorization enforcement
+    if (userRole === SYSTEM_ROLES.PARENT) {
+      const isOwner = (item.user_id === userId || item.parent_id === userId);
+      if (!isOwner) {
+        return res.status(403).json({
+          success: false,
+          message: 'גישה נדחתה: אינך מורשה למחוק פריט זה'
+        });
+      }
+    } else if (userRole === SYSTEM_ROLES.STAFF) {
+      if (item.school_id !== req.user?.school_id) {
+        return res.status(403).json({
+          success: false,
+          message: 'גישה נדחתה: אינך מורשה למחוק פריט של בית ספר אחר'
+        });
+      }
+    } else if (userRole !== SYSTEM_ROLES.ADMIN) {
+      return res.status(403).json({ success: false, message: 'גישה נדחתה' });
+    }
+
+    await query('DELETE FROM found_incidents WHERE tag_id IN (SELECT tag_id FROM tags WHERE item_id = $1)', [id]);
+    await query('DELETE FROM tags WHERE item_id = $1', [id]);
+    await query('DELETE FROM items WHERE item_id = $1', [id]);
+
+    return res.json({ success: true, message: 'הפריט נמחק בהצלחה' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// -------------------------------------------------------------
+// PATCH /api/items/:id/status (Update item status with role/ownership check)
+// -------------------------------------------------------------
 export const updateItemStatus = async (req, res, next) => {
   try {
     const { id } = req.params;
+    const userRole = req.user?.canonicalRole;
+    const userId = req.user?.id;
     const { status, location_details } = req.body;
+
+    const itemRes = await query(`
+      SELECT i.*, u.school_id, u.parent_id
+      FROM items i
+      LEFT JOIN users u ON i.user_id = u.user_id
+      WHERE i.item_id = $1
+    `, [id]);
+
+    if (itemRes.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'פריט לא נמצא' });
+    }
+
+    const item = itemRes.rows[0];
+
+    // Authorization checks:
+    if (userRole === SYSTEM_ROLES.PARENT) {
+      const isOwner = (item.user_id === userId || item.parent_id === userId);
+      if (!isOwner) {
+        return res.status(403).json({
+          success: false,
+          message: 'גישה נדחתה: אינך מורשה לעדכן סטטוס של פריט זה'
+        });
+      }
+    } else if (userRole === SYSTEM_ROLES.STAFF) {
+      if (item.school_id !== req.user?.school_id) {
+        return res.status(403).json({
+          success: false,
+          message: 'גישה נדחתה: אינך מורשה לעדכן פריט של בית ספר אחר'
+        });
+      }
+    } else if (userRole !== SYSTEM_ROLES.ADMIN) {
+      return res.status(403).json({ success: false, message: 'גישה נדחתה' });
+    }
+
     const dbStatus = toDbStatus(status);
 
     const result = await query(`
@@ -354,14 +576,9 @@ export const updateItemStatus = async (req, res, next) => {
       RETURNING *
     `, [dbStatus, id]);
 
-    if (result.rows.length === 0) {
-      return res.status(404).json({ success: false, message: 'פריט לא נמצא' });
-    }
-
     const updatedStatus = normalizeItemStatus(result.rows[0].status);
     const updatedHistory = getItemHistory(updatedStatus, '29.10.2026', result.rows[0].item_id);
 
-    // If returned, resolve active incidents so location is cleared
     if (updatedStatus === 'Returned') {
       await query(`
         UPDATE found_incidents 
@@ -369,24 +586,22 @@ export const updateItemStatus = async (req, res, next) => {
         WHERE tag_id IN (SELECT tag_id FROM tags WHERE item_id = $1)
       `, [id]).catch(e => console.warn('Could not resolve incidents:', e.message));
     } else if (location_details) {
-      // Record new location if passed
       const tagRes = await query('SELECT tag_id FROM tags WHERE item_id = $1 LIMIT 1', [id]);
       if (tagRes.rows.length > 0) {
         await query(`
           INSERT INTO found_incidents (tag_id, finder_user_id, scan_date, location, status)
           VALUES ($1, $2, CURRENT_TIMESTAMP, $3, 'Open')
-        `, [tagRes.rows[0].tag_id, req.user?.id || 4, location_details]).catch(e => console.warn('Could not record incident location:', e.message));
+        `, [tagRes.rows[0].tag_id, userId || 4, location_details]).catch(e => console.warn('Could not record incident location:', e.message));
       }
     }
 
     return res.json({
       success: true,
-      message: 'סטטוס עודכן בהצלחה',
+      message: 'סטטוס הפריט עודכן בהצלחה',
       data: {
         id: result.rows[0].item_id,
         status: updatedStatus,
         lastLocation: updatedStatus === 'Lost' ? 'רחוב אברהם קרן 43' : null,
-        lastSeenAddress: updatedStatus === 'Lost' ? 'רחוב אברהם קרן 43' : null,
         history: updatedHistory
       }
     });
@@ -395,10 +610,12 @@ export const updateItemStatus = async (req, res, next) => {
   }
 };
 
-// Record scan into found_incidents
+// -------------------------------------------------------------
+// POST /api/items/scan (Public scan route - open to all)
+// -------------------------------------------------------------
 export const recordScan = async (req, res, next) => {
   try {
-    const { tracking_code, location_details } = req.body;
+    const { tracking_code, location_details, scan_action } = req.body;
     const finderId = req.user?.id || 4; // Default to 'מוצא אנונימי חיצוני'
 
     // Find tag
@@ -431,10 +648,16 @@ export const recordScan = async (req, res, next) => {
   }
 };
 
-// Get scan history from found_incidents
+// -------------------------------------------------------------
+// GET /api/items/history (Scan history with role scoping)
+// -------------------------------------------------------------
 export const getScanHistory = async (req, res, next) => {
   try {
-    const result = await query(`
+    const userRole = req.user?.canonicalRole;
+    const userId = req.user?.id;
+    const userSchoolId = req.user?.school_id;
+
+    let queryText = `
       SELECT 
         fi.incident_id as id,
         fi.tag_id,
@@ -448,24 +671,46 @@ export const getScanHistory = async (req, res, next) => {
       LEFT JOIN tags t ON fi.tag_id = t.tag_id
       LEFT JOIN items i ON t.item_id = i.item_id
       LEFT JOIN users u ON fi.finder_user_id = u.user_id
-      ORDER BY fi.scan_date DESC
-      LIMIT 50
-    `);
+      LEFT JOIN users item_owner ON i.user_id = item_owner.user_id
+      WHERE 1=1
+    `;
+    const params = [];
 
+    if (userRole === SYSTEM_ROLES.STAFF) {
+      params.push(userSchoolId);
+      queryText += ` AND item_owner.school_id = $${params.length}`;
+    } else if (userRole === SYSTEM_ROLES.PARENT || userRole === SYSTEM_ROLES.STUDENT) {
+      params.push(userId);
+      queryText += ` AND (i.user_id = $${params.length} OR i.user_id IN (SELECT user_id FROM users WHERE parent_id = $${params.length}) OR fi.finder_user_id = $${params.length})`;
+    } else if (userRole === SYSTEM_ROLES.GUEST) {
+      params.push(userId || 4);
+      queryText += ` AND fi.finder_user_id = $${params.length}`;
+    }
+
+    queryText += ' ORDER BY fi.scan_date DESC LIMIT 50';
+
+    const result = await query(queryText, params);
     return res.json({ success: true, count: result.rows.length, data: result.rows });
   } catch (error) {
     next(error);
   }
 };
 
-// Get children (Students in school) for parent
+// -------------------------------------------------------------
+// GET /api/items/children (Authenticated: Parents see own children, Staff sees school students, Admin sees all)
+// -------------------------------------------------------------
 export const getChildren = async (req, res, next) => {
   try {
-    const result = await query(`
+    const userRole = req.user?.canonicalRole;
+    const userId = req.user?.id;
+    const userSchoolId = req.user?.school_id;
+
+    let queryText = `
       SELECT 
         u.user_id as id,
         u.name,
         u.school_id,
+        u.parent_id,
         COALESCE(s.name, 'מוסד חינוכי') as school_name,
         CASE 
           WHEN s.name ILIKE '%גן%' OR s.name ILIKE '%פעוטון%' OR s.name ILIKE '%צהרון%' THEN 
@@ -487,27 +732,51 @@ export const getChildren = async (req, res, next) => {
       FROM users u
       LEFT JOIN schools s ON u.school_id = s.school_id
       WHERE u.role = 'Student'
-      ORDER BY u.user_id ASC
-    `);
+    `;
+    const params = [];
 
+    // Strict ownership & scoping
+    if (userRole === SYSTEM_ROLES.PARENT) {
+      params.push(userId);
+      queryText += ` AND u.parent_id = $${params.length}`;
+    } else if (userRole === SYSTEM_ROLES.STAFF) {
+      params.push(userSchoolId);
+      queryText += ` AND u.school_id = $${params.length}`;
+    }
+    // Admin sees all
+
+    queryText += ' ORDER BY u.user_id ASC';
+
+    const result = await query(queryText, params);
     return res.json({ success: true, data: result.rows });
   } catch (error) {
     next(error);
   }
 };
 
-// Create / register new child for parent
+// -------------------------------------------------------------
+// POST /api/items/children (Register child with parent_id linkage)
+// -------------------------------------------------------------
 export const createChild = async (req, res, next) => {
   try {
+    const userRole = req.user?.canonicalRole;
+    const userId = req.user?.id;
     const { first_name, last_name, school_id, grade, class_number, gender } = req.body;
-    const fullName = `${first_name} ${last_name}`.trim();
+
+    if (!first_name) {
+      return res.status(400).json({ success: false, message: 'נא להזין שם פרטי לילד/ה' });
+    }
+
+    const fullName = `${first_name} ${last_name || ''}`.trim();
     const username = `student_${Date.now().toString(36)}`;
+    const targetSchoolId = school_id ? parseInt(school_id, 10) : (req.user?.school_id || 1);
+    const parentId = userRole === SYSTEM_ROLES.PARENT ? userId : null;
 
     const result = await query(`
-      INSERT INTO users (name, username, role, school_id, status)
-      VALUES ($1, $2, 'Student', $3, 'Active')
-      RETURNING user_id as id, name, school_id
-    `, [fullName, username, school_id ? parseInt(school_id, 10) : 1]);
+      INSERT INTO users (name, username, role, school_id, status, parent_id)
+      VALUES ($1, $2, 'Student', $3, 'Active', $4)
+      RETURNING user_id as id, name, school_id, parent_id
+    `, [fullName, username, targetSchoolId, parentId]);
 
     const newChild = result.rows[0];
 
@@ -517,6 +786,7 @@ export const createChild = async (req, res, next) => {
       if (sRes.rows.length > 0) schoolName = sRes.rows[0].name;
     }
 
+    const isKindergarten = schoolName.includes('גן') || schoolName.includes('פעוטון') || schoolName.includes('צהרון');
     let cleanKgName = schoolName;
     if (cleanKgName.includes('גן חובה כלנית')) cleanKgName = 'גן כלנית';
     else if (cleanKgName.includes('גן חובה ')) cleanKgName = cleanKgName.replace('גן חובה ', 'גן ');
@@ -544,12 +814,35 @@ export const createChild = async (req, res, next) => {
   }
 };
 
-// Update child personal details
+// -------------------------------------------------------------
+// PUT /api/items/children/:id (Update child with ownership check)
+// -------------------------------------------------------------
 export const updateChild = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { first_name, last_name, school_id, grade, class_number, gender } = req.body;
+    const userRole = req.user?.canonicalRole;
+    const userId = req.user?.id;
 
+    // Check ownership
+    const childCheck = await query(
+      'SELECT user_id, parent_id, school_id FROM users WHERE user_id = $1 AND role = \'Student\'',
+      [id]
+    );
+
+    if (childCheck.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'הילד/ה לא נמצאו במערכת' });
+    }
+
+    const child = childCheck.rows[0];
+
+    if (userRole === SYSTEM_ROLES.PARENT && child.parent_id !== userId) {
+      return res.status(403).json({ success: false, message: 'גישה נדחתה: אינך מורשה לערוך ילד זה' });
+    }
+    if (userRole === SYSTEM_ROLES.STAFF && child.school_id !== req.user?.school_id) {
+      return res.status(403).json({ success: false, message: 'גישה נדחתה: אינך מורשה לערוך תלמיד של בית ספר אחר' });
+    }
+
+    const { first_name, last_name, school_id, grade, class_number, gender } = req.body;
     let fullName = null;
     if (first_name || last_name) {
       fullName = `${(first_name || '').trim()} ${(last_name || '').trim()}`.trim();
@@ -564,10 +857,6 @@ export const updateChild = async (req, res, next) => {
       WHERE user_id = $3 AND role = 'Student'
       RETURNING user_id as id, name, school_id
     `, [fullName, schoolIdInt, id]);
-
-    if (result.rows.length === 0) {
-      return res.status(404).json({ success: false, message: 'הילד/ה לא נמצאו במערכת' });
-    }
 
     const updatedChild = result.rows[0];
 
@@ -604,10 +893,33 @@ export const updateChild = async (req, res, next) => {
   }
 };
 
-// Delete child
+// -------------------------------------------------------------
+// DELETE /api/items/children/:id (Delete child with ownership check)
+// -------------------------------------------------------------
 export const deleteChild = async (req, res, next) => {
   try {
     const { id } = req.params;
+    const userRole = req.user?.canonicalRole;
+    const userId = req.user?.id;
+
+    const childCheck = await query(
+      'SELECT user_id, parent_id, school_id FROM users WHERE user_id = $1 AND role = \'Student\'',
+      [id]
+    );
+
+    if (childCheck.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'הילד/ה לא נמצאו במערכת' });
+    }
+
+    const child = childCheck.rows[0];
+
+    if (userRole === SYSTEM_ROLES.PARENT && child.parent_id !== userId) {
+      return res.status(403).json({ success: false, message: 'גישה נדחתה: אינך מורשה למחוק ילד זה' });
+    }
+    if (userRole === SYSTEM_ROLES.STAFF && child.school_id !== req.user?.school_id) {
+      return res.status(403).json({ success: false, message: 'גישה נדחתה: אינך מורשה למחוק תלמיד של בית ספר אחר' });
+    }
+
     await query(`
       DELETE FROM found_incidents 
       WHERE tag_id IN (SELECT tag_id FROM tags WHERE item_id IN (SELECT item_id FROM items WHERE user_id = $1))
@@ -618,60 +930,8 @@ export const deleteChild = async (req, res, next) => {
     `, [id]);
     await query('DELETE FROM items WHERE user_id = $1', [id]);
     await query('DELETE FROM users WHERE user_id = $1 AND role = \'Student\'', [id]);
-    return res.json({ success: true, message: 'הילד/ה ופריטיהם הוסרו בהצלחה' });
-  } catch (error) {
-    next(error);
-  }
-};
 
-// Update item details
-export const updateItem = async (req, res, next) => {
-  try {
-    const { id } = req.params;
-    const { name, category, image_url, status } = req.body;
-    const dbStatus = status ? toDbStatus(status) : null;
-    const finalImg = image_url || (name ? getSmartFallbackImage(name, category) : null);
-
-    const result = await query(`
-      UPDATE items
-      SET name = COALESCE($1, name),
-          category = COALESCE($2, category),
-          picture_url = COALESCE($3, picture_url),
-          status = COALESCE($4, status)
-      WHERE item_id = $5
-      RETURNING *
-    `, [name, category, finalImg, dbStatus, id]);
-
-    if (result.rows.length === 0) {
-      return res.status(404).json({ success: false, message: 'פריט לא נמצא' });
-    }
-
-    return res.json({
-      success: true,
-      message: 'הפריט עודכן בהצלחה',
-      data: {
-        ...result.rows[0],
-        image_url: result.rows[0].picture_url,
-        status: normalizeItemStatus(result.rows[0].status)
-      }
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// Delete item
-export const deleteItem = async (req, res, next) => {
-  try {
-    const { id } = req.params;
-    await query('DELETE FROM found_incidents WHERE tag_id IN (SELECT tag_id FROM tags WHERE item_id = $1)', [id]);
-    await query('DELETE FROM tags WHERE item_id = $1', [id]);
-    const result = await query('DELETE FROM items WHERE item_id = $1 RETURNING item_id', [id]);
-
-    if (result.rows.length === 0) {
-      return res.status(404).json({ success: false, message: 'פריט לא נמצא' });
-    }
-    return res.json({ success: true, message: 'הפריט נמחק בהצלחה' });
+    return res.json({ success: true, message: 'הילד/ה ופריטיהם הוסרו בהצלחה מהמערכת' });
   } catch (error) {
     next(error);
   }
