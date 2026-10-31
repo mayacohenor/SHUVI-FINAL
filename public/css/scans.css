@@ -2748,6 +2748,24 @@
   color: #C0392B;
 }
 
+.btn-dropoff-option.selected {
+  background: #FFF5E3 !important;
+  border-color: #D49B55 !important;
+  color: #8C5919 !important;
+  box-shadow: 0 0 0 3px rgba(212, 155, 85, 0.28) !important;
+}
+
+.btn-camera-trigger {
+  box-shadow: 0 2px 6px rgba(109, 76, 61, 0.08);
+}
+
+.btn-camera-trigger:hover {
+  background: #F4EAE0 !important;
+  border-color: #D49B55 !important;
+  color: #5A3C2F !important;
+  transform: translateY(-1px);
+}
+
 .option-emoji {
   font-size: 1.35rem;
   flex-shrink: 0;

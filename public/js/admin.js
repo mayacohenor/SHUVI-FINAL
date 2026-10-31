@@ -1571,7 +1571,7 @@ function renderUnregisteredItems(items) {
   if (items.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="5" style="text-align:center; padding:3rem 1.5rem; color:var(--text-muted);">
+        <td colspan="7" style="text-align:center; padding:3rem 1.5rem; color:var(--text-muted);">
           <div style="font-size:2.4rem; margin-bottom:0.5rem;">✨</div>
           <h4 style="font-weight:700; color:var(--primary);">אין כרגע פריטים אבודים לא-רשומים במערכת</h4>
           <p style="font-size:0.86rem; margin-top:0.35rem;">כאשר מוצא יסרוק תגית שאינה במאגר, פרטי המיקום ובחירתו יתועדו כאן אוטומטית</p>
@@ -1608,10 +1608,20 @@ function renderUnregisteredItems(items) {
     }
 
     const isAutoAbandoned = item.status === 'השארתי את הפריט היכן שמצאתי אותו';
+    const photoUrl = item.photo || 'https://images.unsplash.com/photo-1544816155-12df9643f363?w=120';
+    const descText = item.description || 'פריט לא מזוהה';
 
     return `
       <tr>
+        <td data-label="תמונה" style="text-align:center;">
+          <div style="display:flex; justify-content:center;">
+            <img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(descText)}" class="table-avatar" style="width:44px; height:44px; border-radius:10px; object-fit:cover; border:1.5px solid var(--border);" onerror="this.src='https://images.unsplash.com/photo-1544816155-12df9643f363?w=120'">
+          </div>
+        </td>
         <td data-label="מזהה דיווח" style="font-weight:800; font-family:monospace; color:var(--primary);">#${item.id}</td>
+        <td data-label="תיאור הפריט">
+          <strong style="color:var(--primary); font-size:0.92rem; display:block;">${escapeHtml(descText)}</strong>
+        </td>
         <td data-label="תאריך ושעה" style="font-weight:600; color:var(--text-muted); font-size:0.88rem;">${dateStr}</td>
         <td data-label="מיקום גאוגרפי">
           <div style="display:flex; align-items:center; gap:0.4rem;">
@@ -1645,7 +1655,8 @@ function filterUnregisteredItems(query) {
     const loc = (item.location || '').toLowerCase();
     const st = (item.status || '').toLowerCase();
     const id = String(item.id || '');
-    return loc.includes(q) || st.includes(q) || id.includes(q);
+    const desc = (item.description || '').toLowerCase();
+    return loc.includes(q) || st.includes(q) || id.includes(q) || desc.includes(q);
   });
   renderUnregisteredItems(filtered);
 }
@@ -1994,12 +2005,14 @@ function exportUnregisteredToExcel() {
       const loc = (item.location || '').toLowerCase();
       const st = (item.status || '').toLowerCase();
       const id = String(item.id || '');
-      return loc.includes(query) || st.includes(query) || id.includes(query);
+      const desc = (item.description || '').toLowerCase();
+      return loc.includes(query) || st.includes(query) || id.includes(query) || desc.includes(query);
     });
   }
 
   const headers = [
     'מזהה דיווח',
+    'תיאור הפריט',
     'תאריך ושעת סריקה',
     'מיקום גאוגרפי / כתובת',
     'פעולת מוצא / סטטוס השארה',
@@ -2011,6 +2024,7 @@ function exportUnregisteredToExcel() {
     const isAutoAbandoned = item.status === 'השארתי את הפריט היכן שמצאתי אותו';
     return [
       item.id,
+      item.description || 'פריט לא מזוהה',
       dateStr,
       item.location || 'מיקום לא צוין',
       item.status || '',

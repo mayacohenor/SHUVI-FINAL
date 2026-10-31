@@ -212,12 +212,12 @@
 
   <!-- Modal: Unrecognized Tag / Scan Error & Finder Unhappy Path -->
   <div class="modal-overlay" id="scanErrorModal" aria-hidden="true">
-    <div class="modal-card unrecognized-error-card" style="text-align: center; max-width: 480px; padding: 2rem 1.6rem; border-radius: 24px; box-shadow: 0 12px 36px rgba(109, 76, 61, 0.22); background: #FFFDF9; border: 2px solid var(--border);">
-      <div style="font-size: 3.2rem; margin-bottom: 0.5rem; line-height: 1;">🔍⚠️</div>
-      <h3 style="font-weight: 900; color: #C0392B; margin-bottom: 0.5rem; font-size: 1.35rem;">תגית אינה קיימת במאגר (404)</h3>
+    <div class="modal-card unrecognized-error-card" style="text-align: center; max-width: 490px; padding: 2rem 1.6rem; border-radius: 24px; box-shadow: 0 12px 36px rgba(109, 76, 61, 0.22); background: #FFFDF9; border: 2px solid var(--border);">
+      <div style="font-size: 3rem; margin-bottom: 0.5rem; line-height: 1;">🔍🧸</div>
+      <h3 id="unrecognizedModalHeading" style="font-weight: 900; color: #C0392B; margin-bottom: 0.5rem; font-size: 1.35rem; line-height: 1.35;">הפריט אינו קיים במאגר, עזור לנו למצוא את בעליו</h3>
       
-      <div style="font-size: 0.94rem; line-height: 1.55; color: var(--text-main); background: #FFF7ED; padding: 1rem 1.15rem; border-radius: 16px; border: 1.5px solid #F3DFCE; margin-bottom: 1.15rem; font-weight: 600; text-align: right;">
-        פריט זה אינו רשום כרגע במאגר שובי. נודה לעזרתך בדיווח היכן הושאר כדי שצוות בית הספר יוכל לאתרו עבור המשפחה!
+      <div style="font-size: 0.92rem; line-height: 1.5; color: var(--text-main); background: #FFF7ED; padding: 0.85rem 1.1rem; border-radius: 16px; border: 1.5px solid #F3DFCE; margin-bottom: 1.15rem; font-weight: 600; text-align: right;">
+        פריט זה אינו רשום כרגע במאגר שובי. נודה לעזרתך בדיווח פרטי הפריט והיכן הושאר כדי שצוות בית הספר יוכל לאתרו עבור המשפחה!
       </div>
 
       <!-- Live Geolocation capture banner -->
@@ -226,26 +226,61 @@
         <span style="color:var(--text-muted);">מיקום סריקה שנקלט: <strong id="unrecognizedLocationText" style="color:var(--primary);">מאתר מיקום נוכחי...</strong></span>
       </div>
 
-      <!-- Button that reveals the 3 quick-action choices -->
-      <button type="button" class="btn btn-secondary btn-block" id="revealDropoffChoicesBtn" style="font-weight: 800; border: 2px solid var(--secondary); margin-bottom: 0.75rem; background: #FFF9EE; color: #8C5919;">
-        <span>📍 היכן הפריט נמצא עכשיו? (בחר אפשרות דיווח) ▾</span>
-      </button>
+      <!-- Input Fields for Active Finder Help -->
+      <div class="unrecognized-inputs-form" style="text-align: right; margin-bottom: 1rem;">
+        <!-- Description input -->
+        <div class="form-group" style="margin-bottom: 0.9rem;">
+          <label for="unrecognizedDescriptionInput" style="display: block; font-weight: 800; font-size: 0.88rem; color: var(--primary); margin-bottom: 0.35rem;">
+            תיאור קצר של המוצר (למשל: בקבוק כחול)
+          </label>
+          <input type="text" id="unrecognizedDescriptionInput" class="form-input" placeholder="למשל: בקבוק כחול, קלמר ורוד, מעיל שחור..." style="width: 100%; border-radius: 12px; border: 1.5px solid var(--border); padding: 0.65rem 0.85rem; font-size: 0.9rem; background: #FFFDF9; box-sizing: border-box; font-family: inherit;">
+        </div>
 
-      <!-- 3 Quick Action Drop-off Choices -->
-      <div class="dropoff-choices-list" id="dropoffChoicesContainer" style="display: none; flex-direction: column; gap: 0.65rem; margin-bottom: 1.25rem;">
-        <button type="button" class="btn btn-dropoff-option" data-status="השארתי את הפריט אצל מזכירות בית הספר">
-          <span class="option-emoji">📬</span>
-          <span class="option-text">השארתי את הפריט אצל מזכירות בית הספר</span>
-        </button>
+        <!-- Camera / Photo input -->
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label style="display: block; font-weight: 800; font-size: 0.88rem; color: var(--primary); margin-bottom: 0.35rem;">
+            תמונת הפריט 📸
+          </label>
+          <div style="display: flex; gap: 0.75rem; align-items: center;">
+            <input type="file" id="unrecognizedPhotoInput" accept="image/*" capture="environment" style="display: none;">
+            <button type="button" class="btn btn-secondary btn-camera-trigger" id="unrecognizedCameraBtn" style="flex: 1; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; font-weight: 800; padding: 0.65rem 1rem; border-radius: 12px; border: 1.5px solid var(--border-strong); background: #FFFDF9; color: var(--primary); cursor: pointer; transition: all 0.2s ease;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+              <span id="unrecognizedCameraBtnText">צלם את הפריט</span>
+            </button>
+            <div id="unrecognizedPhotoPreviewContainer" style="display: none; position: relative;">
+              <img id="unrecognizedPhotoPreview" src="" alt="תצוגה מקדימה" style="width: 46px; height: 46px; object-fit: cover; border-radius: 10px; border: 2px solid var(--secondary); box-shadow: 0 2px 6px rgba(0,0,0,0.12);">
+              <button type="button" id="removeUnrecognizedPhotoBtn" style="position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: #C0392B; color: #fff; border: none; font-size: 11px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: 900;" title="הסר תמונה">&times;</button>
+            </div>
+          </div>
+        </div>
 
-        <button type="button" class="btn btn-dropoff-option" data-status="השארתי את הפריט בעמדת השומר בכניסה לבית הספר">
-          <span class="option-emoji">🛡️</span>
-          <span class="option-text">השארתי את הפריט בעמדת השומר בכניסה לבית הספר</span>
-        </button>
+        <!-- Drop-off choices -->
+        <div style="margin-bottom: 1.15rem;">
+          <label style="display: block; font-weight: 800; font-size: 0.88rem; color: var(--primary); margin-bottom: 0.45rem;">
+            📍 היכן הפריט נמצא עכשיו?
+          </label>
+          <div class="dropoff-choices-list" id="dropoffChoicesContainer" style="display: flex; flex-direction: column; gap: 0.55rem;">
+            <button type="button" class="btn btn-dropoff-option" data-status="השארתי את הפריט אצל מזכירות בית הספר">
+              <span class="option-emoji">📬</span>
+              <span class="option-text">השארתי את הפריט אצל מזכירות בית הספר</span>
+            </button>
+            <button type="button" class="btn btn-dropoff-option" data-status="השארתי את הפריט בעמדת השומר בכניסה לבית הספר">
+              <span class="option-emoji">🛡️</span>
+              <span class="option-text">השארתי את הפריט בעמדת השומר בכניסה לבית הספר</span>
+            </button>
+            <button type="button" class="btn btn-dropoff-option btn-left-as-is selected" data-status="השארתי את הפריט היכן שמצאתי אותו">
+              <span class="option-emoji">📍</span>
+              <span class="option-text">השארתי את הפריט היכן שמצאתי אותו</span>
+            </button>
+          </div>
+        </div>
 
-        <button type="button" class="btn btn-dropoff-option btn-left-as-is" data-status="השארתי את הפריט היכן שמצאתי אותו">
-          <span class="option-emoji">📍</span>
-          <span class="option-text">השארתי את הפריט היכן שמצאתי אותו</span>
+        <!-- Submit Action Button -->
+        <button type="button" class="btn btn-primary btn-block" id="submitUnrecognizedReportBtn" style="width: 100%; justify-content: center; font-weight: 800; font-size: 1.02rem; padding: 0.85rem 1rem; border-radius: 14px; margin-bottom: 0.75rem; box-shadow: 0 4px 14px rgba(212, 155, 85, 0.35); min-height: 46px;">
+          <span>🚀 שלח דיווח להנהלה</span>
         </button>
       </div>
 
@@ -254,7 +289,7 @@
         ✓ הדיווח נרשם בהצלחה והועבר ללוח הבקרה המוסדי!
       </div>
 
-      <button type="button" class="btn btn-primary" id="closeScanErrorModalBtn" style="width: 100%; justify-content: center; font-size: 0.95rem; padding: 0.75rem 1rem;">
+      <button type="button" class="btn btn-secondary" id="closeScanErrorModalBtn" style="width: 100%; justify-content: center; font-size: 0.92rem; padding: 0.65rem 1rem;">
         <span>סגור חלון 👍</span>
       </button>
     </div>

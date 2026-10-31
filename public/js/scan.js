@@ -7,6 +7,8 @@ let cameraScanTimeout = null;
 let unrecognizedCapturedLocation = 'רחוב הרצל 58, תל אביב';
 let hasResolvedUnrecognizedIncident = false;
 let unrecognizedScanTimestamp = null;
+let unrecognizedCapturedPhoto = null;
+let selectedDropoffStatus = 'השארתי את הפריט היכן שמצאתי אותו';
 
 function escapeHtml(str) {
   if (!str) return '';
@@ -96,37 +98,70 @@ function setupScanEventListeners() {
     if (e.target.id === 'scanErrorModal') closeScanErrorModal();
   });
 
-  // Reveal dropoff choices button
-  document.getElementById('revealDropoffChoicesBtn')?.addEventListener('click', () => {
-    const container = document.getElementById('dropoffChoicesContainer');
-    if (container) {
-      container.style.display = 'flex';
-      container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  // Camera / Photo Trigger and File Upload
+  const cameraBtn = document.getElementById('unrecognizedCameraBtn');
+  const photoInput = document.getElementById('unrecognizedPhotoInput');
+  const preview = document.getElementById('unrecognizedPhotoPreview');
+  const previewContainer = document.getElementById('unrecognizedPhotoPreviewContainer');
+  const removePhotoBtn = document.getElementById('removeUnrecognizedPhotoBtn');
+  const cameraBtnText = document.getElementById('unrecognizedCameraBtnText');
+
+  cameraBtn?.addEventListener('click', () => {
+    photoInput?.click();
+  });
+
+  photoInput?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (loadEvent) => {
+        unrecognizedCapturedPhoto = loadEvent.target.result;
+        if (preview) preview.src = unrecognizedCapturedPhoto;
+        if (previewContainer) previewContainer.style.display = 'block';
+        if (cameraBtnText) cameraBtnText.textContent = 'החלף תמונה 🔄';
+      };
+      reader.readAsDataURL(file);
     }
   });
 
-  // Dropoff option choices click
-  document.querySelectorAll('.btn-dropoff-option').forEach(btn => {
+  removePhotoBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    unrecognizedCapturedPhoto = null;
+    if (photoInput) photoInput.value = '';
+    if (previewContainer) previewContainer.style.display = 'none';
+    if (cameraBtnText) cameraBtnText.textContent = 'צלם את הפריט';
+  });
+
+  // Dropoff option choices selection
+  document.querySelectorAll('#dropoffChoicesContainer .btn-dropoff-option').forEach(btn => {
     btn.addEventListener('click', () => {
-      const status = btn.dataset.status;
-      hasResolvedUnrecognizedIncident = true;
-      recordUnregisteredItemIncident(status, unrecognizedCapturedLocation, false);
-
-      const successBox = document.getElementById('unrecognizedReportedSuccessBox');
-      const choicesContainer = document.getElementById('dropoffChoicesContainer');
-      const revealBtn = document.getElementById('revealDropoffChoicesBtn');
-
-      if (successBox) successBox.style.display = 'block';
-      if (choicesContainer) choicesContainer.style.display = 'none';
-      if (revealBtn) revealBtn.style.display = 'none';
-
-      // Award +10 Karma points and display reward celebration
-      const reward = awardKarmaPoints({ schoolId: 1, classGrade: "ד'2" });
-      setTimeout(() => {
-        closeScanErrorModal();
-        showGamifiedRewardModal(reward);
-      }, 700);
+      document.querySelectorAll('#dropoffChoicesContainer .btn-dropoff-option').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedDropoffStatus = btn.dataset.status;
     });
+  });
+
+  // Submit Report to Admin
+  document.getElementById('submitUnrecognizedReportBtn')?.addEventListener('click', () => {
+    const descInput = document.getElementById('unrecognizedDescriptionInput');
+    const description = (descInput?.value || '').trim() || 'פריט לא מזוהה שנמצא בסריקה';
+    const photo = unrecognizedCapturedPhoto || getSmartFallbackUnregisteredImage(description);
+    const status = selectedDropoffStatus || 'השארתי את הפריט היכן שמצאתי אותו';
+
+    hasResolvedUnrecognizedIncident = true;
+    recordUnregisteredItemIncident(status, unrecognizedCapturedLocation, false, description, photo);
+
+    const successBox = document.getElementById('unrecognizedReportedSuccessBox');
+    const formEl = document.querySelector('.unrecognized-inputs-form');
+    if (successBox) successBox.style.display = 'block';
+    if (formEl) formEl.style.display = 'none';
+
+    // Award +10 Karma points and display reward celebration
+    const reward = awardKarmaPoints({ schoolId: 1, classGrade: "ד'2" });
+    setTimeout(() => {
+      closeScanErrorModal();
+      showGamifiedRewardModal(reward);
+    }, 850);
   });
 
   // Gamified Reward Modal Close
@@ -298,15 +333,40 @@ function showScanErrorModal(message = 'פריט לא קיים במאגר - אנ�
 
   hasResolvedUnrecognizedIncident = false;
   unrecognizedScanTimestamp = new Date().toISOString();
+  unrecognizedCapturedPhoto = null;
+  selectedDropoffStatus = 'השארתי את הפריט היכן שמצאתי אותו';
+
+  // Reset inputs & preview
+  const descInput = document.getElementById('unrecognizedDescriptionInput');
+  if (descInput) descInput.value = '';
+
+  const photoInput = document.getElementById('unrecognizedPhotoInput');
+  if (photoInput) photoInput.value = '';
+
+  const previewContainer = document.getElementById('unrecognizedPhotoPreviewContainer');
+  if (previewContainer) previewContainer.style.display = 'none';
+
+  const preview = document.getElementById('unrecognizedPhotoPreview');
+  if (preview) preview.src = '';
+
+  const cameraBtnText = document.getElementById('unrecognizedCameraBtnText');
+  if (cameraBtnText) cameraBtnText.textContent = 'צלם את הפריט';
+
+  // Reset drop-off options selection
+  document.querySelectorAll('#dropoffChoicesContainer .btn-dropoff-option').forEach(btn => {
+    if (btn.classList.contains('btn-left-as-is')) {
+      btn.classList.add('selected');
+    } else {
+      btn.classList.remove('selected');
+    }
+  });
 
   // Reset UI within modal
-  const choicesContainer = document.getElementById('dropoffChoicesContainer');
-  const revealBtn = document.getElementById('revealDropoffChoicesBtn');
+  const formEl = document.querySelector('.unrecognized-inputs-form');
   const successBox = document.getElementById('unrecognizedReportedSuccessBox');
   const locText = document.getElementById('unrecognizedLocationText');
 
-  if (choicesContainer) choicesContainer.style.display = 'none';
-  if (revealBtn) revealBtn.style.display = 'block';
+  if (formEl) formEl.style.display = 'block';
   if (successBox) successBox.style.display = 'none';
   if (locText) locText.textContent = 'מאתר מיקום נוכחי... ⏳';
 
@@ -315,6 +375,27 @@ function showScanErrorModal(message = 'פריט לא קיים במאגר - אנ�
 
   // Immediately capture user's geolocation & reverse geocode to address
   captureGeolocationForUnrecognized();
+}
+
+function getSmartFallbackUnregisteredImage(description = '') {
+  const d = (description || '').toLowerCase();
+  if (d.includes('בקבוק') || d.includes('מים') || d.includes('שתייה') || d.includes('תרמוס')) {
+    return 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=300';
+  }
+  if (d.includes('קלמר') || d.includes('עט') || d.includes('טושים') || d.includes('צבעים')) {
+    return 'https://images.unsplash.com/photo-1585336261026-6218d6e15967?w=300';
+  }
+  if (d.includes('מעיל') || d.includes('סוודר') || d.includes('סווטשירט') || d.includes('קפוצ') || d.includes('חולצה') || d.includes('בגד')) {
+    return 'https://images.unsplash.com/photo-1544441893-675973e31985?w=300';
+  }
+  if (d.includes('תיק') || d.includes('ילקוט') || d.includes('תרמיל')) {
+    return 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=300';
+  }
+  if (d.includes('מפתחות') || d.includes('צרור')) {
+    return 'https://images.unsplash.com/photo-1582139329536-e7284fece509?w=300';
+  }
+  // Default placeholder
+  return 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=300';
 }
 
 function captureGeolocationForUnrecognized() {
@@ -356,16 +437,21 @@ function captureGeolocationForUnrecognized() {
   );
 }
 
-function recordUnregisteredItemIncident(status, location, isBeacon = false) {
+function recordUnregisteredItemIncident(status, location, isBeacon = false, description = '', photo = '') {
   const effectiveLoc = location || unrecognizedCapturedLocation || 'רחוב הרצל 58, תל אביב';
   const effectiveDate = unrecognizedScanTimestamp || new Date().toISOString();
+  const descInput = document.getElementById('unrecognizedDescriptionInput');
+  const effectiveDesc = (description || descInput?.value || '').trim() || 'פריט לא מזוהה שנמצא בסריקה';
+  const effectivePhoto = photo || unrecognizedCapturedPhoto || getSmartFallbackUnregisteredImage(effectiveDesc);
   const id = Math.floor(Math.random() * 900000) + 100000;
 
   const record = {
     id,
     scanDate: effectiveDate,
     location: effectiveLoc,
-    status
+    status,
+    description: effectiveDesc,
+    photo: effectivePhoto
   };
 
   try {
@@ -374,6 +460,10 @@ function recordUnregisteredItemIncident(status, location, isBeacon = false) {
     if (raw) items = JSON.parse(raw);
     items.unshift(record);
     localStorage.setItem('shuvi_unregistered_items', JSON.stringify(items));
+    window.dispatchEvent(new StorageEvent('storage', {
+      key: 'shuvi_unregistered_items',
+      newValue: JSON.stringify(items)
+    }));
   } catch (e) {
     console.warn('LocalStorage error on unregistered items:', e);
   }
@@ -381,7 +471,9 @@ function recordUnregisteredItemIncident(status, location, isBeacon = false) {
   const payload = {
     location: effectiveLoc,
     status,
-    scanDate: effectiveDate
+    scanDate: effectiveDate,
+    description: effectiveDesc,
+    photo: effectivePhoto
   };
 
   if (isBeacon && navigator.sendBeacon) {
@@ -399,7 +491,10 @@ function handleUnrecognizedAbandonment(isUnload = false) {
   if (modal && modal.classList.contains('active') && !hasResolvedUnrecognizedIncident) {
     hasResolvedUnrecognizedIncident = true;
     console.log('Unrecognized scan modal abandoned: auto-recording as "השארתי את הפריט היכן שמצאתי אותו"');
-    recordUnregisteredItemIncident('השארתי את הפריט היכן שמצאתי אותו', unrecognizedCapturedLocation, isUnload);
+    const descInput = document.getElementById('unrecognizedDescriptionInput');
+    const description = (descInput?.value || '').trim() || 'פריט לא מזוהה שנמצא בסריקה';
+    const photo = unrecognizedCapturedPhoto || getSmartFallbackUnregisteredImage(description);
+    recordUnregisteredItemIncident('השארתי את הפריט היכן שמצאתי אותו', unrecognizedCapturedLocation, isUnload, description, photo);
   }
 }
 

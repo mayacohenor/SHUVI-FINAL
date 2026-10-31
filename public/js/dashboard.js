@@ -246,7 +246,8 @@ function calculateScannedNotReturnedItems(registeredItems, unregItems) {
   const unregMatches = unregItems.map(u => ({
     id: u.id,
     tracking_code: `UNREG-${u.id}`,
-    name: `סריקה ללא תגית במאגר (#${u.id})`,
+    name: u.description || `סריקה ללא תגית במאגר (#${u.id})`,
+    image_url: u.photo || null,
     category: 'פריט שאינו במאגר',
     status: u.status || 'הושאר בעמדת השומר',
     date: u.scanDate,
@@ -318,7 +319,8 @@ function openDrillDown(statusKey, smoothScroll = true) {
       filtered = allUnregisteredItems.map(u => ({
         id: u.id,
         tracking_code: `UNREG-${u.id}`,
-        name: `פריט שאינו במאגר (#${u.id})`,
+        name: u.description || `פריט שאינו במאגר (#${u.id})`,
+        image_url: u.photo || null,
         category: 'ללא תגית רשומה',
         status: u.status || 'הושאר בעמדת השומר',
         created_at: u.scanDate,

@@ -7,25 +7,33 @@ let inMemoryUnregisteredItems = [
     id: 701423,
     scanDate: new Date(Date.now() - 1000 * 60 * 35).toISOString(),
     location: 'רחוב הרצל 58, תל אביב',
-    status: 'השארתי את הפריט היכן שמצאתי אותו'
+    status: 'השארתי את הפריט היכן שמצאתי אותו',
+    description: 'בקבוק שתייה כחול של שורש (750 מ״ל)',
+    photo: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=300'
   },
   {
     id: 849201,
     scanDate: new Date(Date.now() - 1000 * 60 * 60 * 4).toISOString(),
     location: 'עמדת שומר כניסה ראשית - בית ספר יסודי אלון',
-    status: 'השארתי את הפריט בעמדת השומר בכניסה לבית הספר'
+    status: 'השארתי את הפריט בעמדת השומר בכניסה לבית הספר',
+    description: 'קלמר פרוותי ורוד עם רוכסן כסוף',
+    photo: 'https://images.unsplash.com/photo-1585336261026-6218d6e15967?w=300'
   },
   {
     id: 912384,
     scanDate: new Date(Date.now() - 1000 * 60 * 60 * 26).toISOString(),
     location: 'מזכירות בית ספר יסודי אלון, קומה 1',
-    status: 'השארתי את הפריט אצל מזכירות בית הספר'
+    status: 'השארתי את הפריט אצל מזכירות בית הספר',
+    description: 'סווטשירט בית ספר ירוק כהה מידה 12',
+    photo: 'https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=300'
   },
   {
     id: 632190,
     scanDate: new Date(Date.now() - 1000 * 60 * 60 * 48).toISOString(),
     location: 'פארק הירקון, סמוך לגשר העץ',
-    status: 'השארתי את הפריט היכן שמצאתי אותו'
+    status: 'השארתי את הפריט היכן שמצאתי אותו',
+    description: 'מעיל רוח כחול כהה עם כובע',
+    photo: 'https://images.unsplash.com/photo-1544441893-675973e31985?w=300'
   }
 ];
 
@@ -37,8 +45,12 @@ export async function initUnregisteredTable() {
         id SERIAL PRIMARY KEY,
         scan_date TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
         location TEXT NOT NULL,
-        status TEXT NOT NULL
+        status TEXT NOT NULL,
+        description TEXT,
+        photo TEXT
       );
+      ALTER TABLE unregistered_items ADD COLUMN IF NOT EXISTS description TEXT;
+      ALTER TABLE unregistered_items ADD COLUMN IF NOT EXISTS photo TEXT;
     `);
 
     // Seed table if empty
@@ -46,8 +58,8 @@ export async function initUnregisteredTable() {
     if (parseInt(countRes.rows[0].count, 10) === 0) {
       for (const item of inMemoryUnregisteredItems) {
         await query(
-          'INSERT INTO unregistered_items (id, scan_date, location, status) VALUES ($1, $2, $3, $4) ON CONFLICT (id) DO NOTHING',
-          [item.id, item.scanDate, item.location, item.status]
+          'INSERT INTO unregistered_items (id, scan_date, location, status, description, photo) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (id) DO NOTHING',
+          [item.id, item.scanDate, item.location, item.status, item.description, item.photo]
         );
       }
       console.log('Seed data inserted for unregistered_items');
@@ -80,7 +92,9 @@ export const getUnregisteredItems = async (req, res, next) => {
           id, 
           scan_date as "scanDate", 
           location, 
-          status 
+          status,
+          description,
+          photo
         FROM unregistered_items 
         ORDER BY scan_date DESC
       `);
@@ -111,7 +125,7 @@ export const getUnregisteredItems = async (req, res, next) => {
  */
 export const createUnregisteredItem = async (req, res, next) => {
   try {
-    const { location, status, scanDate } = req.body;
+    const { location, status, scanDate, description, photo } = req.body;
 
     if (!location || !status) {
       return res.status(400).json({
@@ -127,7 +141,9 @@ export const createUnregisteredItem = async (req, res, next) => {
       id: newId,
       scanDate: effectiveScanDate,
       location,
-      status
+      status,
+      description: description || 'פריט לא מזוהה',
+      photo: photo || 'https://images.unsplash.com/photo-1544816155-12df9643f363?w=300'
     };
 
     // Update in-memory array
@@ -136,10 +152,10 @@ export const createUnregisteredItem = async (req, res, next) => {
     // Persist to database if available
     try {
       const dbRes = await query(`
-        INSERT INTO unregistered_items (scan_date, location, status)
-        VALUES ($1, $2, $3)
-        RETURNING id, scan_date as "scanDate", location, status
-      `, [effectiveScanDate, location, status]);
+        INSERT INTO unregistered_items (scan_date, location, status, description, photo)
+        VALUES ($1, $2, $3, $4, $5)
+        RETURNING id, scan_date as "scanDate", location, status, description, photo
+      `, [effectiveScanDate, location, status, newItem.description, newItem.photo]);
 
       if (dbRes.rows.length > 0) {
         return res.status(201).json({
