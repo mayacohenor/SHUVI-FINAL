@@ -7,6 +7,7 @@
   <link rel="icon" type="image/jpeg" href="assets/images/shuvi-logo.jpg">
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/admin-dashboard.css">
+  <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 
@@ -173,8 +174,16 @@
           <h2 style="font-size:1.3rem; font-weight:800; color:var(--primary);">טבלת משתמשים ומשפחות 👨‍👩‍👧</h2>
           <p style="font-size:0.86rem; color:var(--text-muted);">משתמשי קהילה, סגל מנהלי ומנהלי מערכת</p>
         </div>
-        <div style="display:flex; gap:0.75rem;">
+        <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
           <input type="text" id="usersSearchInput" class="table-search-input" placeholder="חפש לפי שם או תפקיד...">
+          <button type="button" class="btn btn-secondary btn-sm btn-table-export" id="exportUsersCsvBtn" title="ייצוא רשימת משתמשים לקובץ Excel">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>ייצוא לאקסל</span>
+          </button>
           <button class="btn btn-primary btn-sm" id="openAddUserModalBtn">+ הוספת משתמש חדש</button>
         </div>
       </div>
@@ -209,8 +218,16 @@
           <h2 style="font-size:1.3rem; font-weight:800; color:var(--primary);">טבלת מוסדות חינוך ובתי ספר 🏫</h2>
           <p style="font-size:0.86rem; color:var(--text-muted);">כתובות, נקודות איסוף ונתוני פעילות</p>
         </div>
-        <div style="display:flex; gap:0.75rem;">
+        <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
           <input type="text" id="schoolsSearchInput" class="table-search-input" placeholder="חפש לפי שם או עיר...">
+          <button type="button" class="btn btn-secondary btn-sm btn-table-export" id="exportSchoolsCsvBtn" title="ייצוא רשימת בתי ספר לקובץ Excel">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>ייצוא לאקסל</span>
+          </button>
           <button class="btn btn-primary btn-sm" id="openAddSchoolModalBtn">+ הוספת בית ספר</button>
         </div>
       </div>
@@ -242,7 +259,7 @@
           <h2 style="font-size:1.3rem; font-weight:800; color:var(--primary);">טבלת כלל הפריטים במערכת 🧸</h2>
           <p style="font-size:0.86rem; color:var(--text-muted);">סינון ומיון לפי סטטוסים, קוד מעקב ובעלים</p>
         </div>
-        <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:center;">
           <select id="itemsStatusFilter" class="table-search-input" style="min-width:180px;">
             <option value="">כל הסטטוסים</option>
             <option value="Lost">💔 אבוד (Lost)</option>
@@ -251,6 +268,14 @@
             <option value="Returned">❤️ הוחזר הביתה (Returned)</option>
           </select>
           <input type="text" id="itemsSearchInput" class="table-search-input" placeholder="חפש פריט או קוד...">
+          <button type="button" class="btn btn-secondary btn-sm btn-table-export" id="exportAllItemsCsvBtn" title="ייצוא כלל הפריטים לקובץ Excel">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>ייצוא לאקסל</span>
+          </button>
         </div>
       </div>
 
@@ -283,9 +308,17 @@
           <h2 style="font-size:1.3rem; font-weight:800; color:var(--primary);">תיבת פניות והודעות ✉️</h2>
           <p style="font-size:0.86rem; color:var(--text-muted);">פניות הורים ותלמידים שנשלחו דרך טופס צור קשר למוסד (לחץ על שורה לקריאת הפנייה)</p>
         </div>
-        <div style="display:flex; gap:0.75rem; align-items:center;">
+        <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
           <span class="inquiries-counter-pill" id="inquiriesCountPill">3 פניות חדשות</span>
           <input type="text" id="messagesSearchInput" class="table-search-input" placeholder="חפש לפי שם או נושא...">
+          <button type="button" class="btn btn-secondary btn-sm btn-table-export" id="exportInquiriesCsvBtn" title="ייצוא תיבת פניות והודעות לקובץ Excel">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>ייצוא לאקסל</span>
+          </button>
         </div>
       </div>
 
@@ -320,11 +353,19 @@
             סריקות של תגיות שלא נמצאו במערכת, כולל מיקום גאוגרפי מדויק ובחירת המוצא (מזכירות/שומר/במקום)
           </p>
         </div>
-        <div style="display:flex; gap:0.75rem; align-items:center;">
+        <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
           <span class="inquiries-counter-pill" id="unregisteredTableCountPill" style="background:#FFF1F0; border-color:#FFA39E; color:#CF1322;">
             0 דיווחים
           </span>
           <input type="text" id="unregisteredSearchInput" class="table-search-input" placeholder="חפש לפי מיקום או סטטוס...">
+          <button type="button" class="btn btn-secondary btn-sm btn-table-export" id="exportUnregisteredCsvBtn" title="ייצוא פריטים שאינם במאגר לקובץ Excel">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>ייצוא לאקסל</span>
+          </button>
         </div>
       </div>
 
@@ -366,8 +407,16 @@
             דירוג שכבות וכיתות במוסד על בסיס נקודות קארמה שנצברו מפעולות השבה ומעשים טובים
           </p>
         </div>
-        <div style="display:flex; gap:0.75rem; align-items:center;">
+        <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
           <span class="inquiries-counter-pill" id="leaderboardTopClassPill">🥇 מקום 1: כיתה ד'2</span>
+          <button type="button" class="btn btn-secondary btn-sm btn-table-export" id="exportLeaderboardCsvBtn" title="ייצוא טבלת אלופים לקובץ Excel">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>ייצוא לאקסל</span>
+          </button>
           <button type="button" class="btn btn-secondary btn-sm" id="resetClassScoresBtn">🔄 איפוס נקודות לדמו</button>
         </div>
       </div>

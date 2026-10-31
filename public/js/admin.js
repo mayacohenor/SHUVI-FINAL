@@ -35,6 +35,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   setupUserModals();
   setupSchoolModals();
   setupMessageModals();
+  setupExportButtons();
 
   await loadUsers();
   await loadSchools();
@@ -327,26 +328,26 @@ function renderUsers(users) {
 
   tbody.innerHTML = users.map(u => `
     <tr>
-      <td class="col-avatar">
+      <td class="col-avatar" data-label="פרופיל">
         <img src="${u.profile_picture || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100'}" class="table-avatar" alt="${u.first_name}">
       </td>
-      <td class="col-name"><strong>${u.first_name} ${u.last_name}</strong></td>
-      <td class="col-username"><code class="username-tag">${u.username}</code></td>
-      <td class="col-email">
+      <td class="col-name" data-label="שם מלא"><strong>${u.first_name} ${u.last_name}</strong></td>
+      <td class="col-username" data-label="שם משתמש"><code class="username-tag">${u.username}</code></td>
+      <td class="col-email" data-label="דוא״ל">
         <span class="table-email-cell" dir="ltr" title="${u.email || ''}">
           ${u.email ? u.email : '<span style="opacity:0.4;">—</span>'}
         </span>
       </td>
-      <td class="col-role">
+      <td class="col-role" data-label="תפקיד">
         <span class="badge ${u.role === 'admin' ? 'badge-returned' : u.role === 'administrative' ? 'badge-waiting' : 'badge-possession'}">
           ${u.role}
         </span>
       </td>
-      <td class="col-school"><span class="table-school-cell" title="${u.school_name || 'כללי'}">${u.school_name || 'כללי'}</span></td>
-      <td class="col-date">${new Date(u.created_at).toLocaleDateString('he-IL')}</td>
-      <td class="col-scanned"><strong>${u.items_scanned_count || 0}</strong></td>
-      <td class="col-lost"><span style="color:#C84B42; font-weight:bold;">${u.items_lost_count || 0}</span></td>
-      <td class="col-actions">
+      <td class="col-school" data-label="מוסד לימודים"><span class="table-school-cell" title="${u.school_name || 'כללי'}">${u.school_name || 'כללי'}</span></td>
+      <td class="col-date" data-label="תאריך הצטרפות">${new Date(u.created_at).toLocaleDateString('he-IL')}</td>
+      <td class="col-scanned" data-label="סריקות"><strong>${u.items_scanned_count || 0}</strong></td>
+      <td class="col-lost" data-label="אבידות"><span style="color:#C84B42; font-weight:bold;">${u.items_lost_count || 0}</span></td>
+      <td class="col-actions" data-label="פעולות">
         <div class="action-btns" style="justify-content: center;">
           <button class="btn btn-secondary btn-xs edit-user-btn" data-id="${u.id}">ערוך</button>
           <button class="btn btn-danger btn-xs delete-user-btn" data-id="${u.id}">מחק</button>
@@ -927,13 +928,13 @@ function renderSchools(schools) {
 
   tbody.innerHTML = schools.map(s => `
     <tr>
-      <td><code>#${s.id}</code></td>
-      <td><strong>${s.name}</strong></td>
-      <td>${s.city}, ${s.street}</td>
-      <td>${Number(s.student_count).toLocaleString()}</td>
-      <td><span class="badge badge-possession">${s.active_users_count || 0} משתמשים</span></td>
-      <td><span class="badge badge-returned">${s.items_scanned_count || 0} סריקות</span></td>
-      <td>
+      <td data-label="מזהה"><code>#${s.id}</code></td>
+      <td data-label="שם בית הספר"><strong>${s.name}</strong></td>
+      <td data-label="כתובת (עיר ורחוב)">${s.city}, ${s.street}</td>
+      <td data-label="מספר תלמידים">${Number(s.student_count).toLocaleString()}</td>
+      <td data-label="משתמשים פעילים"><span class="badge badge-possession">${s.active_users_count || 0} משתמשים</span></td>
+      <td data-label="סך סריקות"><span class="badge badge-returned">${s.items_scanned_count || 0} סריקות</span></td>
+      <td data-label="פעולות">
         <div class="action-btns">
           <button class="btn btn-secondary btn-sm edit-school-btn" data-id="${s.id}">ערוך</button>
           <button class="btn btn-danger btn-sm delete-school-btn" data-id="${s.id}">מחק</button>
@@ -1053,19 +1054,19 @@ function renderAllItems(items) {
 
   tbody.innerHTML = items.map(i => `
     <tr>
-      <td><code>${i.tracking_code}</code></td>
-      <td><strong>${i.name}</strong></td>
-      <td>
+      <td data-label="קוד מעקב"><code>${i.tracking_code}</code></td>
+      <td data-label="שם הפריט"><strong>${i.name}</strong></td>
+      <td data-label="תמונה">
         <img src="${i.image_url || 'https://images.unsplash.com/photo-1544441893-675973e31985?w=400'}" class="table-avatar" alt="${i.name}">
       </td>
-      <td>${i.category}</td>
-      <td>
+      <td data-label="קטגוריה">${i.category}</td>
+      <td data-label="סטטוס נוכחי">
         <span class="badge ${getStatusBadgeClass(i.status)}">${translateStatus(i.status)}</span>
       </td>
-      <td>${i.child_name || i.owner_name || 'לא משויך'}</td>
-      <td>${i.school_name || 'אלונים'}</td>
-      <td>${new Date(i.created_at).toLocaleDateString('he-IL')}</td>
-      <td>
+      <td data-label="שייך לילד / בעלים">${i.child_name || i.owner_name || 'לא משויך'}</td>
+      <td data-label="מוסד לימודים">${i.school_name || 'אלונים'}</td>
+      <td data-label="תאריך רישום">${new Date(i.created_at).toLocaleDateString('he-IL')}</td>
+      <td data-label="שינוי סטטוס">
         <select class="form-input item-status-select" data-id="${i.id}" style="padding:0.25rem 0.5rem; font-size:0.8rem; width:auto;">
           <option value="In possession" ${i.status === 'In possession' ? 'selected' : ''}>בחזקת הבעלים</option>
           <option value="Lost" ${i.status === 'Lost' ? 'selected' : ''}>אבוד</option>
@@ -1258,13 +1259,13 @@ function renderInquiriesTable(inquiries) {
           data-date="${escapeHtml(inq.date)}" 
           data-school="${escapeHtml(schoolDisplay)}" 
           data-status="${isReplied ? 'replied' : isSeen ? 'read' : 'unread'}">
-        <td>${statusPillHtml}</td>
-        <td><strong>${escapeHtml(inq.sender_name)}</strong></td>
-        <td>${escapeHtml(inq.subject)}</td>
-        <td style="max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(inq.content)}</td>
-        <td>${escapeHtml(inq.date)}</td>
-        <td>${escapeHtml(schoolDisplay)}</td>
-        <td>
+        <td data-label="סטטוס">${statusPillHtml}</td>
+        <td data-label="שם הפונה"><strong>${escapeHtml(inq.sender_name)}</strong></td>
+        <td data-label="נושא הפניה">${escapeHtml(inq.subject)}</td>
+        <td data-label="תוכן הפניה" style="max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(inq.content)}</td>
+        <td data-label="תאריך קבלה">${escapeHtml(inq.date)}</td>
+        <td data-label="שיוך מוסדי">${escapeHtml(schoolDisplay)}</td>
+        <td data-label="פעולות">
           ${isReplied ? `
             <button type="button" class="btn btn-secondary btn-sm" disabled style="opacity:0.6;">סגור</button>
           ` : `
@@ -1610,21 +1611,21 @@ function renderUnregisteredItems(items) {
 
     return `
       <tr>
-        <td style="font-weight:800; font-family:monospace; color:var(--primary);">#${item.id}</td>
-        <td style="font-weight:600; color:var(--text-muted); font-size:0.88rem;">${dateStr}</td>
-        <td>
+        <td data-label="מזהה דיווח" style="font-weight:800; font-family:monospace; color:var(--primary);">#${item.id}</td>
+        <td data-label="תאריך ושעה" style="font-weight:600; color:var(--text-muted); font-size:0.88rem;">${dateStr}</td>
+        <td data-label="מיקום גאוגרפי">
           <div style="display:flex; align-items:center; gap:0.4rem;">
             <span style="font-size:1.05rem;">📍</span>
             <strong style="color:var(--primary); font-size:0.92rem;">${escapeHtml(item.location || 'מיקום לא צוין')}</strong>
           </div>
         </td>
-        <td>
+        <td data-label="סטטוס השארה">
           <span class="badge ${statusBadgeClass}" style="display:inline-flex; align-items:center; gap:0.35rem; font-size:0.84rem; padding:0.35rem 0.85rem;">
             <span>${statusIcon}</span>
             <span>${escapeHtml(item.status)}</span>
           </span>
         </td>
-        <td style="text-align:center;">
+        <td data-label="סוג תיעוד" style="text-align:center;">
           <span style="font-size:0.78rem; font-weight:700; padding:0.25rem 0.65rem; border-radius:9999px; background:${isAutoAbandoned ? '#FFF1F0; color:#CF1322;' : '#F6FFED; color:#389E0D;'} border:1px solid currentColor;">
             ${isAutoAbandoned ? 'נטישה / במקום' : 'בחירת מוצא'}
           </span>
@@ -1740,14 +1741,16 @@ function renderLeaderboard() {
 
       return `
         <tr style="${rank === 1 ? 'background:#FFFDF4;' : ''}">
-          <td style="text-align:center; font-weight:900; font-size:1.05rem; color:var(--primary);">${rankEmoji}</td>
-          <td style="font-weight:800; font-size:1.02rem; color:var(--primary);">${escapeHtml(c.name)}</td>
-          <td style="color:var(--text-muted); font-size:0.88rem;">${escapeHtml(c.school)}</td>
-          <td>
-            <strong style="font-size:1.1rem; color:#8C5919;">${c.points}</strong>
-            <span style="font-size:0.82rem; color:var(--text-muted);"> נקודות</span>
+          <td data-label="דירוג" style="text-align:center; font-weight:900; font-size:1.05rem; color:var(--primary);">${rankEmoji}</td>
+          <td data-label="שכבה וכיתה" style="font-weight:800; font-size:1.02rem; color:var(--primary);">${escapeHtml(c.name)}</td>
+          <td data-label="מוסד לימודים" style="color:var(--text-muted); font-size:0.88rem;">${escapeHtml(c.school)}</td>
+          <td data-label="סך נקודות קארמה">
+            <div style="display:inline-flex; align-items:baseline; gap:0.25rem;">
+              <strong style="font-size:1.1rem; color:#8C5919;">${c.points}</strong>
+              <span style="font-size:0.82rem; color:var(--text-muted);"> נקודות</span>
+            </div>
           </td>
-          <td>
+          <td data-label="התקדמות ליעד">
             <div style="display:flex; align-items:center; gap:0.65rem;">
               <div style="flex:1; height:10px; background:#FAF5EF; border:1px solid var(--border); border-radius:9999px; overflow:hidden;">
                 <div style="width:${progressPct}%; height:100%; background:linear-gradient(90deg, #D49B55, #2E7D32); border-radius:9999px; transition:width 0.4s ease;"></div>
@@ -1755,7 +1758,7 @@ function renderLeaderboard() {
               <span style="font-size:0.8rem; font-weight:700; color:var(--text-muted); width:45px;">${progressPct}%</span>
             </div>
           </td>
-          <td style="text-align:center;">
+          <td data-label="עיטור הצטיינות" style="text-align:center;">
             <span class="badge ${rank === 1 ? 'badge-waiting' : 'badge-possession'}" style="font-size:0.82rem;">
               ${medal}
             </span>
@@ -1771,4 +1774,299 @@ function resetClassScores() {
   renderLeaderboard();
   showToast('טבלת הניקוד אופסה לנתוני ברירת המחדל בהצלחה 🏆', 'success');
 }
+
+// ========================================================
+// 7. UNIVERSAL EXPORT TO EXCEL / CSV WITH UTF-8 BOM
+// ========================================================
+
+/**
+ * Universal CSV Exporter with UTF-8 BOM for perfect Hebrew rendering in Excel
+ * @param {string[]} headers - Array of column titles in Hebrew
+ * @param {Array<Array<any>>} rows - 2D Array of table values
+ * @param {string} filenamePrefix - Base name of the file (e.g. 'shuvi_users')
+ */
+function exportToCsv(headers, rows, filenamePrefix) {
+  if (!rows || rows.length === 0) {
+    showToast('אין נתונים זמינים לייצוא עבור טבלה זו', 'warning');
+    return;
+  }
+
+  const escapeCell = (val) => {
+    if (val === null || val === undefined) return '""';
+    const str = String(val).replace(/"/g, '""');
+    return `"${str}"`;
+  };
+
+  const headerLine = headers.map(escapeCell).join(',');
+  const dataLines = rows.map(r => r.map(escapeCell).join(','));
+
+  // CRITICAL: Prepend UTF-8 BOM (\uFEFF) so Excel opens Hebrew cleanly without gibberish
+  const csvContent = '\uFEFF' + [headerLine, ...dataLines].join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+
+  const dateTag = new Date().toISOString().slice(0, 10);
+  const link = document.createElement('a');
+  link.setAttribute('href', url);
+  link.setAttribute('download', `${filenamePrefix}_${dateTag}.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+
+  showToast(`הקובץ יוצא בהצלחה! הורדו ${rows.length} רשומות 📥`, 'success');
+}
+
+// 1. Export Users Table
+function exportUsersToExcel() {
+  const query = (document.getElementById('usersSearchInput')?.value || '').toLowerCase().trim();
+  let list = allUsers;
+  if (query) {
+    list = allUsers.filter(u =>
+      (u.first_name || '').toLowerCase().includes(query) ||
+      (u.last_name || '').toLowerCase().includes(query) ||
+      (u.username || '').toLowerCase().includes(query) ||
+      (u.email || '').toLowerCase().includes(query) ||
+      (u.role || '').toLowerCase().includes(query) ||
+      (u.school_name || '').toLowerCase().includes(query)
+    );
+  }
+
+  const headers = [
+    'מזהה משתמש',
+    'שם מלא',
+    'שם פרטי',
+    'שם משפחה',
+    'שם משתמש',
+    'דוא״ל',
+    'תפקיד',
+    'מוסד לימודים',
+    'תאריך הצטרפות',
+    'סך סריקות',
+    'סך אבידות'
+  ];
+
+  const rows = list.map(u => [
+    u.id,
+    `${u.first_name || ''} ${u.last_name || ''}`.trim(),
+    u.first_name || '',
+    u.last_name || '',
+    u.username || '',
+    u.email || '',
+    u.role || '',
+    u.school_name || 'כללי',
+    u.created_at ? new Date(u.created_at).toLocaleDateString('he-IL') : '',
+    u.items_scanned_count || 0,
+    u.items_lost_count || 0
+  ]);
+
+  exportToCsv(headers, rows, 'shuvi_users');
+}
+
+// 2. Export Schools Table
+function exportSchoolsToExcel() {
+  const query = (document.getElementById('schoolsSearchInput')?.value || '').toLowerCase().trim();
+  let list = allSchools;
+  if (query) {
+    list = allSchools.filter(s =>
+      (s.name || '').toLowerCase().includes(query) ||
+      (s.city || '').toLowerCase().includes(query) ||
+      (s.street || '').toLowerCase().includes(query)
+    );
+  }
+
+  const headers = [
+    'מזהה מוסד',
+    'שם בית הספר',
+    'עיר',
+    'כתובת',
+    'מספר תלמידים',
+    'משתמשים פעילים',
+    'סך סריקות'
+  ];
+
+  const rows = list.map(s => [
+    s.id,
+    s.name || '',
+    s.city || '',
+    s.street || '',
+    s.student_count || 0,
+    s.active_users_count || 0,
+    s.items_scanned_count || 0
+  ]);
+
+  exportToCsv(headers, rows, 'shuvi_schools');
+}
+
+// 3. Export All Items Table
+function exportAllItemsToExcel() {
+  const statusFilter = document.getElementById('itemsStatusFilter')?.value;
+  const searchQuery = (document.getElementById('itemsSearchInput')?.value || '').toLowerCase().trim();
+
+  let list = allItems;
+  if (statusFilter) {
+    list = list.filter(i => i.status === statusFilter);
+  }
+  if (searchQuery) {
+    list = list.filter(i =>
+      (i.name || '').toLowerCase().includes(searchQuery) ||
+      (i.tracking_code || '').toLowerCase().includes(searchQuery) ||
+      (i.category || '').toLowerCase().includes(searchQuery) ||
+      (i.child_name || '').toLowerCase().includes(searchQuery) ||
+      (i.owner_name || '').toLowerCase().includes(searchQuery)
+    );
+  }
+
+  const headers = [
+    'מזהה פריט',
+    'קוד מעקב',
+    'שם הפריט',
+    'קטגוריה',
+    'סטטוס נוכחי',
+    'שייך לילד / בעלים',
+    'מוסד לימודים',
+    'תאריך רישום'
+  ];
+
+  const rows = list.map(i => [
+    i.id,
+    i.tracking_code || '',
+    i.name || '',
+    i.category || 'כללי',
+    translateStatus(i.status),
+    i.child_name || i.owner_name || 'לא משויך',
+    i.school_name || 'אלונים',
+    i.created_at ? new Date(i.created_at).toLocaleDateString('he-IL') : ''
+  ]);
+
+  exportToCsv(headers, rows, 'shuvi_all_items');
+}
+
+// 4. Export Inquiries Table
+function exportInquiriesToExcel() {
+  const query = (document.getElementById('messagesSearchInput')?.value || '').toLowerCase().trim();
+  let list = allInquiries;
+  if (query) {
+    list = allInquiries.filter(i => {
+      const sender = (i.sender_name || '').toLowerCase();
+      const subject = (i.subject || '').toLowerCase();
+      const content = (i.content || '').toLowerCase();
+      const school = (i.school_name || '').toLowerCase();
+      return sender.includes(query) || subject.includes(query) || content.includes(query) || school.includes(query);
+    });
+  }
+
+  const headers = [
+    'מזהה פניה',
+    'סטטוס',
+    'שם הפונה',
+    'נושא הפניה',
+    'תוכן הפניה',
+    'תאריך קבלה',
+    'שיוך מוסדי'
+  ];
+
+  const rows = list.map(inq => {
+    const isReplied = inq.status === 'טופל' || inq.status === 'replied' || inq.isReplied;
+    const isSeen = inq.status === 'נקרא' || inq.status === 'read' || inq.isSeen;
+    const statusLabel = isReplied ? 'טופל' : isSeen ? 'נקרא' : 'חדש';
+    const schoolDisplay = inq.school_name || (inq.school_id === 2 ? 'בית ספר גולדה מאיר' : 'בית ספר יסודי אלון');
+    return [
+      inq.id,
+      statusLabel,
+      inq.sender_name || '',
+      inq.subject || '',
+      inq.content || '',
+      inq.date || '',
+      schoolDisplay
+    ];
+  });
+
+  exportToCsv(headers, rows, 'shuvi_inquiries');
+}
+
+// 5. Export Unregistered Lost Items Table
+function exportUnregisteredToExcel() {
+  const query = (document.getElementById('unregisteredSearchInput')?.value || '').toLowerCase().trim();
+  let list = allUnregisteredItems;
+  if (query) {
+    list = allUnregisteredItems.filter(item => {
+      const loc = (item.location || '').toLowerCase();
+      const st = (item.status || '').toLowerCase();
+      const id = String(item.id || '');
+      return loc.includes(query) || st.includes(query) || id.includes(query);
+    });
+  }
+
+  const headers = [
+    'מזהה דיווח',
+    'תאריך ושעת סריקה',
+    'מיקום גאוגרפי / כתובת',
+    'פעולת מוצא / סטטוס השארה',
+    'סוג תיעוד'
+  ];
+
+  const rows = list.map(item => {
+    const dateStr = item.scanDate ? (item.scanDate.includes('T') ? new Date(item.scanDate).toLocaleString('he-IL') : item.scanDate) : '';
+    const isAutoAbandoned = item.status === 'השארתי את הפריט היכן שמצאתי אותו';
+    return [
+      item.id,
+      dateStr,
+      item.location || 'מיקום לא צוין',
+      item.status || '',
+      isAutoAbandoned ? 'נטישה / במקום' : 'בחירת מוצא'
+    ];
+  });
+
+  exportToCsv(headers, rows, 'shuvi_unregistered_items');
+}
+
+// 6. Export Leaderboard Table
+function exportLeaderboardToExcel() {
+  const scores = getStoredClassScores();
+  const list = Object.keys(scores).map(className => ({
+    name: className,
+    school: 'בית ספר יסודי אלון',
+    points: parseInt(scores[className], 10) || 0
+  })).sort((a, b) => b.points - a.points);
+
+  const headers = [
+    'דירוג',
+    'שכבה וכיתה',
+    'מוסד לימודים',
+    'סך נקודות קארמה',
+    'אחוז התקדמות ליעד החודשי (200 נק\')',
+    'עיטור הצטיינות'
+  ];
+
+  const rows = list.map((c, idx) => {
+    const rank = idx + 1;
+    let medal = 'פעילה ומצטיינת';
+    if (rank === 1) medal = 'מקום ראשון שכבתי';
+    else if (rank === 2) medal = 'מקום שני שכבתי';
+    else if (rank === 3) medal = 'מקום שלישי שכבתי';
+    const progressPct = Math.min(100, Math.round((c.points / 200) * 100));
+    return [
+      rank,
+      c.name,
+      c.school,
+      c.points,
+      `${progressPct}%`,
+      medal
+    ];
+  });
+
+  exportToCsv(headers, rows, 'shuvi_leaderboard');
+}
+
+// Setup all export buttons listeners
+function setupExportButtons() {
+  document.getElementById('exportUsersCsvBtn')?.addEventListener('click', exportUsersToExcel);
+  document.getElementById('exportSchoolsCsvBtn')?.addEventListener('click', exportSchoolsToExcel);
+  document.getElementById('exportAllItemsCsvBtn')?.addEventListener('click', exportAllItemsToExcel);
+  document.getElementById('exportInquiriesCsvBtn')?.addEventListener('click', exportInquiriesToExcel);
+  document.getElementById('exportUnregisteredCsvBtn')?.addEventListener('click', exportUnregisteredToExcel);
+  document.getElementById('exportLeaderboardCsvBtn')?.addEventListener('click', exportLeaderboardToExcel);
+}
+
 

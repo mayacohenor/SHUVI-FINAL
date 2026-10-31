@@ -362,25 +362,27 @@ function openDrillDown(statusKey, smoothScroll = true) {
 
       return `
         <tr>
-          <td>
+          <td data-label="תמונה">
             <img src="${imgUrl}" alt="${escapeHtml(item.name)}" class="drilldown-item-img" onerror="this.src='https://images.unsplash.com/photo-1544816155-12df9643f363?w=120'">
           </td>
-          <td>
-            <strong style="display:block; color:var(--primary); font-size:0.95rem; font-weight:800;">${escapeHtml(item.name)}</strong>
-            <span style="font-size:0.78rem; color:var(--text-muted); font-family:monospace;">${escapeHtml(code)}</span>
+          <td data-label="שם הפריט">
+            <div>
+              <strong style="display:block; color:var(--primary); font-size:0.95rem; font-weight:800;">${escapeHtml(item.name)}</strong>
+              <span style="font-size:0.78rem; color:var(--text-muted); font-family:monospace;">${escapeHtml(code)}</span>
+            </div>
           </td>
-          <td>
+          <td data-label="קטגוריה">
             <span style="font-weight:700; color:var(--primary); font-size:0.86rem;">${escapeHtml(item.category || 'ציוד')}</span>
           </td>
-          <td>
+          <td data-label="תאריך / שעת סריקה">
             <span style="font-size:0.84rem; color:var(--text-muted); font-weight:600;">${dateStr}</span>
           </td>
-          <td>
+          <td data-label="סטטוס נוכחי">
             <span class="badge ${badgeClass}" style="font-size:0.8rem; padding:0.3rem 0.75rem;">
               ${escapeHtml(translateStatus(item.status))}
             </span>
           </td>
-          <td>
+          <td data-label="שייך לילד / מיקום">
             <div style="font-size:0.85rem;">
               <strong style="color:var(--primary);">${escapeHtml(childName)}</strong>
               <div style="font-size:0.78rem; color:var(--text-muted); margin-top:0.15rem;">📍 ${escapeHtml(location)}</div>
