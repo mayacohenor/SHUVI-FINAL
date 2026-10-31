@@ -84,6 +84,7 @@ export const login = async (req, res, next) => {
         name: user.name,
         school_id: user.school_id,
         school_name: user.school_name,
+        karma_points: 85,
         profile_picture: user.profile_picture || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'
       }
     });
@@ -121,7 +122,8 @@ export const anonymousLogin = async (req, res, next) => {
         role: 'anonymous',
         canonical_role: SYSTEM_ROLES.GUEST,
         first_name: 'עובר',
-        last_name: 'אורח'
+        last_name: 'אורח',
+        karma_points: 10
       }
     });
   } catch (error) {

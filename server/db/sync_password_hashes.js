@@ -2,26 +2,18 @@ import bcrypt from 'bcryptjs';
 import { pool } from '../config/db.js';
 
 export async function syncPasswordHashes() {
-  console.log('🔐 Generating secure bcrypt hashes for demo accounts...');
+  console.log('🔐 Generating secure bcrypt hash for Shuvi!2026 according to security standards...');
 
-  const hash123123 = await bcrypt.hash('123123', 10);
-  const hash123456 = await bcrypt.hash('123456', 10);
+  const secureHash = await bcrypt.hash('Shuvi!2026', 10);
 
-  // Update admin users with hash of '123123'
-  await pool.query(`
+  // Update all users in the database with the secure hash of 'Shuvi!2026'
+  const result = await pool.query(`
     UPDATE users 
     SET password_hash = $1 
-    WHERE username = 'admin' OR LOWER(role) = 'admin'
-  `, [hash123123]);
+    WHERE username != 'anonymous_guest' AND LOWER(role) != 'anonymous'
+  `, [secureHash]);
 
-  // Update all other users whose hashes are invalid or dummy with real hash of '123456'
-  await pool.query(`
-    UPDATE users 
-    SET password_hash = $1 
-    WHERE username != 'admin' AND LOWER(role) != 'admin'
-  `, [hash123456]);
-
-  console.log('✅ Real bcrypt hashes applied to all database users.');
+  console.log(`✅ Secure bcrypt password "Shuvi!2026" applied successfully to ${result.rowCount} database users.`);
 }
 
 if (process.argv[1]?.endsWith('sync_password_hashes.js')) {

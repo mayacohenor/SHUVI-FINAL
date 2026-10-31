@@ -1481,4 +1481,622 @@ img.user-avatar-img,
   border-color: #2E7D5B !important;
 }
 
+/* ========================================================
+   Clickable Logo Home/Dashboard Shortcut
+   ======================================================== */
+.sidebar-logo,
+.offcanvas-logo-img,
+.auth-logo-img,
+.brand-logo-img {
+  cursor: pointer;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s;
+}
+
+.offcanvas-logo-link,
+.auth-logo-link {
+  display: inline-block;
+  cursor: pointer;
+  text-decoration: none;
+  border-radius: 20px;
+}
+
+.offcanvas-logo-link:hover .offcanvas-logo-img,
+.offcanvas-logo-link:focus-visible .offcanvas-logo-img,
+.auth-logo-link:hover .auth-logo-img,
+.auth-logo-link:focus-visible .auth-logo-img {
+  transform: scale(1.06);
+  box-shadow: 0 8px 20px rgba(109, 76, 61, 0.25);
+}
+
+.offcanvas-title a.offcanvas-title-link {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.offcanvas-title a.offcanvas-title-link:hover {
+  color: var(--secondary);
+}
+
+/* ========================================================
+   Retro Pop-Art Gamified Karma Center & Header Badge
+   ======================================================== */
+
+/* 1. Karma Badge in Header */
+.header-karma-badge-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: linear-gradient(135deg, #FFF9ED 0%, #FFF3DB 100%);
+  border: 2px solid #E5A823;
+  border-radius: 9999px;
+  padding: 0.35rem 0.75rem;
+  min-height: 40px;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(212, 155, 85, 0.22);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s, border-color 0.2s;
+  font-family: 'Varela Round', system-ui, sans-serif;
+  color: #5A3D30;
+  text-decoration: none;
+  outline: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.header-karma-badge-btn:hover,
+.header-karma-badge-btn:focus-visible {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 6px 14px rgba(212, 155, 85, 0.35);
+  border-color: #D48806;
+}
+
+.header-karma-badge-btn:active {
+  transform: translateY(0) scale(0.97);
+}
+
+.karma-badge-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 1px 2px rgba(230, 126, 34, 0.3));
+  animation: starGentlePulse 3s ease-in-out infinite;
+}
+
+@keyframes starGentlePulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.15) rotate(5deg); }
+}
+
+.karma-badge-score {
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #8A5300;
+  line-height: 1;
+}
+
+.karma-badge-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #7A583A;
+  line-height: 1;
+}
+
+/* 2. Karma Hub Modal (Strictly Mobile-First) */
+.karma-modal-card {
+  width: 94%;
+  max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #FFFDF9;
+  border: 2.5px solid var(--primary);
+  border-radius: 28px;
+  padding: 1.25rem 1rem;
+  box-shadow: 0 16px 40px rgba(109, 76, 61, 0.26);
+  font-family: 'Varela Round', system-ui, sans-serif;
+  box-sizing: border-box;
+}
+
+.karma-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+  border-bottom: 2px dashed #EBDCCB;
+  padding-bottom: 0.75rem;
+}
+
+.karma-modal-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.karma-header-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: #FFF3DB;
+  color: #8A5300;
+  border: 1.5px solid #F0C36D;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 0.2rem 0.65rem;
+  width: fit-content;
+}
+
+.karma-modal-title {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 900;
+  color: var(--primary);
+}
+
+/* Hero Section */
+.karma-hero-card {
+  background: linear-gradient(135deg, #FFF8EC 0%, #FFF0D2 100%);
+  border: 2px solid #F2C94C;
+  border-radius: 22px;
+  padding: 1.25rem 0.85rem;
+  text-align: center;
+  margin-bottom: 1rem;
+  position: relative;
+  box-shadow: 0 4px 12px rgba(242, 201, 76, 0.18);
+}
+
+.karma-hero-icon-wrap {
+  position: relative;
+  display: inline-block;
+  margin-bottom: 0.5rem;
+}
+
+.karma-hero-star-svg {
+  display: block;
+  margin: 0 auto;
+  filter: drop-shadow(0 4px 8px rgba(230, 126, 34, 0.35));
+  animation: heroStarBounce 2.5s ease-in-out infinite;
+}
+
+@keyframes heroStarBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-6px) scale(1.08); }
+}
+
+.karma-sparkle-1, .karma-sparkle-2 {
+  position: absolute;
+  font-size: 1.1rem;
+  animation: sparkleTwinkle 2s ease-in-out infinite alternate;
+}
+.karma-sparkle-1 { top: -4px; right: -10px; }
+.karma-sparkle-2 { bottom: -2px; left: -10px; animation-delay: 1s; }
+
+@keyframes sparkleTwinkle {
+  0% { opacity: 0.4; transform: scale(0.8); }
+  100% { opacity: 1; transform: scale(1.2) rotate(15deg); }
+}
+
+.karma-points-counter-box {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.45rem;
+  margin-bottom: 0.4rem;
+}
+
+.karma-counter-num {
+  font-size: 2.5rem;
+  font-weight: 900;
+  color: #8A5300;
+  line-height: 1;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.85);
+}
+
+.karma-counter-suffix {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #A06820;
+}
+
+.karma-hero-encouragement {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #4A2E1B;
+  line-height: 1.45;
+  margin: 0.35rem 0 0.25rem;
+}
+
+.karma-hero-encouragement .highlight-score {
+  color: #C0392B;
+  font-weight: 900;
+  text-decoration: underline wavy #FFB800 2.5px;
+  text-underline-offset: 4px;
+}
+
+.karma-hero-subtext {
+  font-size: 0.82rem;
+  color: #7A583A;
+  line-height: 1.4;
+  margin: 0;
+}
+
+/* Milestone Progress Card */
+.karma-milestone-card {
+  background: #FFFFFF;
+  border: 2px solid #E6D7C3;
+  border-radius: 20px;
+  padding: 1rem 0.9rem;
+  margin-bottom: 1rem;
+  box-shadow: 0 3px 8px rgba(109, 76, 61, 0.05);
+}
+
+.milestone-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.milestone-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.milestone-icon {
+  font-size: 1.35rem;
+}
+
+.milestone-title {
+  display: block;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #4A2E1B;
+  line-height: 1.25;
+}
+
+.milestone-subtitle {
+  display: block;
+  font-size: 0.78rem;
+  color: #8C7A70;
+  font-weight: 600;
+}
+
+.milestone-percent-badge {
+  background: #EEF7F2;
+  color: #2E7D5B;
+  font-weight: 900;
+  font-size: 0.86rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  border: 1.5px solid #A2D6BC;
+  white-space: nowrap;
+}
+
+.milestone-progress-track {
+  height: 22px;
+  background: #F2ECE1;
+  border-radius: 999px;
+  border: 1.8px solid #E0D3C1;
+  overflow: hidden;
+  position: relative;
+}
+
+.milestone-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #FFB800 0%, #FF8A00 100%);
+  border-radius: 999px;
+  transition: width 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  min-width: 12px;
+}
+
+.progress-shine {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.45) 50%, rgba(255,255,255,0) 100%);
+  animation: shineSweep 2.5s infinite;
+}
+
+@keyframes shineSweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+
+.milestone-steps-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #8C7A70;
+  margin-top: 0.45rem;
+}
+
+/* Comparative Bar Chart Card */
+.karma-comparison-card {
+  background: #FFFFFF;
+  border: 2px solid #E6D7C3;
+  border-radius: 20px;
+  padding: 1rem 0.9rem;
+  margin-bottom: 1rem;
+  box-shadow: 0 3px 8px rgba(109, 76, 61, 0.05);
+}
+
+.comparison-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.comparison-title-box {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.comparison-icon {
+  font-size: 1.25rem;
+}
+
+.comparison-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #4A2E1B;
+}
+
+.class-name-badge {
+  background: #FFF3DB;
+  color: #8A5300;
+  border: 1.5px solid #F0C36D;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 0.15rem 0.55rem;
+  white-space: nowrap;
+}
+
+.comparison-desc {
+  font-size: 0.78rem;
+  color: #8C7A70;
+  margin: 0.2rem 0 0.75rem;
+  line-height: 1.35;
+}
+
+.comparison-chart-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.comparison-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.bar-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.82rem;
+}
+
+.bar-owner-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 800;
+  color: #4A2E1B;
+}
+
+.badge-tag-user {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.1rem 0.45rem;
+  border-radius: 6px;
+  line-height: 1.2;
+}
+
+.badge-tag-user.badge-above {
+  background: #EEF7F2;
+  color: #2E7D5B;
+  border: 1px solid #A2D6BC;
+}
+
+.badge-tag-user.badge-equal {
+  background: #FFF9ED;
+  color: #8A5300;
+  border: 1px solid #F0C36D;
+}
+
+.badge-tag-user.badge-below {
+  background: #FFF5F4;
+  color: #C0392B;
+  border: 1px solid #F5D5D0;
+}
+
+.bar-val-text {
+  font-weight: 900;
+  color: #4A2E1B;
+}
+
+.bar-track {
+  height: 24px;
+  background: #F2ECE1;
+  border-radius: 12px;
+  border: 1.5px solid #E0D3C1;
+  overflow: hidden;
+  position: relative;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 10px;
+  transition: width 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  align-items: center;
+  padding: 0 0.6rem;
+  box-sizing: border-box;
+}
+
+.bar-fill.user-fill {
+  background: linear-gradient(90deg, #FF9800 0%, #E65100 100%);
+}
+
+.bar-fill.class-fill {
+  background: linear-gradient(90deg, #6AA298 0%, #4B7D74 100%);
+}
+
+.bar-inner-text {
+  color: #FFFFFF;
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.25);
+}
+
+.comparison-feedback-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  border-radius: 14px;
+  padding: 0.65rem 0.8rem;
+  margin-top: 0.75rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.comparison-feedback-box.feedback-above {
+  background: #EEF7F2;
+  border: 1.5px solid #A2D6BC;
+  color: #1F543C;
+}
+
+.comparison-feedback-box.feedback-equal {
+  background: #FFF9ED;
+  border: 1.5px solid #F0C36D;
+  color: #6C4400;
+}
+
+.comparison-feedback-box.feedback-below {
+  background: #FFF5F4;
+  border: 1.5px solid #F5D5D0;
+  color: #8C2519;
+}
+
+.comparison-feedback-box .feedback-icon {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.comparison-feedback-box .feedback-text {
+  margin: 0;
+}
+
+/* Action tips guide card */
+.karma-actions-guide-card {
+  background: #FAF6EF;
+  border: 1.8px dashed #DCCBB7;
+  border-radius: 18px;
+  padding: 0.85rem 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.actions-guide-title {
+  margin: 0 0 0.65rem;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #5A3D30;
+}
+
+.actions-guide-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.guide-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  background: #FFFFFF;
+  border: 1.2px solid #EBE1D3;
+  border-radius: 12px;
+  padding: 0.45rem 0.65rem;
+}
+
+.guide-item-icon {
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+
+.guide-item-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.guide-item-info strong {
+  font-size: 0.8rem;
+  color: #4A2E1B;
+}
+
+.guide-item-info span {
+  font-size: 0.72rem;
+  color: #8C7A70;
+}
+
+.guide-pts-badge {
+  background: #FFF3DB;
+  color: #8A5300;
+  border: 1px solid #F0C36D;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 0.15rem 0.45rem;
+  white-space: nowrap;
+}
+
+/* Off-canvas drawer karma link */
+.offcanvas-karma-link {
+  background: transparent;
+  border: none;
+  width: 100%;
+  cursor: pointer;
+  text-align: right;
+  font-family: inherit;
+  padding: 0.8rem 1rem;
+}
+
+.offcanvas-karma-link .karma-icon-box {
+  background: #FFF3DB !important;
+  border-color: #F0C36D !important;
+}
+
+/* Responsive adjustments */
+@media (max-width: 480px) {
+  .header-karma-badge-btn {
+    padding: 0.3rem 0.55rem;
+    gap: 0.3rem;
+  }
+  .karma-badge-label {
+    display: none;
+  }
+  .karma-modal-card {
+    padding: 1rem 0.85rem;
+    border-radius: 22px;
+  }
+  .karma-counter-num {
+    font-size: 2.1rem;
+  }
+}
+
+
 

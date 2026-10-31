@@ -8,7 +8,13 @@ export const AuthState = {
   getUser: () => {
     try {
       const u = localStorage.getItem('shuvi_user');
-      return u ? JSON.parse(u) : null;
+      if (!u) return null;
+      const user = JSON.parse(u);
+      if (user && typeof user.karma_points === 'undefined') {
+        user.karma_points = typeof user.points !== 'undefined' ? user.points : 85;
+        localStorage.setItem('shuvi_user', JSON.stringify(user));
+      }
+      return user;
     } catch {
       return null;
     }
@@ -129,14 +135,141 @@ export function showToast(message, type = 'info') {
   }, 3500);
 }
 
+// ========================================================
+// Gamification: Karma Points Helpers & State Synchronization
+// ========================================================
+export function getKarmaPoints() {
+  const user = AuthState.getUser();
+  if (user && user.role !== 'anonymous') {
+    return parseInt(user.karma_points || user.points || '85', 10);
+  }
+  const guestKarma = localStorage.getItem('shuvi_guest_karma');
+  return guestKarma ? parseInt(guestKarma, 10) : 10;
+}
+
+export function updateKarmaBadgeUI() {
+  const pts = getKarmaPoints();
+  const badgeScore = document.getElementById('headerKarmaBadgeScore');
+  const badgeBtn = document.getElementById('headerKarmaBadgeBtn');
+  const sidebarScore = document.getElementById('sidebarKarmaPointsText');
+
+  if (badgeScore) badgeScore.textContent = pts;
+  if (sidebarScore) sidebarScore.textContent = pts;
+  if (badgeBtn) {
+    badgeBtn.setAttribute('title', `מרכז הקארמה - צברת ${pts} נקודות קארמה! לחץ לצפייה`);
+    badgeBtn.setAttribute('aria-label', `מרכז הקארמה - ${pts} נקודות`);
+  }
+
+  updateKarmaModalContent(pts);
+}
+
+export function updateKarmaModalContent(pts) {
+  const user = AuthState.getUser();
+  const heroScoreEl = document.getElementById('karmaModalHeroScore');
+  const heroHighlightEl = document.getElementById('karmaHeroHighlightPoints');
+  const encouragementEl = document.getElementById('karmaHeroEncouragement');
+
+  if (heroScoreEl) heroScoreEl.textContent = pts;
+  if (heroHighlightEl) heroHighlightEl.textContent = pts;
+  if (encouragementEl) {
+    encouragementEl.innerHTML = `צברת <span class="highlight-score" id="karmaHeroHighlightPoints">${pts}</span> נקודות קארמה! כל הכבוד על העזרה לקהילה.`;
+  }
+
+  // Milestone target (spec: milestone of 150 points)
+  const targetMilestone = pts >= 150 ? (Math.ceil((pts + 1) / 50) * 50) : 150;
+  const progressPercent = Math.min(100, Math.max(5, Math.round((pts / targetMilestone) * 100)));
+  const remaining = Math.max(0, targetMilestone - pts);
+
+  const fillEl = document.getElementById('karmaMilestoneProgressFill');
+  const badgeEl = document.getElementById('karmaMilestonePercentBadge');
+  const targetEl = document.getElementById('karmaTargetMilestone');
+  const remainingEl = document.getElementById('karmaMilestoneRemaining');
+  const currentLabelEl = document.getElementById('karmaStepCurrentLabel');
+  const targetLabelEl = document.getElementById('karmaStepTargetLabel');
+
+  if (fillEl) fillEl.style.width = `${progressPercent}%`;
+  if (badgeEl) badgeEl.textContent = `${progressPercent}%`;
+  if (targetEl) targetEl.textContent = targetMilestone;
+  if (remainingEl) {
+    remainingEl.textContent = remaining === 0 
+      ? 'כל הכבוד! הגעת ליעד הנוכחי 🏆' 
+      : `נותרו עוד ${remaining} נקודות למדליית זהב כיתתית! 🏅`;
+  }
+  if (currentLabelEl) currentLabelEl.textContent = `${pts} נק׳ (עכשיו)`;
+  if (targetLabelEl) targetLabelEl.textContent = `${targetMilestone} נק׳ 🎯`;
+
+  // Comparative horizontal bar chart (User vs Class Average)
+  const className = user?.grade_class || user?.class_grade || "כיתה ד'2";
+  let classAverage = 65;
+  try {
+    const scores = JSON.parse(localStorage.getItem('shuvi_class_scores') || '{}');
+    if (scores[className]) {
+      classAverage = Math.max(50, Math.min(130, Math.round(55 + (scores[className] * 0.3))));
+    }
+  } catch {}
+
+  const classBadge = document.getElementById('karmaComparisonClassBadge');
+  const classLabel = document.getElementById('karmaChartClassLabel');
+  const userVal = document.getElementById('karmaChartUserVal');
+  const classVal = document.getElementById('karmaChartClassVal');
+  const userBar = document.getElementById('karmaChartUserBar');
+  const classBar = document.getElementById('karmaChartClassBar');
+  const standingBadge = document.getElementById('karmaUserStandingBadge');
+  const feedbackBox = document.getElementById('karmaComparisonFeedbackBox');
+  const feedbackText = document.getElementById('karmaComparisonFeedbackText');
+
+  if (classBadge) classBadge.textContent = className;
+  if (classLabel) classLabel.textContent = `ממוצע כיתתי (${className})`;
+  if (userVal) userVal.textContent = `${pts} נק׳`;
+  if (classVal) classVal.textContent = `${classAverage} נק׳`;
+
+  const maxVal = Math.max(pts, classAverage, 100) * 1.15;
+  const userWidth = Math.min(100, Math.max(16, Math.round((pts / maxVal) * 100)));
+  const classWidth = Math.min(100, Math.max(16, Math.round((classAverage / maxVal) * 100)));
+
+  if (userBar) userBar.style.width = `${userWidth}%`;
+  if (classBar) classBar.style.width = `${classWidth}%`;
+
+  const diff = pts - classAverage;
+  if (diff > 0) {
+    if (standingBadge) {
+      standingBadge.textContent = 'מעל הממוצע! 🚀';
+      standingBadge.className = 'badge-tag-user badge-above';
+    }
+    if (feedbackBox) feedbackBox.className = 'comparison-feedback-box feedback-above';
+    if (feedbackText) {
+      feedbackText.innerHTML = `מדהים! אתם מובילים ב-<strong>${diff} נקודות</strong> מעל הממוצע הכיתתי ומסייעים לכיתה לזכות בתואר הכיתה המשיבה של בית הספר! 🏆`;
+    }
+  } else if (diff === 0) {
+    if (standingBadge) {
+      standingBadge.textContent = 'בדיוק בממוצע 🎯';
+      standingBadge.className = 'badge-tag-user badge-equal';
+    }
+    if (feedbackBox) feedbackBox.className = 'comparison-feedback-box feedback-equal';
+    if (feedbackText) {
+      feedbackText.innerHTML = `אתם בדיוק בקו הממוצע הכיתתי של <strong>${className}</strong>! עוד סריקה אחת קטנה ואתם מעל הממוצע! ⭐`;
+    }
+  } else {
+    if (standingBadge) {
+      standingBadge.textContent = `עוד ${Math.abs(diff)} נק׳ לממוצע 💪`;
+      standingBadge.className = 'badge-tag-user badge-below';
+    }
+    if (feedbackBox) feedbackBox.className = 'comparison-feedback-box feedback-below';
+    if (feedbackText) {
+      feedbackText.innerHTML = `כל הכבוד על ההשתתפות! עוד <strong>${Math.abs(diff)} נקודות</strong> (סריקה והשבה אחת) ואתם מגיעים לממוצע הכיתתי של <strong>${className}</strong>! 🌟`;
+    }
+  }
+}
+
 // Navigation Header & RTL Off-Canvas Drawer Renderer
 export function setupNavigation(activePage = '') {
   const header = document.querySelector('.app-header');
   if (!header) return;
 
   const user = AuthState.getUser();
+  const karmaPoints = getKarmaPoints();
 
-  // 1. Render Top App Header (Clean & Uncluttered: profile & logout moved into sidebar)
+  // 1. Render Top App Header (With Karma Badge and Home Logo)
   header.innerHTML = `
     <div class="header-inner">
       <div class="header-brand-side">
@@ -149,7 +282,7 @@ export function setupNavigation(activePage = '') {
           <span>תפריט</span>
         </button>
 
-        <a href="/scans.html" class="brand">
+        <a href="/scans.html" class="brand" title="חזרה לדף הבית - הפריטים שלי">
           <img src="assets/images/shuvi-logo.jpg" alt="שובי" class="brand-logo-img">
           <div class="brand-info">
             <span class="brand-title">שובי</span>
@@ -172,6 +305,17 @@ export function setupNavigation(activePage = '') {
       </div>
 
       <div class="header-action-side">
+        <!-- Karma Badge (Header): Dynamic indicator showing total accumulated points -->
+        <button type="button" class="header-karma-badge-btn" id="headerKarmaBadgeBtn" aria-label="מרכז הקארמה" title="מרכז הקארמה - צברת ${karmaPoints} נקודות קארמה! לחץ לצפייה">
+          <span class="karma-badge-icon">
+            <svg class="karma-star-svg" width="18" height="18" viewBox="0 0 24 24" fill="#FFB800" stroke="#E67E22" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+          </span>
+          <span class="karma-badge-score" id="headerKarmaBadgeScore">${karmaPoints}</span>
+          <span class="karma-badge-label">קארמה</span>
+        </button>
+
         ${user ? `
           <button type="button" class="header-avatar-trigger" id="headerAvatarBtn" aria-label="פתח תפריט ופרופיל משתמש" title="שלום ${user.first_name || 'משתמש'} • לחץ לפתיחת התפריט">
             <img src="${user.profile_picture || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}" class="header-mini-avatar" alt="User">
@@ -191,7 +335,7 @@ export function setupNavigation(activePage = '') {
   const drawerMarkup = `
     <div class="offcanvas-backdrop" id="shuviOffcanvasBackdrop"></div>
     <aside class="offcanvas-drawer" id="shuviOffcanvasDrawer" aria-label="תפריט ניווט ראשי">
-      <!-- Drawer Header with prominent retro logo & clean slogan -->
+      <!-- Drawer Header with clickable retro logo shortcut & clean slogan -->
       <div class="offcanvas-header">
         <button type="button" class="offcanvas-close-btn" id="closeMenuBtn" aria-label="סגור תפריט" title="סגור תפריט">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -199,8 +343,10 @@ export function setupNavigation(activePage = '') {
             <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
         </button>
-        <img src="assets/images/shuvi-logo.jpg" alt="שובי לוגו" class="offcanvas-logo-img">
-        <h2 class="offcanvas-title">Shuvi • שובי</h2>
+        <a href="/scans.html" class="offcanvas-logo-link" id="sidebarLogoLink" title="חזרה לדף הבית - הפריטים שלי">
+          <img src="assets/images/shuvi-logo.jpg" alt="שובי לוגו" class="offcanvas-logo-img sidebar-logo">
+        </a>
+        <h2 class="offcanvas-title"><a href="/scans.html" class="offcanvas-title-link" title="חזרה לדף הבית">Shuvi • שובי</a></h2>
         <p class="offcanvas-slogan">כי לכל דבר יש בית ❤️</p>
       </div>
 
@@ -222,7 +368,20 @@ export function setupNavigation(activePage = '') {
           </div>
         </a>
 
-        <!-- 2. Report Found Item / Scan (מצאתם אבידה? סרקו כאן) -->
+        <!-- 2. Karma Hub (מרכז הקארמה) -->
+        <button type="button" class="offcanvas-link offcanvas-karma-link" id="sidebarKarmaLink" title="מרכז הקארמה וההשבות">
+          <div class="offcanvas-link-icon-box karma-icon-box">
+            <svg class="retro-svg" width="22" height="22" viewBox="0 0 24 24" fill="#FFB800" stroke="#D49B55" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+          </div>
+          <div class="offcanvas-link-text">
+            <span class="offcanvas-link-label">מרכז הקארמה</span>
+            <span class="offcanvas-link-desc">צברת <strong id="sidebarKarmaPointsText">${karmaPoints}</strong> נקודות קארמה ⭐</span>
+          </div>
+        </button>
+
+        <!-- 3. Report Found Item / Scan (מצאתם אבידה? סרקו כאן) -->
         <a href="/scan.html" class="offcanvas-link ${activePage === 'scan' ? 'active' : ''}">
           <div class="offcanvas-link-icon-box">
             <!-- Retro Camera & Smart QR Tag SVG -->
@@ -489,12 +648,180 @@ export function setupNavigation(activePage = '') {
   `;
   document.body.insertAdjacentHTML('beforeend', fabMarkup);
 
-  // 6. Attach Drawer Event Listeners
+  // 6. Inject Global Karma Center Hub Modal
+  document.getElementById('karmaCenterModal')?.remove();
+  const karmaModalMarkup = `
+    <div class="modal-overlay" id="karmaCenterModal" aria-hidden="true">
+      <div class="modal-card karma-modal-card">
+        <div class="karma-modal-header">
+          <div class="karma-modal-header-text">
+            <span class="karma-header-badge">💛 קהילת שובי</span>
+            <h3 class="karma-modal-title">מרכז הקארמה וההשבות</h3>
+          </div>
+          <button type="button" class="modal-close" id="closeKarmaModalBtn" aria-label="סגור חלון">&times;</button>
+        </div>
+
+        <!-- 1. Hero Encouragement Card -->
+        <div class="karma-hero-card">
+          <div class="karma-hero-icon-wrap">
+            <svg class="karma-hero-star-svg" width="58" height="58" viewBox="0 0 24 24" fill="#FFB800" stroke="#E67E22" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <span class="karma-sparkle-1">✨</span>
+            <span class="karma-sparkle-2">⭐</span>
+          </div>
+
+          <div class="karma-points-counter-box">
+            <span class="karma-counter-num" id="karmaModalHeroScore">${karmaPoints}</span>
+            <span class="karma-counter-suffix">נקודות קארמה</span>
+          </div>
+
+          <h4 class="karma-hero-encouragement" id="karmaHeroEncouragement">
+            צברת <span class="highlight-score" id="karmaHeroHighlightPoints">${karmaPoints}</span> נקודות קארמה! כל הכבוד על העזרה לקהילה.
+          </h4>
+          <p class="karma-hero-subtext" id="karmaHeroSubtext">
+            כל פעולת סריקה, דיווח והשבה עוזרת לחפצים אבודים לחזור הביתה בבטחה ❤️
+          </p>
+        </div>
+
+        <!-- 2. Next Milestone Progress Bar -->
+        <div class="karma-milestone-card">
+          <div class="milestone-card-header">
+            <div class="milestone-title-group">
+              <span class="milestone-icon">🎯</span>
+              <div>
+                <strong class="milestone-title">היעד הבא: <span id="karmaTargetMilestone">150</span> נקודות</strong>
+                <span class="milestone-subtitle" id="karmaMilestoneRemaining">התקדמות למדליית זהב קהילתית 🏅</span>
+              </div>
+            </div>
+            <span class="milestone-percent-badge" id="karmaMilestonePercentBadge">57%</span>
+          </div>
+
+          <div class="milestone-progress-track">
+            <div class="milestone-progress-fill" id="karmaMilestoneProgressFill" style="width: 57%;">
+              <div class="progress-shine"></div>
+            </div>
+          </div>
+
+          <div class="milestone-steps-labels">
+            <span class="step-label start">0 נק׳</span>
+            <span class="step-label current" id="karmaStepCurrentLabel">${karmaPoints} נק׳ (עכשיו)</span>
+            <span class="step-label target" id="karmaStepTargetLabel">150 נק׳ 🏆</span>
+          </div>
+        </div>
+
+        <!-- 3. Comparative Bar Chart vs Class Average -->
+        <div class="karma-comparison-card">
+          <div class="comparison-card-header">
+            <div class="comparison-title-box">
+              <span class="comparison-icon">📊</span>
+              <h4 class="comparison-title">תחרות בריאה: השוואה לממוצע הכיתתי</h4>
+            </div>
+            <span class="class-name-badge" id="karmaComparisonClassBadge">כיתה ד'2</span>
+          </div>
+          <p class="comparison-desc">ראו כיצד התרומה האישית שלכם מקדמת את הכיתה והשכבה שלכם!</p>
+
+          <div class="comparison-chart-bars">
+            <!-- User Bar -->
+            <div class="comparison-bar-row user-bar-row">
+              <div class="bar-meta-row">
+                <span class="bar-owner-label">
+                  <span class="bar-avatar-mini">⭐</span>
+                  <strong>הנקודות שלך</strong>
+                  <span class="badge-tag-user badge-above" id="karmaUserStandingBadge">מעל הממוצע! 🚀</span>
+                </span>
+                <span class="bar-val-text" id="karmaChartUserVal">${karmaPoints} נק׳</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill user-fill" id="karmaChartUserBar" style="width: 74%;">
+                  <span class="bar-inner-text">אתם כאן 👈</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Class Average Bar -->
+            <div class="comparison-bar-row class-bar-row">
+              <div class="bar-meta-row">
+                <span class="bar-owner-label">
+                  <span class="bar-avatar-mini">🏫</span>
+                  <span id="karmaChartClassLabel">ממוצע כיתתי (כיתה ד'2)</span>
+                </span>
+                <span class="bar-val-text" id="karmaChartClassVal">65 נק׳</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill class-fill" id="karmaChartClassBar" style="width: 56%;">
+                  <span class="bar-inner-text">ממוצע</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Motivational Feedback Box -->
+          <div class="comparison-feedback-box feedback-above" id="karmaComparisonFeedbackBox">
+            <span class="feedback-icon">🎉</span>
+            <p class="feedback-text" id="karmaComparisonFeedbackText">
+              מדהים! אתם מובילים מעל הממוצע הכיתתי ומסייעים לכיתה לזכות בתואר הכיתה המשיבה של בית הספר! 🏆
+            </p>
+          </div>
+        </div>
+
+        <!-- 4. Gamified Points Tips Guide -->
+        <div class="karma-actions-guide-card">
+          <h4 class="actions-guide-title">
+            <span>💡 איך צוברים עוד נקודות קארמה?</span>
+          </h4>
+          <div class="actions-guide-grid">
+            <div class="guide-item">
+              <div class="guide-item-icon">📷</div>
+              <div class="guide-item-info">
+                <strong>סריקה והשבת חפץ שנמצא</strong>
+                <span>דיווח על פריט שנמצא והחזרתו למשפחה</span>
+              </div>
+              <span class="guide-pts-badge">+10 נק׳</span>
+            </div>
+            <div class="guide-item">
+              <div class="guide-item-icon">🏫</div>
+              <div class="guide-item-info">
+                <strong>השארת חפץ אצל השומר/מזכירות</strong>
+                <span>מסירה מהירה ובטוחה במוסד הלימודי</span>
+              </div>
+              <span class="guide-pts-badge">+10 נק׳</span>
+            </div>
+            <div class="guide-item">
+              <div class="guide-item-icon">🏷️</div>
+              <div class="guide-item-info">
+                <strong>סימון ציוד בית ספר אישי</strong>
+                <span>הצמדת תגית שובי לכל מעיל, קלמר ובקבוק</span>
+              </div>
+              <span class="guide-pts-badge">+5 נק׳</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="karma-modal-footer" style="margin-top:0.5rem;">
+          <button type="button" class="btn btn-primary btn-block" id="closeKarmaHubFooterBtn" style="border-radius:18px; padding:0.75rem 1.25rem; font-weight:800; font-size:1rem;">
+            סגור וחזור לאפליקציה ✨
+          </button>
+        </div>
+
+      </div>
+    </div>
+  `;
+  document.body.insertAdjacentHTML('beforeend', karmaModalMarkup);
+
+  // 7. Attach Drawer & Karma Event Listeners
   const openBtn = document.getElementById('openMenuBtn');
   const avatarBtn = document.getElementById('headerAvatarBtn');
   const closeBtn = document.getElementById('closeMenuBtn');
   const drawer = document.getElementById('shuviOffcanvasDrawer');
   const backdrop = document.getElementById('shuviOffcanvasBackdrop');
+
+  // Sidebar logo shortcut (clicks back to default home page /scans.html)
+  const sidebarLogoLink = document.getElementById('sidebarLogoLink');
+  sidebarLogoLink?.addEventListener('click', () => {
+    closeDrawer();
+  });
 
   function openDrawer() {
     drawer?.classList.add('open');
@@ -513,9 +840,39 @@ export function setupNavigation(activePage = '') {
   closeBtn?.addEventListener('click', closeDrawer);
   backdrop?.addEventListener('click', closeDrawer);
 
+  // Karma Modal logic
+  const karmaModal = document.getElementById('karmaCenterModal');
+  const karmaBadgeBtn = document.getElementById('headerKarmaBadgeBtn');
+  const sidebarKarmaBtn = document.getElementById('sidebarKarmaLink');
+  const closeKarmaBtn = document.getElementById('closeKarmaModalBtn');
+  const closeKarmaFooterBtn = document.getElementById('closeKarmaHubFooterBtn');
+
+  function openKarmaModal() {
+    closeDrawer();
+    const pts = getKarmaPoints();
+    updateKarmaModalContent(pts);
+    karmaModal?.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeKarmaModal() {
+    karmaModal?.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  karmaBadgeBtn?.addEventListener('click', openKarmaModal);
+  sidebarKarmaBtn?.addEventListener('click', openKarmaModal);
+  closeKarmaBtn?.addEventListener('click', closeKarmaModal);
+  closeKarmaFooterBtn?.addEventListener('click', closeKarmaModal);
+  karmaModal?.addEventListener('click', (e) => {
+    if (e.target === karmaModal) closeKarmaModal();
+  });
+
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (profileModal?.classList.contains('active')) {
+      if (karmaModal?.classList.contains('active')) {
+        closeKarmaModal();
+      } else if (profileModal?.classList.contains('active')) {
         closeProfileModal();
       } else if (drawer?.classList.contains('open')) {
         closeDrawer();
@@ -940,9 +1297,20 @@ export function setupNavigation(activePage = '') {
   });
 
   window._shuviOpenProfileModal = openProfileModal;
+  window._shuviOpenKarmaCenter = openKarmaModal;
+  window._shuviUpdateKarmaBadge = updateKarmaBadgeUI;
 
-  // Initialize live sidebar unread inbox counter
+  // Listen to external karma updates
+  window.addEventListener('shuvi_karma_updated', () => updateKarmaBadgeUI());
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'shuvi_user' || e.key === 'shuvi_guest_karma') {
+      updateKarmaBadgeUI();
+    }
+  });
+
+  // Initialize live sidebar unread inbox counter & karma badge
   updateSidebarInboxBadge();
+  updateKarmaBadgeUI();
 }
 
 export function getInboxUnreadCount() {

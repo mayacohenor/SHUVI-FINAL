@@ -419,6 +419,8 @@ function awardKarmaPoints({ schoolId = 1, classGrade = "ד'2" } = {}) {
     const current = parseInt(localStorage.getItem('shuvi_guest_karma') || '0', 10);
     const updated = current + POINTS;
     localStorage.setItem('shuvi_guest_karma', updated);
+    window._shuviUpdateKarmaBadge?.();
+    window.dispatchEvent(new CustomEvent('shuvi_karma_updated', { detail: { points: updated } }));
     return {
       isGuest: true,
       added: POINTS,
@@ -440,6 +442,9 @@ function awardKarmaPoints({ schoolId = 1, classGrade = "ד'2" } = {}) {
     } catch (e) {}
     scores[effectiveClass] = (scores[effectiveClass] || 0) + POINTS;
     localStorage.setItem('shuvi_class_scores', JSON.stringify(scores));
+
+    window._shuviUpdateKarmaBadge?.();
+    window.dispatchEvent(new CustomEvent('shuvi_karma_updated', { detail: { points: updated } }));
 
     return {
       isGuest: false,
