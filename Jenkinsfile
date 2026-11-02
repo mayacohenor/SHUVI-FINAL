@@ -5,6 +5,7 @@ pipeline {
         IMAGE_NAME = 'shuvi-app'
         CONTAINER_NAME = 'shuvi-app'
         APP_PORT = '3000'
+        BASE_URL = 'http://host.docker.internal:3000'
     }
 
     stages {

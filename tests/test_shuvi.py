@@ -7,10 +7,11 @@ Run:
     pytest tests/test_shuvi.py            # headless
 """
 
+import os
 import pytest
 from playwright.sync_api import Page, expect
 
-BASE_URL = "http://localhost:3000"
+BASE_URL = os.environ.get("BASE_URL", "http://localhost:3000")
 
 # ---------------------------------------------------------------------------
 # Auth helper: inject a mock JWT session into localStorage so the app's
