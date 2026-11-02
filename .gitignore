@@ -7,3 +7,7 @@ yarn-error.log*
 .DS_Store
 Thumbs.db
 dist/
+__pycache__/
+.pytest_cache/
+.vscode/
+venv/
