@@ -36,6 +36,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   setupSchoolModals();
   setupMessageModals();
   setupExportButtons();
+  setupBulkImport();
 
   await loadUsers();
   await loadSchools();
@@ -1613,17 +1614,17 @@ function renderUnregisteredItems(items) {
 
     return `
       <tr>
-        <td data-label="תמונה" style="text-align:center;">
-          <div style="display:flex; justify-content:center;">
-            <img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(descText)}" class="table-avatar" style="width:44px; height:44px; border-radius:10px; object-fit:cover; border:1.5px solid var(--border);" onerror="this.src='https://images.unsplash.com/photo-1544816155-12df9643f363?w=120'">
+        <td data-label="תמונה">
+          <div class="table-img-cell">
+            <img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(descText)}" class="table-avatar" style="width:48px; height:48px; border-radius:10px; object-fit:cover; border:1.5px solid var(--border);" onerror="this.src='https://images.unsplash.com/photo-1544816155-12df9643f363?w=120'">
           </div>
         </td>
         <td data-label="מזהה דיווח" style="font-weight:800; font-family:monospace; color:var(--primary);">#${item.id}</td>
         <td data-label="תיאור הפריט">
           <strong style="color:var(--primary); font-size:0.92rem; display:block;">${escapeHtml(descText)}</strong>
         </td>
-        <td data-label="תאריך ושעה" style="font-weight:600; color:var(--text-muted); font-size:0.88rem;">${dateStr}</td>
-        <td data-label="מיקום גאוגרפי">
+        <td data-label="תאריך ושעת סריקה" style="font-weight:600; color:var(--text-muted); font-size:0.88rem;">${dateStr}</td>
+        <td data-label="מיקום גיאוגרפי">
           <div style="display:flex; align-items:center; gap:0.4rem;">
             <span style="font-size:1.05rem;">📍</span>
             <strong style="color:var(--primary); font-size:0.92rem;">${escapeHtml(item.location || 'מיקום לא צוין')}</strong>
@@ -1635,7 +1636,7 @@ function renderUnregisteredItems(items) {
             <span>${escapeHtml(item.status)}</span>
           </span>
         </td>
-        <td data-label="סוג תיעוד" style="text-align:center;">
+        <td data-label="סוג תיעוד">
           <span style="font-size:0.78rem; font-weight:700; padding:0.25rem 0.65rem; border-radius:9999px; background:${isAutoAbandoned ? '#FFF1F0; color:#CF1322;' : '#F6FFED; color:#389E0D;'} border:1px solid currentColor;">
             ${isAutoAbandoned ? 'נטישה / במקום' : 'בחירת מוצא'}
           </span>
@@ -2082,5 +2083,226 @@ function setupExportButtons() {
   document.getElementById('exportUnregisteredCsvBtn')?.addEventListener('click', exportUnregisteredToExcel);
   document.getElementById('exportLeaderboardCsvBtn')?.addEventListener('click', exportLeaderboardToExcel);
 }
+
+// ========================================================
+// 8. SCHOOL ADMIN BULK IMPORT (יבוא רשימת תלמידים והזמנת הורים)
+// ========================================================
+function setupBulkImport() {
+  const openBtn = document.getElementById('openBulkImportBtn');
+  const modal = document.getElementById('bulkImportModal');
+  const closeBtn = document.getElementById('closeBulkImportModalBtn');
+  const cancelBtn = document.getElementById('cancelBulkImportBtn');
+  const dropzone = document.getElementById('csvDropzone');
+  const fileInput = document.getElementById('studentsCsvFileInput');
+  const fileNameDisplay = document.getElementById('selectedCsvFileName');
+  const sampleBtn = document.getElementById('downloadSampleCsvBtn');
+  const previewArea = document.getElementById('csvPreviewArea');
+  const previewBody = document.getElementById('csvPreviewTableBody');
+  const executeBtn = document.getElementById('executeBulkImportBtn');
+  const resultsArea = document.getElementById('bulkImportResultsArea');
+  const resultsList = document.getElementById('bulkImportResultsList');
+  const resultsTitle = document.getElementById('bulkImportSuccessTitle');
+
+  if (!openBtn || !modal) return;
+
+  let currentCsvText = '';
+  let parsedStudents = [];
+
+  const openModal = () => {
+    modal.style.display = 'flex';
+    resetModalState();
+  };
+
+  const closeModal = () => {
+    modal.style.display = 'none';
+  };
+
+  const resetModalState = () => {
+    currentCsvText = '';
+    parsedStudents = [];
+    if (fileInput) fileInput.value = '';
+    if (fileNameDisplay) fileNameDisplay.textContent = 'טרם נבחר קובץ (לחץ לבחירה)';
+    if (previewArea) previewArea.style.display = 'none';
+    if (previewBody) previewBody.innerHTML = '';
+    if (resultsArea) resultsArea.style.display = 'none';
+    if (executeBtn) {
+      executeBtn.disabled = true;
+      executeBtn.innerHTML = '<span>🚀 בצע ייבוא ושלח הזמנות במייל</span>';
+    }
+  };
+
+  openBtn.addEventListener('click', openModal);
+  closeBtn?.addEventListener('click', closeModal);
+  cancelBtn?.addEventListener('click', closeModal);
+
+  // Close on outside click
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeModal();
+  });
+
+  // Dropzone click
+  dropzone?.addEventListener('click', () => {
+    fileInput?.click();
+  });
+
+  // Drag & drop
+  dropzone?.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropzone.style.borderColor = '#B87E35';
+    dropzone.style.background = '#FFF3E0';
+  });
+
+  dropzone?.addEventListener('dragleave', () => {
+    dropzone.style.borderColor = '#D49B55';
+    dropzone.style.background = '#FFF8EE';
+  });
+
+  dropzone?.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.style.borderColor = '#D49B55';
+    dropzone.style.background = '#FFF8EE';
+    if (e.dataTransfer?.files?.length > 0) {
+      handleFileSelected(e.dataTransfer.files[0]);
+    }
+  });
+
+  fileInput?.addEventListener('change', (e) => {
+    if (e.target.files && e.target.files[0]) {
+      handleFileSelected(e.target.files[0]);
+    }
+  });
+
+  function handleFileSelected(file) {
+    if (!file) return;
+    fileNameDisplay.textContent = `נבחר: ${file.name} (${Math.round(file.size / 1024)} KB)`;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      currentCsvText = e.target.result;
+      parseAndPreviewCsv(currentCsvText);
+    };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  function parseAndPreviewCsv(rawText) {
+    parsedStudents = [];
+    const lines = rawText.split(/\r?\n/).filter(line => line.trim().length > 0);
+    if (lines.length === 0) return;
+
+    // Detect header line
+    let startIndex = 0;
+    const firstLine = lines[0].toLowerCase();
+    if (firstLine.includes('student') || firstLine.includes('תלמיד') || firstLine.includes('email') || firstLine.includes('דוא')) {
+      startIndex = 1;
+    }
+
+    for (let i = startIndex; i < lines.length; i++) {
+      const cols = lines[i].split(',').map(c => c.trim().replace(/^["']|["']$/g, ''));
+      if (cols.length >= 2) {
+        const studentName = cols[0] || '';
+        const studentClass = cols[1] || '';
+        const parentEmail = cols[2] || '';
+        const parentName = cols[3] || (studentName ? `הורי ${studentName}` : 'הורה');
+        const parentPhone = cols[4] || '';
+
+        if (studentName || parentEmail) {
+          parsedStudents.push({
+            studentName,
+            studentClass,
+            parentEmail,
+            parentName,
+            parentPhone
+          });
+        }
+      }
+    }
+
+    if (parsedStudents.length > 0) {
+      previewBody.innerHTML = parsedStudents.map(s => `
+        <tr>
+          <td><strong>${escapeHtml(s.studentName)}</strong></td>
+          <td>${escapeHtml(s.studentClass)}</td>
+          <td style="direction:ltr; text-align:left;">${escapeHtml(s.parentEmail)}</td>
+          <td>${escapeHtml(s.parentName)}</td>
+          <td style="direction:ltr; text-align:left;">${escapeHtml(s.parentPhone || '-')}</td>
+        </tr>
+      `).join('');
+
+      previewArea.style.display = 'block';
+      executeBtn.disabled = false;
+      executeBtn.innerHTML = `<span>🚀 ייבא ${parsedStudents.length} תלמידים ושלח הזמנות</span>`;
+    } else {
+      previewArea.style.display = 'none';
+      executeBtn.disabled = true;
+      showToast('לא זוהו רשומות תקינות בקובץ', 'error');
+    }
+  }
+
+  // Sample CSV Download
+  sampleBtn?.addEventListener('click', () => {
+    const csvContent = 
+      '\uFEFF' + // UTF-8 BOM for Hebrew Excel
+      'שם התלמיד,כיתה,דוא"ל הורה,שם ההורה,טלפון\n' +
+      'נועם כהן,ד\'2,noam.parent@example.com,דנה כהן,050-1234567\n' +
+      'מאיה לוי,ג\'1,maya.parent@example.com,יוסי לוי,052-9876543\n' +
+      'איתי ששון,ה\'3,itai.parent@example.com,רונית ששון,054-5551234\n';
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'shuvi_students_import_template.csv';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  });
+
+  // Execute Import
+  executeBtn?.addEventListener('click', async () => {
+    if (!parsedStudents.length && !currentCsvText) return;
+
+    executeBtn.disabled = true;
+    executeBtn.innerHTML = '<span>⏳ מייבא ושולח הודעות ברוכים הבאים...</span>';
+
+    try {
+      const res = await API.post('/users/bulk-import', {
+        csvText: currentCsvText,
+        students: parsedStudents
+      });
+
+      if (res && res.success) {
+        showToast(res.message || 'הייבוא הושלם בהצלחה!', 'success');
+        resultsArea.style.display = 'block';
+        resultsTitle.textContent = res.message;
+
+        const results = res.results || [];
+        resultsList.innerHTML = results.map(r => `
+          <div style="margin-bottom:0.35rem; display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+            <span>🎒 <strong>${escapeHtml(r.studentName)}</strong> (${escapeHtml(r.studentClass)}) ➔ ${escapeHtml(r.parentEmail)}</span>
+            <span style="font-size:0.78rem; font-weight:700; color:#389E0D; background:#FFF; padding:2px 8px; border-radius:10px; border:1px solid #B7EB8F;">
+              ${r.emailSent ? 'הזמנה נשלחה במייל ✉️' : 'קישור קסם הופק 🔗'}
+            </span>
+          </div>
+        `).join('');
+
+        executeBtn.innerHTML = '<span>✅ הייבוא הושלם</span>';
+
+        // Reload Users table
+        await loadUsers();
+      } else {
+        showToast(res?.message || 'שגיאה במהלך הייבוא', 'error');
+        executeBtn.disabled = false;
+        executeBtn.innerHTML = '<span>נסה שנית</span>';
+      }
+    } catch (err) {
+      console.error('Bulk import error:', err);
+      showToast('שגיאה במהלך ביצוע הייבוא: ' + err.message, 'error');
+      executeBtn.disabled = false;
+      executeBtn.innerHTML = '<span>נסה שנית</span>';
+    }
+  });
+}
+
 
 

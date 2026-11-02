@@ -184,6 +184,9 @@
             </svg>
             <span>ייצוא לאקסל</span>
           </button>
+          <button type="button" class="btn btn-secondary btn-sm" id="openBulkImportBtn" style="display:inline-flex; align-items:center; gap:0.45rem; font-weight:700; background:#FFF8EE; border:1.5px solid #D49B55; color:#8C5919;">
+            <span>📥 יבוא רשימת תלמידים (CSV)</span>
+          </button>
           <button class="btn btn-primary btn-sm" id="openAddUserModalBtn">+ הוספת משתמש חדש</button>
         </div>
       </div>
@@ -392,7 +395,36 @@
             </tr>
           </thead>
           <tbody id="unregisteredTableBody">
-            <!-- Rendered dynamically -->
+            <!-- Unregistered Item Row Template with Data Labels -->
+            <tr class="unregistered-row-template">
+              <td data-label="תמונה">
+                <div class="table-img-cell">
+                  <img src="https://images.unsplash.com/photo-1544816155-12df9643f363?w=120" alt="תמונת פריט" class="table-avatar" style="width:48px; height:48px; border-radius:10px; object-fit:cover; border:1.5px solid var(--border);">
+                </div>
+              </td>
+              <td data-label="מזהה דיווח" style="font-weight:800; font-family:monospace; color:var(--primary);">#---</td>
+              <td data-label="תיאור הפריט">
+                <strong style="color:var(--primary); font-size:0.92rem; display:block;">טוען פריטים שאינם במאגר...</strong>
+              </td>
+              <td data-label="תאריך ושעת סריקה" style="font-weight:600; color:var(--text-muted); font-size:0.88rem;">טוען...</td>
+              <td data-label="מיקום גיאוגרפי">
+                <div style="display:flex; align-items:center; gap:0.4rem;">
+                  <span style="font-size:1.05rem;">📍</span>
+                  <strong style="color:var(--primary); font-size:0.92rem;">טוען מיקום...</strong>
+                </div>
+              </td>
+              <td data-label="פעולת מוצא / סטטוס השארה">
+                <span class="badge badge-waiting" style="display:inline-flex; align-items:center; gap:0.35rem; font-size:0.84rem; padding:0.35rem 0.85rem;">
+                  <span>📍</span>
+                  <span>ממתין לעדכון</span>
+                </span>
+              </td>
+              <td data-label="סוג תיעוד">
+                <span style="font-size:0.78rem; font-weight:700; padding:0.25rem 0.65rem; border-radius:9999px; background:#F6FFED; color:#389E0D; border:1px solid currentColor;">
+                  תיעוד מערכת
+                </span>
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -718,6 +750,76 @@
           </button>
         </div>
       </form>
+    </div>
+  <!-- Modal: Bulk Import Students CSV -->
+  <div class="modal-overlay" id="bulkImportModal" style="display:none;">
+    <div class="modal-card" style="max-width:640px; width:92%; background:#FFFDF9; border:2px solid #E6D7C3; border-radius:24px; box-shadow:0 12px 36px rgba(109,76,61,0.18); overflow:hidden;">
+      <div class="modal-header" style="background:#68442E; color:#FFF8E6; padding:1.25rem 1.5rem; display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="display:flex; align-items:center; gap:0.5rem; margin:0; font-size:1.15rem; font-weight:800; color:#FFF8E6;">
+          <span>📥 יבוא רשימת תלמידים והזמנת הורים במייל</span>
+        </h3>
+        <button type="button" class="modal-close" id="closeBulkImportModalBtn" style="color:#FFF8E6; font-size:1.5rem; background:none; border:none; cursor:pointer;" aria-label="סגור">&times;</button>
+      </div>
+
+      <div class="modal-body" style="padding:1.5rem; font-size:0.9rem;">
+        <p style="color:var(--text-muted); margin:0 0 1.25rem 0; line-height:1.6;">
+          העלו קובץ CSV של תלמידי בית הספר. המערכת תקים עבור כל תלמיד חשבון הורה ייעודי ותשלח להורה אוטומטית הודעת ברוכים הבאים מעוצבת עם <strong>קישור קסם (Magic Link)</strong> לאישור פרטים ושיוך גיליון מדבקות.
+        </p>
+
+        <!-- Dropzone / File Selector -->
+        <div id="csvDropzone" style="border:2.5px dashed #D49B55; border-radius:18px; background:#FFF8EE; padding:1.75rem 1rem; text-align:center; cursor:pointer; transition:all 0.2s; margin-bottom:1.25rem;">
+          <input type="file" id="studentsCsvFileInput" accept=".csv,text/csv,text/plain" style="display:none;">
+          <div style="font-size:2.8rem; margin-bottom:0.4rem;">📄</div>
+          <strong style="color:var(--primary); font-size:1.05rem; display:block;">לחצו לבחירת קובץ CSV או גררו אותו לכאן</strong>
+          <span style="font-size:0.84rem; color:#8C5919; display:block; margin-top:0.35rem;" id="selectedCsvFileName">טרם נבחר קובץ (לחץ לבחירה)</span>
+        </div>
+
+        <!-- Sample CSV Downloader & Column Guide -->
+        <div style="display:flex; justify-content:space-between; align-items:center; background:#F4ECE1; padding:0.85rem 1.15rem; border-radius:14px; margin-bottom:1.25rem; font-size:0.85rem; border:1px solid #E2D3C0;">
+          <div>
+            <strong style="color:#68442E; display:block;">עמודות הקובץ הנתמכות:</strong>
+            <span style="color:var(--text-muted); font-size:0.82rem;">שם התלמיד, כיתה, דוא"ל הורה, שם ההורה, טלפון</span>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="downloadSampleCsvBtn" style="white-space:nowrap; background:#FFF; border-color:#D49B55; color:#8C5919; font-weight:700;">
+            <span>⬇️ הורד קובץ לדוגמה</span>
+          </button>
+        </div>
+
+        <!-- Preview Area -->
+        <div id="csvPreviewArea" style="display:none; margin-bottom:1.25rem;">
+          <h4 style="font-size:0.92rem; color:var(--primary); margin:0 0 0.5rem 0; font-weight:800;">
+            👀 תצוגה מקדימה של הרשומות שזוהו:
+          </h4>
+          <div style="max-height:180px; overflow-y:auto; border:1.5px solid var(--border); border-radius:12px; background:#FFF;">
+            <table class="admin-table" style="font-size:0.82rem; margin:0;" id="csvPreviewTable">
+              <thead>
+                <tr>
+                  <th style="padding:0.4rem 0.6rem;">שם תלמיד</th>
+                  <th style="padding:0.4rem 0.6rem;">כיתה</th>
+                  <th style="padding:0.4rem 0.6rem;">דוא"ל הורה</th>
+                  <th style="padding:0.4rem 0.6rem;">שם הורה</th>
+                  <th style="padding:0.4rem 0.6rem;">טלפון</th>
+                </tr>
+              </thead>
+              <tbody id="csvPreviewTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Import Progress / Results -->
+        <div id="bulkImportResultsArea" style="display:none; margin-bottom:1rem; padding:1rem 1.25rem; background:#F6FFED; border:1.5px solid #B7EB8F; border-radius:14px; font-size:0.88rem; color:#274916;">
+          <strong id="bulkImportSuccessTitle" style="display:block; margin-bottom:0.5rem; font-size:1rem;">🎉 הייבוא בוצע בהצלחה!</strong>
+          <div id="bulkImportResultsList" style="max-height:140px; overflow-y:auto; line-height:1.5;"></div>
+        </div>
+
+      </div>
+
+      <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:0.75rem; padding:1.15rem 1.5rem; border-top:1.5px solid #E6D7C3; background:#FFFDF9;">
+        <button type="button" class="btn btn-secondary" id="cancelBulkImportBtn">סגור</button>
+        <button type="button" class="btn btn-primary" id="executeBulkImportBtn" disabled style="background:#D49B55; border-color:#D49B55; color:#FFF; font-weight:800;">
+          <span>🚀 בצע ייבוא ושלח הזמנות במייל</span>
+        </button>
+      </div>
     </div>
   </div>
 

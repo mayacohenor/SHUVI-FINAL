@@ -248,3 +248,244 @@ export const updateProfile = async (req, res, next) => {
     next(error);
   }
 };
+
+/**
+ * Verify Magic Link Token and instantly log in parent (Zero Friction)
+ * GET or POST /api/auth/magic-verify
+ */
+export const magicVerify = async (req, res, next) => {
+  try {
+    const token = req.query.token || req.body.token;
+
+    if (!token) {
+      return res.status(400).json({ success: false, message: 'קישור הקסם אינו תקף: חסר טוקן אימות' });
+    }
+
+    let decoded;
+    try {
+      decoded = jwt.verify(token, JWT_SECRET);
+    } catch (err) {
+      return res.status(401).json({ success: false, message: 'פג תוקפו של קישור הכניסה או שהטוקן אינו תקין' });
+    }
+
+    const userId = decoded.id || decoded.userId;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'טוקן אימות לא תקין' });
+    }
+
+    // Retrieve user and their school details
+    const userRes = await query(`
+      SELECT u.*, s.name as school_name 
+      FROM users u
+      LEFT JOIN schools s ON u.school_id = s.school_id
+      WHERE u.user_id = $1
+      LIMIT 1
+    `, [userId]);
+
+    if (userRes.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'משתמש לא נמצא במערכת' });
+    }
+
+    const user = userRes.rows[0];
+
+    // Automatically activate user if Pending
+    if (user.status === 'Pending') {
+      await query("UPDATE users SET status = 'Active' WHERE user_id = $1", [userId]);
+      user.status = 'Active';
+    }
+
+    // Fetch child info if exists
+    let studentName = user.student_name || '';
+    let studentClass = user.student_class || '';
+
+    try {
+      const childRes = await query("SELECT name, grade_class FROM children WHERE parent_id = $1 ORDER BY id DESC LIMIT 1", [userId]);
+      if (childRes.rows.length > 0) {
+        studentName = studentName || childRes.rows[0].name;
+        studentClass = studentClass || childRes.rows[0].grade_class;
+      }
+    } catch (e) {}
+
+    const canonicalRole = resolveRole(user.role || 'Parent');
+    const clientRole = toClientRole(canonicalRole);
+    const nameParts = (user.name || '').split(' ');
+    const firstName = nameParts[0] || '';
+    const lastName = nameParts.slice(1).join(' ') || '';
+
+    // Issue fresh persistent session JWT
+    const sessionToken = jwt.sign(
+      {
+        id: user.user_id,
+        username: user.username || user.email || `user_${user.user_id}`,
+        email: user.email || '',
+        role: canonicalRole,
+        client_role: clientRole,
+        original_role: user.role,
+        school_id: user.school_id,
+        first_name: firstName,
+        last_name: lastName
+      },
+      JWT_SECRET,
+      { expiresIn: JWT_EXPIRES_IN }
+    );
+
+    return res.json({
+      success: true,
+      message: 'התחברת בהצלחה באמצעות קישור הקסם!',
+      token: sessionToken,
+      user: {
+        id: user.user_id,
+        username: user.username || user.email,
+        email: user.email || '',
+        phone: user.phone || '',
+        role: clientRole,
+        canonical_role: canonicalRole,
+        name: user.name,
+        first_name: firstName,
+        last_name: lastName,
+        student_name: studentName,
+        student_class: studentClass,
+        school_id: user.school_id,
+        school_name: user.school_name || 'בית הספר',
+        sticker_sheet_code: user.sticker_sheet_code || '',
+        profile_picture: user.profile_picture || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Confirm / update parent pre-filled details during onboarding
+ * POST /api/auth/onboarding-confirm
+ */
+export const confirmOnboarding = async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+    const { name, phone, student_name, student_class } = req.body;
+
+    const updateRes = await query(`
+      UPDATE users
+      SET name = COALESCE($1, name),
+          phone = COALESCE($2, phone),
+          student_name = COALESCE($3, student_name),
+          student_class = COALESCE($4, student_class),
+          status = 'Active'
+      WHERE user_id = $5
+      RETURNING user_id, name, phone, email, student_name, student_class, school_id
+    `, [name, phone, student_name, student_class, userId]);
+
+    if (updateRes.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'משתמש לא נמצא' });
+    }
+
+    const updated = updateRes.rows[0];
+
+    // Ensure child record is saved
+    if (student_name) {
+      try {
+        await query(`
+          INSERT INTO children (parent_id, name, grade_class, school_id)
+          VALUES ($1, $2, $3, $4)
+        `, [userId, student_name, student_class || '', updated.school_id || 1]);
+      } catch (e) {
+        console.warn('Child record insert notice:', e.message);
+      }
+    }
+
+    return res.json({
+      success: true,
+      message: 'פרטי ההורה והתלמיד אושרו בהצלחה',
+      data: updated
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Bulk Associate smart stickers from master QR code scan
+ * POST /api/auth/associate-stickers
+ */
+export const associateStickers = async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+    let { sheetCode, count = 10, studentName } = req.body;
+
+    if (!sheetCode) {
+      sheetCode = `SHUVI-SHEET-${Math.floor(1000 + Math.random() * 9000)}`;
+    }
+
+    // Standardize sheet code
+    sheetCode = String(sheetCode).trim().toUpperCase();
+
+    // 1. Update user's sticker_sheet_code
+    await query(`
+      UPDATE users
+      SET sticker_sheet_code = $1
+      WHERE user_id = $2
+    `, [sheetCode, userId]);
+
+    // 2. Generate 10 standard items/stickers linked to user
+    const stickerNames = [
+      'בקבוק מים אישי',
+      'קופסת אוכל',
+      'מעיל חורף',
+      'סווטשירט בית ספר',
+      'קלמר מאובזר',
+      'תיק בית ספר',
+      'יומן ומחברת קשר',
+      'מטריה',
+      'כובע שמש',
+      'ז\'קט ספורט'
+    ];
+
+    const cleanSheet = sheetCode.replace(/[^A-Z0-9-]/gi, '');
+    const associatedItems = [];
+
+    for (let i = 1; i <= count; i++) {
+      const padNum = String(i).padStart(2, '0');
+      const trackingCode = `${cleanSheet}-${padNum}`;
+      const defaultName = stickerNames[i - 1] || `חפץ אישי ${i}`;
+
+      try {
+        const itemRes = await query(`
+          INSERT INTO items (user_id, name, category, status, picture_url)
+          VALUES ($1, $2, 'ציוד בית ספר', 'In possession', 'https://images.unsplash.com/photo-1544816155-12df9643f363?w=200')
+          RETURNING item_id, user_id, name, category, status
+        `, [userId, defaultName]);
+
+        if (itemRes.rows.length > 0) {
+          const inserted = itemRes.rows[0];
+          try {
+            await query(`
+              INSERT INTO tags (tag_id, item_id, status)
+              VALUES ($1, $2, 'Active')
+              ON CONFLICT (tag_id) DO UPDATE SET item_id = EXCLUDED.item_id
+            `, [trackingCode, inserted.item_id]);
+          } catch (te) {}
+
+          associatedItems.push({
+            id: inserted.item_id,
+            tracking_code: trackingCode,
+            name: defaultName,
+            status: 'In possession'
+          });
+        }
+      } catch (ie) {
+        console.warn('Item insert notice:', ie.message);
+      }
+    }
+
+    return res.json({
+      success: true,
+      message: `🎉 גיליון המדבקות ${sheetCode} שוייך בהצלחה! הופעלו ${associatedItems.length || count} מדבקות חכמות`,
+      sheetCode,
+      itemsCount: associatedItems.length || count,
+      items: associatedItems
+    });
+  } catch (error) {
+    next(error);
+  }
+};

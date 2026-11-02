@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>הצטרפות מהירה למערכת שובי | כי לכל דבר יש בית 🧸</title>
+  <link rel="icon" type="image/jpeg" href="assets/images/shuvi-logo.jpg">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .onboarding-page {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #FBF8F3 0%, #F4ECE1 100%);
+      padding: 1.5rem 1rem 3rem 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .onboarding-container {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .brand-hero {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .brand-hero-logo {
+      width: 72px;
+      height: 72px;
+      border-radius: 20px;
+      box-shadow: 0 6px 18px rgba(109, 76, 61, 0.15);
+      border: 3px solid #FFFDF9;
+      margin-bottom: 0.75rem;
+    }
+
+    .onboarding-card {
+      background: #FFFDF9;
+      border: 2px solid #E6D7C3;
+      border-radius: 24px;
+      box-shadow: 0 10px 30px rgba(109, 76, 61, 0.1);
+      padding: 2rem 2.25rem;
+      box-sizing: border-box;
+      position: relative;
+    }
+
+    @media (max-width: 600px) {
+      .onboarding-card {
+        padding: 1.5rem 1.25rem;
+        border-radius: 20px;
+      }
+    }
+
+    /* Stepper Bar */
+    .stepper-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+      position: relative;
+    }
+
+    .stepper-bar::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 10%;
+      right: 10%;
+      height: 3px;
+      background: #E8DAC8;
+      z-index: 1;
+      transform: translateY(-50%);
+    }
+
+    .step-node {
+      position: relative;
+      z-index: 2;
+      background: #FFFDF9;
+      border: 2.5px solid #E8DAC8;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: #8C7B6E;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+    }
+
+    .step-node.active {
+      border-color: #D49B55;
+      background: #D49B55;
+      color: #FFFFFF;
+      transform: scale(1.12);
+      box-shadow: 0 4px 12px rgba(212, 155, 85, 0.35);
+    }
+
+    .step-node.completed {
+      border-color: #2E7D5B;
+      background: #2E7D5B;
+      color: #FFFFFF;
+    }
+
+    .scanner-view-box {
+      background: #1E1A17;
+      border-radius: 18px;
+      overflow: hidden;
+      position: relative;
+      min-height: 250px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 1.25rem 0;
+      border: 2px dashed #D49B55;
+    }
+
+    .scanner-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      max-height: 320px;
+    }
+
+    .scanner-reticle {
+      position: absolute;
+      width: 180px;
+      height: 180px;
+      border: 3px solid #D49B55;
+      border-radius: 16px;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      animation: pulse-border 2s infinite ease-in-out;
+    }
+
+    @keyframes pulse-border {
+      0%, 100% { border-color: #D49B55; }
+      50% { border-color: #FAD390; }
+    }
+
+    .stickers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 0.85rem;
+      margin: 1.5rem 0;
+    }
+
+    .sticker-badge-card {
+      background: #FFF8EE;
+      border: 1.5px solid #FAD390;
+      border-radius: 14px;
+      padding: 0.75rem 0.5rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+      box-shadow: 0 3px 8px rgba(109, 76, 61, 0.05);
+      transition: transform 0.2s;
+    }
+
+    .sticker-badge-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-magic-primary {
+      background: #D49B55;
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 1.05rem;
+      padding: 0.85rem 1.75rem;
+      border-radius: 30px;
+      border: none;
+      box-shadow: 0 4px 14px rgba(212, 155, 85, 0.4);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      width: 100%;
+      transition: all 0.2s ease;
+    }
+
+    .btn-magic-primary:hover {
+      background: #B87E35;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(212, 155, 85, 0.5);
+    }
+  </style>
+</head>
+<body class="onboarding-page">
+
+  <div class="onboarding-container">
+
+    <!-- Top Logo / Hero -->
+    <header class="brand-hero">
+      <img src="assets/images/shuvi-logo.jpg" alt="Shuvi Logo" class="brand-hero-logo" onerror="this.src='images/logo.png'">
+      <h1 style="color:var(--primary); font-size:1.75rem; font-weight:800; margin:0;">
+        ברוכים הבאים ל-SHUVI 🎒🧸
+      </h1>
+      <p style="color:var(--text-muted); font-size:0.95rem; margin:0.35rem 0 0 0;" id="heroSubtitle">
+        אימות חשבון ושיוך גיליון מדבקות חכמות לציוד בית הספר
+      </p>
+    </header>
+
+    <!-- Main Card -->
+    <main class="onboarding-card">
+
+      <!-- Stepper Nodes -->
+      <nav class="stepper-bar">
+        <div class="step-node active" id="nodeStep1">1</div>
+        <div class="step-node" id="nodeStep2">2</div>
+        <div class="step-node" id="nodeStep3">3</div>
+      </nav>
+
+      <!-- Loading / Verification State -->
+      <section id="onboardingLoadingState" style="text-align:center; padding:3rem 1rem;">
+        <div style="font-size:2.8rem; margin-bottom:1rem; animation: bounce 1s infinite alternate;">✨</div>
+        <h3 style="color:var(--primary); font-weight:800;">מאמת את קישור ההצטרפות...</h3>
+        <p style="color:var(--text-muted); font-size:0.9rem;">אנא המתינו כמה רגעים בזמן שאנו מכינים את החשבון שלכם</p>
+      </section>
+
+      <!-- Token Error State (Invalid or expired link) -->
+      <section id="onboardingErrorState" style="display:none; text-align:center; padding:2rem 1rem;">
+        <div style="font-size:3rem; margin-bottom:0.75rem;">⚠️</div>
+        <h3 style="color:#C0392B; font-weight:800; margin-bottom:0.5rem;">קישור הכניסה אינו תקין או שפג תוקפו</h3>
+        <p style="color:var(--text-muted); font-size:0.92rem; margin-bottom:1.5rem;">
+          אל דאגה! תוכלו להזין כתובת אימייל או להתחבר רגיל כדי להמשיך בשיוך המדבקות:
+        </p>
+        <div style="display:flex; flex-direction:column; gap:0.75rem; max-width:320px; margin:0 auto;">
+          <a href="login.html" class="btn btn-primary" style="justify-content:center;">מעבר למסך ההתחברות</a>
+          <button type="button" class="btn btn-secondary" id="retryDemoMagicBtn">כניסה מהירה לחשבון לדוגמה (Demo)</button>
+        </div>
+      </section>
+
+      <!-- STEP 1: Verify Parent & Student Details -->
+      <section id="step1Container" style="display:none;">
+        <div style="background:#FFF8E6; border:1.5px solid #FAD390; border-radius:16px; padding:1rem 1.25rem; margin-bottom:1.5rem;">
+          <h3 style="margin:0 0 0.35rem 0; font-size:1.1rem; color:#8C5919; font-weight:800;">
+            👋 שלום <span id="displayParentName">הורה יקר</span>!
+          </h3>
+          <p style="margin:0; font-size:0.88rem; color:#5A3C2F;">
+            ברוכים הבאים לקהילת שובי של <strong id="displaySchoolName">בית הספר</strong>. פרטי הפרופיל שלכם הוגדרו על ידי הנהלת המוסד. אנא ודאו את הפרטים להלן:
+          </p>
+        </div>
+
+        <form id="onboardingDetailsForm" style="display:flex; flex-direction:column; gap:1.15rem;">
+          <div>
+            <label style="display:block; font-weight:700; color:var(--primary); font-size:0.9rem; margin-bottom:0.35rem;">
+              שם מלא (הורה):
+            </label>
+            <input type="text" id="parentNameInput" class="form-input" required placeholder="למשל: דנה כהן" style="width:100%; box-sizing:border-box;">
+          </div>
+
+          <div>
+            <label style="display:block; font-weight:700; color:var(--primary); font-size:0.9rem; margin-bottom:0.35rem;">
+              מספר טלפון לקבלת הודעות השבה (חובה לצ'אט האנונימי):
+            </label>
+            <input type="tel" id="parentPhoneInput" class="form-input" required placeholder="למשל: 050-1234567" style="width:100%; box-sizing:border-box;">
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.85rem;">
+            <div>
+              <label style="display:block; font-weight:700; color:var(--primary); font-size:0.9rem; margin-bottom:0.35rem;">
+                שם התלמיד/ה:
+              </label>
+              <input type="text" id="studentNameInput" class="form-input" placeholder="למשל: נועם כהן" style="width:100%; box-sizing:border-box;">
+            </div>
+            <div>
+              <label style="display:block; font-weight:700; color:var(--primary); font-size:0.9rem; margin-bottom:0.35rem;">
+                כיתה:
+              </label>
+              <input type="text" id="studentClassInput" class="form-input" placeholder="למשל: ד'2" style="width:100%; box-sizing:border-box;">
+            </div>
+          </div>
+
+          <button type="submit" class="btn-magic-primary" style="margin-top:0.75rem;">
+            <span>אישור הפרטים והמשך לסריקת המדבקות</span>
+            <span style="font-size:1.2rem;">➔</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- STEP 2: Camera Sticker Sheet Scanner -->
+      <section id="step2Container" style="display:none;">
+        <div style="text-align:center; margin-bottom:1rem;">
+          <h2 style="color:var(--primary); font-size:1.35rem; font-weight:800; margin:0 0 0.35rem 0;">
+            📷 סריקת גיליון המדבקות החכם
+          </h2>
+          <p style="color:var(--text-muted); font-size:0.88rem; margin:0;">
+            סריקה אחת בלבד של קוד ה-QR הראשי בגיליון תשייך את כל 10 המדבקות לפרופיל של <span id="step2ChildName">הילד/ה</span>!
+          </p>
+        </div>
+
+        <!-- Camera / Video Scanner Box -->
+        <div class="scanner-view-box" id="scannerViewport">
+          <video id="scannerVideo" class="scanner-video" playsinline style="display:none;"></video>
+          <div class="scanner-reticle" id="scannerReticle" style="display:none;"></div>
+          
+          <div id="cameraPlaceholder" style="text-align:center; color:#EAD8C7; padding:2rem 1rem;">
+            <div style="font-size:3.5rem; margin-bottom:0.75rem;">🏷️</div>
+            <strong style="display:block; font-size:1.05rem; color:#FFF8EE;">החזיקו את גיליון המדבקות מול המצלמה</strong>
+            <p style="font-size:0.82rem; color:#CBB6A0; margin-top:0.35rem;">קוד ה-QR נמצא בפינה הימנית העליונה של הגיליון</p>
+          </div>
+        </div>
+
+        <!-- Action Controls -->
+        <div style="display:flex; flex-direction:column; gap:0.75rem; margin-top:1.25rem;">
+          <input type="file" id="cameraFileInput" accept="image/*" capture="environment" style="display:none;">
+          
+          <button type="button" class="btn-magic-primary" id="startCameraBtn">
+            <span>📷 הפעל מצלמה לסריקה חיה</span>
+          </button>
+
+          <button type="button" class="btn btn-secondary" id="uploadCameraPhotoBtn" style="justify-content:center; width:100%;">
+            <span>📁 העלאת תמונה / צילום גיליון</span>
+          </button>
+
+          <!-- Fast Demo Scan Option -->
+          <button type="button" class="btn btn-secondary" id="demoAutoScanBtn" style="justify-content:center; background:#FFF8EE; border-color:#FAD390; color:#8C5919; font-weight:700;">
+            <span>✨ סרוק גיליון לדוגמה (Demo Sheet: SHUVI-8942)</span>
+          </button>
+        </div>
+
+        <!-- Manual Sheet Code Input Accordion -->
+        <div style="margin-top:1.5rem; border-top:1.5px dashed #E6D7C3; padding-top:1rem; text-align:center;">
+          <button type="button" id="toggleManualCodeBtn" style="background:none; border:none; color:var(--primary); font-size:0.86rem; font-weight:700; cursor:pointer; text-decoration:underline;">
+            או הקלד ידנית את קוד הגיליון
+          </button>
+          <div id="manualCodeArea" style="display:none; margin-top:0.75rem;">
+            <div style="display:flex; gap:0.5rem; justify-content:center;">
+              <input type="text" id="manualSheetCodeInput" class="form-input" placeholder="למשל: SHUVI-SHEET-8942" style="max-width:240px; text-transform:uppercase;">
+              <button type="button" class="btn btn-primary btn-sm" id="submitManualCodeBtn">שייך גיליון</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 3: Success Confirmation & Items Activated -->
+      <section id="step3Container" style="display:none; text-align:center;">
+        <div style="font-size:3.5rem; margin-bottom:0.5rem; animation: bounce 0.6s ease;">🎉</div>
+        <h2 style="color:#2E7D5B; font-size:1.6rem; font-weight:800; margin:0 0 0.5rem 0;">
+          שיוך המדבקות הושלם בהצלחה!
+        </h2>
+        <p style="color:var(--text-muted); font-size:0.95rem; margin:0 0 1.5rem 0;">
+          גיליון מדבקות חכם <strong style="color:var(--primary); font-family:monospace;" id="activatedSheetCodeText">SHUVI-SHEET-8942</strong> הופעל ושויך לחשבונכם.
+        </p>
+
+        <!-- Activated Stickers Visual Badges -->
+        <div style="background:#FAF6F0; border:1.5px solid #E6D7C3; border-radius:18px; padding:1.25rem; margin-bottom:1.5rem; text-align:right;">
+          <h4 style="margin:0 0 0.75rem 0; color:var(--primary); font-size:0.95rem; font-weight:800; display:flex; align-items:center; gap:0.4rem;">
+            <span>🏷️</span>
+            <span>10 המדבקות החכמות הפעילות בציוד:</span>
+          </h4>
+          <div class="stickers-grid" id="stickersBadgesGrid">
+            <!-- Injected via JavaScript -->
+          </div>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin:0.5rem 0 0 0; text-align:center;">
+            💡 מהיום, בכל פעם שחפץ עם מדבקה זו ייסרק, תקבלו התראה מיידית וייפתח צ'אט אנונימי ובטוח להשבתו!
+          </p>
+        </div>
+
+        <a href="dashboard.html" class="btn-magic-primary" style="text-decoration:none;">
+          <span>מעבר לאזור האישי שלי ("הפריטים שלי") 🧸</span>
+        </a>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer style="margin-top:2rem; text-align:center; font-size:0.84rem; color:var(--text-muted);">
+      <p style="margin:0;">מערכת שובי (SHUVI) — כי לכל דבר יש בית ❤️</p>
+    </footer>
+
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/onboarding.js"></script>
+</body>
+</html>
