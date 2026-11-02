@@ -46,7 +46,7 @@ pipeline {
                     python3 -m venv venv
                     . venv/bin/activate
                     pip install pytest pytest-playwright --quiet
-                    playwright install chromium --with-deps
+                    playwright install chromium
                     pytest tests/test_shuvi.py -v --tb=short
                 """
             }
