@@ -39,5 +39,8 @@ RUN groupadd -f docker && usermod -aG docker jenkins
 # Ensure persistent cache folder for Playwright browsers
 RUN mkdir -p /var/jenkins_home/.cache && chown -R jenkins:jenkins /var/jenkins_home/.cache
 
+# Allow git operations across UID boundaries in mounted volumes
+RUN git config --system --add safe.directory '*'
+
 # Stay as root to avoid docker socket permission errors on Windows Docker Desktop
 USER root
