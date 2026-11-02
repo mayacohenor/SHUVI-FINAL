@@ -18,6 +18,7 @@
   .admin-table thead,
   .admin-table thead tr,
   .admin-table thead th,
+  .table-header,
   .unregistered-items-table thead {
     display: none !important;
   }

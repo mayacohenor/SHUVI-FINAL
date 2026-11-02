@@ -1630,7 +1630,7 @@ function renderUnregisteredItems(items) {
             <strong style="color:var(--primary); font-size:0.92rem;">${escapeHtml(item.location || 'מיקום לא צוין')}</strong>
           </div>
         </td>
-        <td data-label="סטטוס השארה">
+        <td data-label="פעולת מוצא / סטטוס השארה">
           <span class="badge ${statusBadgeClass}" style="display:inline-flex; align-items:center; gap:0.35rem; font-size:0.84rem; padding:0.35rem 0.85rem;">
             <span>${statusIcon}</span>
             <span>${escapeHtml(item.status)}</span>
