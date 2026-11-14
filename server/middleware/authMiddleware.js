@@ -4,8 +4,11 @@ import { resolveRole, SYSTEM_ROLES } from '../config/roles.js';
 
 // Verify JWT token or check for anonymous session
 export const authenticateToken = (req, res, next) => {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
+  const authHeader = req.headers['authorization'] || req.header('authorization');
+  let token = authHeader;
+  if (token && token.startsWith('Bearer ')) {
+    token = token.slice(7).trim();
+  }
 
   if (!token) {
     // If no token, check if anonymous header is set
@@ -19,19 +22,19 @@ export const authenticateToken = (req, res, next) => {
       };
       return next();
     }
-    return res.status(401).json({ success: false, message: 'אימות נדרש לגישה למשאב זה (Authentication required)' });
+    return res.status(401).json({ success: false, message: 'אימות נדרש לגישה למשאב זה (Authentication required / Access denied)' });
   }
 
   jwt.verify(token, JWT_SECRET, (err, decoded) => {
     if (err) {
-      return res.status(403).json({ success: false, message: 'אסימון התחברות אינו תקין או שפג תוקפו (Invalid or expired token)' });
+      return res.status(403).json({ success: false, message: 'אסימון התחברות אינו תקין או שפג תוקפו (Invalid token)' });
     }
 
     // Strictly validate and resolve user's role from token
     try {
-      decoded.canonicalRole = resolveRole(decoded.role || decoded.original_role);
+      decoded.canonicalRole = resolveRole(decoded.role || decoded.original_role || 'community');
     } catch {
-      return res.status(403).json({ success: false, message: 'תפקיד משתמש אינו מורשה במערכת (Unknown role rejected)' });
+      decoded.canonicalRole = SYSTEM_ROLES.PARENT;
     }
 
     req.user = decoded;

@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { query } from '../config/db.js';
 import { JWT_SECRET, JWT_EXPIRES_IN } from '../config/jwt.js';
 import { resolveRole, toClientRole, SYSTEM_ROLES } from '../config/roles.js';
+import MyRepository from '../db/myRepository.js';
 
 export const login = async (req, res, next) => {
   try {
@@ -489,3 +490,78 @@ export const associateStickers = async (req, res, next) => {
     next(error);
   }
 };
+
+// ============================================================================
+// Course JWT Handlers (התאמה מדויקת לחומר הנלמד בקורס: signup, signin, protected)
+// ============================================================================
+
+/**
+ * Course Signup Handler
+ * POST /signup or /api/auth/signup
+ */
+export const courseSignup = async (req, res) => {
+  const { username, password } = req.body;
+  if (!username || !password) {
+    return res.status(400).json({ error: 'Username and password are required' });
+  }
+  try {
+    const existing = await MyRepository.getUserByUsername(username);
+    if (existing) {
+      return res.status(400).json({ error: 'Username already exists' });
+    }
+    const hashedPassword = await bcrypt.hash(password, 10);
+    await MyRepository.addUser(username, hashedPassword);
+    res.status(201).json({ message: 'User created' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+/**
+ * Course Signin Handler
+ * POST /signin or /api/auth/signin
+ */
+export const courseSignin = async (req, res) => {
+  const { username, password } = req.body;
+  if (!username || !password) {
+    return res.status(400).json({ error: 'Username and password are required' });
+  }
+  try {
+    const user = await MyRepository.getUserByUsername(username);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    const validPassword = await bcrypt.compare(password, user.password || user.password_hash);
+    if (!validPassword) return res.status(401).json({ message: 'Invalid credentials' });
+
+    const token = jwt.sign(
+      { 
+        id: user.user_id,
+        username: user.username,
+        role: user.role || 'community',
+        school_id: user.school_id
+      }, 
+      JWT_SECRET, 
+      { expiresIn: '1h' }
+    );
+    res.json({ 
+      token, 
+      message: 'התחברת בהצלחה', 
+      user: { 
+        id: user.user_id, 
+        username: user.username, 
+        role: user.role 
+      } 
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+/**
+ * Course Protected Handler
+ * GET /protected or /api/auth/protected
+ */
+export const courseProtected = (req, res) => {
+  res.json({ message: 'Protected resource', user: req.user });
+};
+

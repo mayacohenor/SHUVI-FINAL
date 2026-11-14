@@ -17,7 +17,8 @@ import unregisteredRoutes from './routes/unregisteredRoutes.js';
 import { createInquiry } from './controllers/inquiriesController.js';
 import { initInquiriesTable } from './db/create_inquiries_table.js';
 import { initUnregisteredTable } from './controllers/unregisteredController.js';
-import { optionalAuth } from './middleware/authMiddleware.js';
+import { optionalAuth, authenticateToken } from './middleware/authMiddleware.js';
+import { courseSignup, courseSignin, courseProtected } from './controllers/authController.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 dotenv.config();
@@ -58,6 +59,12 @@ app.get('/api/health', (req, res) => {
 
 // API Routes
 app.use('/api/auth', authRoutes);
+
+// Course JWT Endpoints (התאמה מלאה לחומר השיעור: /signup, /signin, /protected)
+app.post('/signup', courseSignup);
+app.post('/signin', courseSignin);
+app.get('/protected', authenticateToken, courseProtected);
+
 app.use('/api/items', itemsRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/schools', schoolsRoutes);
