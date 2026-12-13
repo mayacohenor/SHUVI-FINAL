@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>גלריית תרשימים וצילומי מסך – פרויקט גמר SHUVI (שובי)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Arial', 'Segoe UI', sans-serif;
+      background: #FDFBF7;
+      color: #2B211B;
+      padding: 24px 18px 48px;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1220px; margin: 0 auto; }
+    header {
+      background: linear-gradient(135deg, #68442E, #8C5919);
+      color: #FFFDF9;
+      border-radius: 18px;
+      padding: 24px 28px;
+      margin-bottom: 24px;
+      box-shadow: 0 8px 24px rgba(104,68,46,0.16);
+    }
+    header h1 { font-size: 1.65rem; margin-bottom: 6px; }
+    header p { opacity: 0.92; font-size: 0.96rem; }
+    .top-actions { margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      display: inline-block;
+      background: #FFF8EB;
+      color: #68442E;
+      text-decoration: none;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      background: #FFFFFF;
+      border: 1.5px solid #E5D7C6;
+      border-radius: 16px;
+      overflow: hidden;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 24px rgba(104,68,46,0.13);
+      border-color: #D49B55;
+    }
+    .thumb-wrap {
+      background: #FAF6F0;
+      height: 205px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      border-bottom: 1px solid #EFE4D6;
+    }
+    .thumb-wrap img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 8px;
+    }
+    .meta { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
+    .badges { display: flex; gap: 8px; align-items: center; }
+    .fig {
+      background: #68442E; color: #FFF; font-size: 0.78rem; font-weight: 700;
+      padding: 2px 10px; border-radius: 999px;
+    }
+    .sec {
+      background: #FFF8EB; color: #8C5919; border: 1px solid #E2C7A4;
+      font-size: 0.78rem; font-weight: 700; padding: 2px 9px; border-radius: 999px;
+    }
+    .meta h3 { font-size: 0.96rem; color: #2B211B; line-height: 1.4; }
+    .open-link { margin-top: auto; color: #1A569C; font-weight: 700; font-size: 0.86rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>🧸 גלריית איורים ותרשימים – פרויקט גמר מערכת SHUVI (שובי)</h1>
+      <p>הטכניון – קורס ניתוח מערכות מידע (מחזור 33, תשפ״ז 2026) | מגישות: מורן ילין, מאיה כהן אור, אסתי טאובר</p>
+      <div class="top-actions">
+        <a class="btn" href="/login.html">🚀 כניסה לאב-הטיפוס הפעיל של SHUVI</a>
+      </div>
+    </header>
+    <div class="grid">
+      
+    <a class="card" href="./Fig_4.1_Parent_Onboarding_Flow.png" target="_blank" rel="noopener">
+      <div class="thumb-wrap"><img src="./Fig_4.1_Parent_Onboarding_Flow.png" alt="תרשים זרימה – הצטרפות הורה ללא חיכוך ושיוך מדבקות" loading="lazy"/></div>
+      <div class="meta">
+        <div class="badges"><span class="fig">איור 4.1</span><span class="sec">סעיף 4.3</span></div>
+        <h3>תרשים זרימה – הצטרפות הורה ללא חיכוך ושיוך מדבקות</h3>
+        <span class="open-link">פתיחה במסך מלא ↗</span>
+      </div>
+    </a>
+    
+
+    <a class="card" href="./Fig_4.2_Welcome_Email_Screen.png" target="_blank" rel="noopener">
+      <div class="thumb-wrap"><img src="./Fig_4.2_Welcome_Email_Screen.png" alt="צילום מסך – מייל ההצטרפות שנשלח להורה" loading="lazy"/></div>
+      <div class="meta">
+        <div class="badges"><span class="fig">איור 4.2</span><span class="sec">סעיף 4.3</span></div>
+        <h3>צילום מסך – מייל ההצטרפות שנשלח להורה</h3>
+        <span class="open-link">פתיחה במסך מלא ↗</span>
+      </div>
+    </a>
+    
+
+    <a class="card" href="./Fig_4.3_Lost_Scan_Flow.png" target="_blank" rel="noopener">
+      <div class="thumb-wrap"><img src="./Fig_4.3_Lost_Scan_Flow.png" alt="תרשים זרימה – מציאת אבדה, סריקת QR/NFC ופריט ללא תג" loading="lazy"/></div>
+      <div class="meta">
+        <div class="badges"><span class="fig">איור 4.3</span><span class="sec">סעיף 4.3</span></div>
+        <h3>תרשים זרימה – מציאת אבדה, סריקת QR/NFC ופריט ללא תג</h3>
+        <span class="open-link">פתיחה במסך מלא ↗</span>
+      </div>
+    </a>
+    
+
+    <a class="card" href="./Fig_4.4_Admin_Control_Flow.png" target="_blank" rel="noopener">
+      <div class="thumb-wrap"><img src="./Fig_4.4_Admin_Control_Flow.png" alt="תרשים זרימה – ניהול דשבורד, בקרת אבדות ופניות מוסדיות" loading="lazy"/></div>
+      <div class="meta">
+        <div class="badges"><span class="fig">איור 4.4</span><span class="sec">סעיף 4.3</span></div>
+        <h3>תרשים זרימה – ניהול דשבורד, בקרת אבדות ופניות מוסדיות</h3>
+        <span class="open-link">פתיחה במסך מלא ↗</span>
+      </div>
+    </a>
+    
+
+    <a class="card" href="./Fig_8.1a_Login_Mobile.png" target="_blank" rel="noopener">
+      <div class="thumb-wrap"><img src="./Fig_8.1a_Login_Mobile.png" alt="צילום מסך מובייל – מסך הכניסה למערכת (login.html)" loading="lazy"/></div>
+      <div class="meta">
+        <div class="badges"><span class="fig">איור 8.1א</span><span class="sec">סעיף 8.1</span></div>
+        <h3>צילום מסך מובייל – מסך הכניסה למערכת (login.html)</h3>
+        <span class="open-link">פתיחה במסך מלא ↗</span>
+      </div>
+    </a>
+    
+
+    <a class="card" href="./Fig_8.1b_Login_Wireframe_HE.png" target="_blank" rel="noopener">
+      <div class="thumb-wrap"><img src="./Fig_8.1b_Login_Wireframe_HE.png" alt="Wireframe מובייל בעברית – מסך הכניסה והתחברות אנונימית" loading="lazy"/></div>
+      <div class="meta">
+        <div class="badges"><span class="fig">איור 8.1ב</span><span class="sec">סעיף 8.1</span></div>
+        <h3>Wireframe מובייל בעברית – מסך הכניסה והתחברות אנונימית</h3>
+        <span class="open-link">פתיחה במסך מלא ↗</span>
+      </div>
+    </a>
+    
+
+    <a class="card" href="./Fig_8.2a_Scan_Mobile.png" target="_blank" rel="noopener">
+      <div class="thumb-wrap"><img src="./Fig_8.2a_Scan_Mobile.png" alt="צילום מסך מובייל – מסך הסריקה האנונימית (scan.html)" loading="lazy"/></div>
+      <div class="meta">
+        <div class="badges"><span class="fig">איור 8.2א</span><span class="sec">סעיף 8.2</span></div>
+        <h3>צילום מסך מובייל – מסך הסריקה האנונימית (scan.html)</h3>
+        <span class="open-link">פתיחה במסך מלא ↗</span>
+      </div>
+    </a>
+    
+
+    <a class="card" href="./Fig_8.2b_Scan_Wireframe_HE.png" target="_blank" rel="noopener">
+      <div class="thumb-wrap"><img src="./Fig_8.2b_Scan_Wireframe_HE.png" alt="Wireframe ותהליך עבודה בעברית – סריקה אנונימית" loading="lazy"/></div>
+      <div class="meta">
+        <div class="badges"><span class="fig">איור 8.2ב</span><span class="sec">סעיף 8.2</span></div>
+        <h3>Wireframe ותהליך עבודה בעברית – סריקה אנונימית</h3>
+        <span class="open-link">פתיחה במסך מלא ↗</span>
+      </div>
+    </a>
+    
+
+    <a class="card" href="./Fig_8.3a_MyItems_Mobile.png" target="_blank" rel="noopener">
+      <div class="thumb-wrap"><img src="./Fig_8.3a_MyItems_Mobile.png" alt="צילום מסך מובייל – מסך 'הפריטים שלי' (scans.html)" loading="lazy"/></div>
+      <div class="meta">
+        <div class="badges"><span class="fig">איור 8.3א</span><span class="sec">סעיף 8.3</span></div>
+        <h3>צילום מסך מובייל – מסך 'הפריטים שלי' (scans.html)</h3>
+        <span class="open-link">פתיחה במסך מלא ↗</span>
+      </div>
+    </a>
+    
+
+    <a class="card" href="./Fig_8.3b_MyItems_Wireframe_HE.png" target="_blank" rel="noopener">
+      <div class="thumb-wrap"><img src="./Fig_8.3b_MyItems_Wireframe_HE.png" alt="Wireframe מובייל בעברית – מסך 'הפריטים שלי' לפי ילד" loading="lazy"/></div>
+      <div class="meta">
+        <div class="badges"><span class="fig">איור 8.3ב</span><span class="sec">סעיף 8.3</span></div>
+        <h3>Wireframe מובייל בעברית – מסך 'הפריטים שלי' לפי ילד</h3>
+        <span class="open-link">פתיחה במסך מלא ↗</span>
+      </div>
+    </a>
+    
+
+    <a class="card" href="./Fig_8.4_Sidebar_Menu_Mobile.png" target="_blank" rel="noopener">
+      <div class="thumb-wrap"><img src="./Fig_8.4_Sidebar_Menu_Mobile.png" alt="צילום מסך מובייל – תפריט הצד הדינמי ויתר מסכי המערכת" loading="lazy"/></div>
+      <div class="meta">
+        <div class="badges"><span class="fig">איור 8.4</span><span class="sec">סעיף 8.3</span></div>
+        <h3>צילום מסך מובייל – תפריט הצד הדינמי ויתר מסכי המערכת</h3>
+        <span class="open-link">פתיחה במסך מלא ↗</span>
+      </div>
+    </a>
+    
+
+    <a class="card" href="./Fig_9.1_Class_Diagram_HE.png" target="_blank" rel="noopener">
+      <div class="thumb-wrap"><img src="./Fig_9.1_Class_Diagram_HE.png" alt="תרשים מחלקות (Class Diagram) בעברית – 9 ישויות ליבה" loading="lazy"/></div>
+      <div class="meta">
+        <div class="badges"><span class="fig">איור 9.1</span><span class="sec">סעיף 9.1</span></div>
+        <h3>תרשים מחלקות (Class Diagram) בעברית – 9 ישויות ליבה</h3>
+        <span class="open-link">פתיחה במסך מלא ↗</span>
+      </div>
+    </a>
+    
+
+    <a class="card" href="./Fig_9.2_ERD_Diagram_HE.png" target="_blank" rel="noopener">
+      <div class="thumb-wrap"><img src="./Fig_9.2_ERD_Diagram_HE.png" alt="תרשים קשרים-ישויות (ERD) בעברית – 3NF ב-PostgreSQL" loading="lazy"/></div>
+      <div class="meta">
+        <div class="badges"><span class="fig">איור 9.2</span><span class="sec">סעיף 9.2</span></div>
+        <h3>תרשים קשרים-ישויות (ERD) בעברית – 3NF ב-PostgreSQL</h3>
+        <span class="open-link">פתיחה במסך מלא ↗</span>
+      </div>
+    </a>
+    
+
+    <a class="card" href="./Fig_11.1_Admin_Reports_KPI.png" target="_blank" rel="noopener">
+      <div class="thumb-wrap"><img src="./Fig_11.1_Admin_Reports_KPI.png" alt="צילום מסך חי – דוחות ניהול וסקירת KPI (admin.html)" loading="lazy"/></div>
+      <div class="meta">
+        <div class="badges"><span class="fig">איור 11.1</span><span class="sec">סעיף 11.3</span></div>
+        <h3>צילום מסך חי – דוחות ניהול וסקירת KPI (admin.html)</h3>
+        <span class="open-link">פתיחה במסך מלא ↗</span>
+      </div>
+    </a>
+    
+
+    <a class="card" href="./Fig_11.2_Dashboard_DrillDown.png" target="_blank" rel="noopener">
+      <div class="thumb-wrap"><img src="./Fig_11.2_Dashboard_DrillDown.png" alt="צילום מסך חי – לוח בקרה עם טבלת Drill-Down פתוחה" loading="lazy"/></div>
+      <div class="meta">
+        <div class="badges"><span class="fig">איור 11.2</span><span class="sec">סעיף 11.3</span></div>
+        <h3>צילום מסך חי – לוח בקרה עם טבלת Drill-Down פתוחה</h3>
+        <span class="open-link">פתיחה במסך מלא ↗</span>
+      </div>
+    </a>
+    
+
+    <a class="card" href="./Fig_11.3_Parent_Dashboard_Scans.png" target="_blank" rel="noopener">
+      <div class="thumb-wrap"><img src="./Fig_11.3_Parent_Dashboard_Scans.png" alt="צילום מסך חי – דשבורד הורה אישי (scans.html)" loading="lazy"/></div>
+      <div class="meta">
+        <div class="badges"><span class="fig">איור 11.3</span><span class="sec">סעיף 11.4</span></div>
+        <h3>צילום מסך חי – דשבורד הורה אישי (scans.html)</h3>
+        <span class="open-link">פתיחה במסך מלא ↗</span>
+      </div>
+    </a>
+    
+
+    <a class="card" href="./Fig_12.1_MVP_Roadmap_HE.png" target="_blank" rel="noopener">
+      <div class="thumb-wrap"><img src="./Fig_12.1_MVP_Roadmap_HE.png" alt="מפת דרכים (Roadmap) וציר זמן ספרינטים S1–S3 בעברית" loading="lazy"/></div>
+      <div class="meta">
+        <div class="badges"><span class="fig">איור 12.1</span><span class="sec">סעיף 12.2</span></div>
+        <h3>מפת דרכים (Roadmap) וציר זמן ספרינטים S1–S3 בעברית</h3>
+        <span class="open-link">פתיחה במסך מלא ↗</span>
+      </div>
+    </a>
+    
+
+    <a class="card" href="./Fig_13.1_Risk_Matrix_HE.png" target="_blank" rel="noopener">
+      <div class="thumb-wrap"><img src="./Fig_13.1_Risk_Matrix_HE.png" alt="מטריצת סיכונים 5×5 וגרף דירוג חשיפה (6 סיכוני הליבה)" loading="lazy"/></div>
+      <div class="meta">
+        <div class="badges"><span class="fig">איור 13.1</span><span class="sec">סעיף 13.2</span></div>
+        <h3>מטריצת סיכונים 5×5 וגרף דירוג חשיפה (6 סיכוני הליבה)</h3>
+        <span class="open-link">פתיחה במסך מלא ↗</span>
+      </div>
+    </a>
+    
+
+    <a class="card" href="./Fig_14.1_AI_Flowchart_HE.png" target="_blank" rel="noopener">
+      <div class="thumb-wrap"><img src="./Fig_14.1_AI_Flowchart_HE.png" alt="תרשים זרימה מלא בעברית – סוכן Shuvi Vision ומנגנון גיבוי" loading="lazy"/></div>
+      <div class="meta">
+        <div class="badges"><span class="fig">איור 14.1</span><span class="sec">סעיף 14.2</span></div>
+        <h3>תרשים זרימה מלא בעברית – סוכן Shuvi Vision ומנגנון גיבוי</h3>
+        <span class="open-link">פתיחה במסך מלא ↗</span>
+      </div>
+    </a>
+    
+
+    <a class="card" href="./Fig_14.2_AI_Agent_Live.png" target="_blank" rel="noopener">
+      <div class="thumb-wrap"><img src="./Fig_14.2_AI_Agent_Live.png" alt="צילום מסך חי – סוכן Shuvi Vision AI בפעולה ב-admin.html" loading="lazy"/></div>
+      <div class="meta">
+        <div class="badges"><span class="fig">איור 14.2</span><span class="sec">סעיף 14.3</span></div>
+        <h3>צילום מסך חי – סוכן Shuvi Vision AI בפעולה ב-admin.html</h3>
+        <span class="open-link">פתיחה במסך מלא ↗</span>
+      </div>
+    </a>
+    
+
+    <a class="card" href="./Fig_15.1_Cloud_Architecture_DevOps.png" target="_blank" rel="noopener">
+      <div class="thumb-wrap"><img src="./Fig_15.1_Cloud_Architecture_DevOps.png" alt="תרשים ארכיטקטורה עננית, מיפוי AWS ו-CI/CD" loading="lazy"/></div>
+      <div class="meta">
+        <div class="badges"><span class="fig">איור 15.1</span><span class="sec">סעיף 15.1</span></div>
+        <h3>תרשים ארכיטקטורה עננית, מיפוי AWS ו-CI/CD</h3>
+        <span class="open-link">פתיחה במסך מלא ↗</span>
+      </div>
+    </a>
+    
+    </div>
+  </div>
+</body>
+</html>
