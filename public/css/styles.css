@@ -184,3 +184,234 @@
   flex-shrink: 0 !important;
 }
 
+/* ========================================================
+   Accessible Zero-Scroll Unregistered Lost Items Table
+   Fits 100% width on desktop (no stuck horizontal scroll!)
+   and switches cleanly to Cards Layout on <= 900px
+   ======================================================== */
+.unregistered-table-wrap {
+  overflow-x: visible !important;
+  width: 100%;
+  border-radius: 16px;
+  border: 1.5px solid var(--border, #E6D7C3);
+  background: #FFFFFF;
+}
+
+.unregistered-items-table {
+  width: 100% !important;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.unregistered-items-table thead th {
+  white-space: normal !important;
+  padding: 0.85rem 0.9rem !important;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  vertical-align: middle;
+}
+
+.unregistered-items-table tbody td {
+  padding: 0.9rem 0.85rem !important;
+  vertical-align: top;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.unreg-item-cell {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.unreg-thumb {
+  width: 52px !important;
+  height: 52px !important;
+  border-radius: 12px !important;
+  object-fit: cover !important;
+  border: 1.5px solid var(--border, #E6D7C3);
+  flex-shrink: 0;
+}
+
+.unreg-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.unreg-item-title {
+  color: var(--primary, #68442E);
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+
+.unreg-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.unreg-id-chip {
+  font-family: monospace;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #68442E;
+  background: #F4EAE0;
+  padding: 0.1rem 0.45rem;
+  border-radius: 6px;
+}
+
+.unreg-cat-chip {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #8C5919;
+  background: #FFF8EB;
+  border: 1px solid #F0D9B5;
+  padding: 0.08rem 0.45rem;
+  border-radius: 999px;
+}
+
+.unreg-location-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.unreg-location-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  color: var(--primary, #68442E);
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.unreg-date-sub {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted, #7D6857);
+}
+
+.unreg-status-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+}
+
+.unreg-status-badge {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem !important;
+  padding: 0.35rem 0.65rem !important;
+  line-height: 1.35;
+  white-space: normal !important;
+  text-align: right;
+  max-width: 100%;
+}
+
+.unreg-doc-type {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+}
+
+.unreg-doc-type.is-abandoned {
+  background: #FFF1F0;
+  color: #CF1322;
+}
+
+.unreg-doc-type.is-finder {
+  background: #F6FFED;
+  color: #389E0D;
+}
+
+.unreg-ai-card {
+  border-radius: 12px;
+  padding: 0.65rem 0.8rem;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.unreg-ai-matched {
+  background: #FFF8E6;
+  border: 1.5px solid #D49B55;
+  color: #5A3C2F;
+  box-shadow: 0 2px 8px rgba(212, 155, 85, 0.14);
+}
+
+.unreg-ai-approved {
+  background: #E8F6F0;
+  border: 1.5px solid #2E7D5B;
+  color: #1B5E3F;
+}
+
+.unreg-ai-idle {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+@media (max-width: 900px) {
+  .unregistered-table-wrap {
+    overflow-x: hidden !important;
+    border: none !important;
+    background: transparent !important;
+  }
+
+  .unregistered-items-table thead {
+    display: none !important;
+  }
+
+  .unregistered-items-table,
+  .unregistered-items-table tbody,
+  .unregistered-items-table tbody tr,
+  .unregistered-items-table tbody td {
+    display: block !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .unregistered-items-table tbody tr {
+    background: #F9F4EE !important;
+    border: 1.5px solid #E6D7C3 !important;
+    border-radius: 14px !important;
+    box-shadow: 0 4px 14px rgba(109, 76, 61, 0.08) !important;
+    margin-bottom: 1.15rem !important;
+    padding: 1rem 1.1rem !important;
+  }
+
+  .unregistered-items-table tbody td {
+    border: none !important;
+    border-bottom: 1px dashed #E6D7C3 !important;
+    padding: 0.65rem 0 !important;
+    background: transparent !important;
+  }
+
+  .unregistered-items-table tbody td:last-child {
+    border-bottom: none !important;
+    padding-bottom: 0.15rem !important;
+  }
+
+  .unregistered-items-table tbody td[data-label]::before {
+    content: attr(data-label);
+    display: block !important;
+    font-weight: 800 !important;
+    color: #68442E !important;
+    font-size: 0.82rem !important;
+    margin-bottom: 0.35rem !important;
+  }
+
+  .unregistered-items-table .btn-ai-analyze,
+  .unregistered-items-table .btn-ai-approve,
+  .unregistered-items-table .btn-ai-reject {
+    min-height: 44px !important;
+    padding: 0.55rem 0.95rem !important;
+    font-size: 0.86rem !important;
+  }
+}

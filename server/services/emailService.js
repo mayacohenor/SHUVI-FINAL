@@ -210,3 +210,125 @@ export async function sendWelcomeEmail({
     };
   }
 }
+
+/**
+ * Send AI Match Found Notification Email to Parent (Human-in-the-Loop Approved)
+ */
+export async function sendAiMatchNotificationEmail({
+  email,
+  parentName = 'הורה יקר/ה',
+  itemName = 'פריט אישי',
+  location = 'מזכירות בית הספר',
+  dropoffStatus = 'ממתין לאיסוף',
+  confidencePercent = 90
+}) {
+  if (!email) {
+    return { success: false, reason: 'missing_email' };
+  }
+
+  const effectiveBaseUrl = (process.env.LOCAL_URL || 'http://localhost:3000').replace(/\/$/, '');
+  const html = `
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head><meta charset="UTF-8"></head>
+<body style="margin:0; padding:24px; background:#F4EAE0; font-family:'Segoe UI', Arial, sans-serif; direction:rtl; text-align:right; color:#332B25;">
+  <div style="max-width:580px; margin:0 auto; background:#FFFDF9; border:2px solid #E6D7C3; border-radius:20px; overflow:hidden;">
+    <div style="background:#68442E; padding:22px; text-align:center; color:#FFF8E6;">
+      <div style="font-size:32px;">🧸✨</div>
+      <h1 style="margin:6px 0 0; font-size:22px;">חדשות משמחות מ-SHUVI!</h1>
+    </div>
+    <div style="padding:26px; font-size:15px; line-height:1.7;">
+      <p style="margin-top:0;">שלום <strong>${parentName}</strong>,</p>
+      <p>סוכן הזיהוי החכם של <strong>שובי (Shuvi Vision AI)</strong> ואושר ע"י צוות בית הספר, זיהה פריט שנמצא ותואם בסבירות גבוהה (<strong>${confidencePercent}%</strong>) לפריט שדווח כאבוד:</p>
+      <div style="background:#FFF8E6; border:1.5px solid #FAD390; border-radius:14px; padding:14px 18px; margin:16px 0;">
+        <div><strong>🎒 פריט מזוהה:</strong> ${itemName}</div>
+        <div><strong>📍 מיקום מציאה:</strong> ${location}</div>
+        <div><strong>📦 היכן ממתין הפריט:</strong> ${dropoffStatus}</div>
+      </div>
+      <p>היכנסו לאזור "הפריטים שלי" ב-SHUVI לתיאום איסוף וסימון הפריט כהושב הביתה:</p>
+      <div style="text-align:center; margin:20px 0;">
+        <a href="${effectiveBaseUrl}/scans.html" style="display:inline-block; background:#2E7D5B; color:#FFF; padding:12px 28px; border-radius:24px; text-decoration:none; font-weight:700;">לצפייה בפריטים שלי ➔</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>`.trim();
+
+  try {
+    const client = await getTransporter();
+    const info = await client.sendMail({
+      from: process.env.SMTP_FROM || '"מערכת שובי (SHUVI)" <no-reply@shuvi.local>',
+      to: email,
+      subject: `✨ ייתכן ומצאנו את האבדה שלך: ${itemName} | SHUVI`,
+      text: `שלום ${parentName}, זוהה פריט שתואם ל-${itemName} במיקום: ${location} (${dropoffStatus}).`,
+      html
+    });
+    console.log(`[EmailService] ✅ AI Match alert sent to ${email} for "${itemName}"`);
+    return { success: true, messageId: info.messageId, recipient: email };
+  } catch (error) {
+    console.warn(`[EmailService] Notice: AI match alert fallback for ${email}:`, error.message);
+    return { success: false, error: error.message, recipient: email };
+  }
+}
+
+/**
+ * FR-02 (US-02): Send immediate Item Scanned Alert Email to Parent
+ */
+export async function sendItemScannedAlertEmail({
+  email,
+  parentName = 'הורה יקר/ה',
+  itemName = 'פריט אישי',
+  tagCode = '',
+  location = 'לא צוין מיקום',
+  scanTime = new Date().toLocaleString('he-IL')
+}) {
+  if (!email) {
+    return { success: false, reason: 'missing_email' };
+  }
+
+  const effectiveBaseUrl = (process.env.LOCAL_URL || 'http://localhost:3000').replace(/\/$/, '');
+  const html = `
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head><meta charset="UTF-8"></head>
+<body style="margin:0; padding:24px; background:#F4EAE0; font-family:'Segoe UI', Arial, sans-serif; direction:rtl; text-align:right; color:#332B25;">
+  <div style="max-width:580px; margin:0 auto; background:#FFFDF9; border:2px solid #E6D7C3; border-radius:20px; overflow:hidden;">
+    <div style="background:#2E7D5B; padding:22px; text-align:center; color:#FFFFFF;">
+      <div style="font-size:32px;">🔔🧸</div>
+      <h1 style="margin:6px 0 0; font-size:22px;">הפריט שלך נסרק כעת! | SHUVI</h1>
+    </div>
+    <div style="padding:26px; font-size:15px; line-height:1.7;">
+      <p style="margin-top:0;">שלום <strong>${parentName}</strong>,</p>
+      <p>מישהו סרק כעת את מדבקת שובי של הפריט שלך ודיווח על מציאתו:</p>
+      <div style="background:#FFF8E6; border:1.5px solid #FAD390; border-radius:14px; padding:14px 18px; margin:16px 0;">
+        <div><strong>🎒 פריט:</strong> ${itemName} ${tagCode ? `(${tagCode})` : ''}</div>
+        <div><strong>📍 מיקום שדווח:</strong> ${location}</div>
+        <div><strong>🕒 שעת סריקה:</strong> ${scanTime}</div>
+      </div>
+      <p>פרטי הקשר שלך נשמרו חסויים לחלוטין. ניתן לפתוח צ׳אט אנונימי מול המוצא באזור "הפריטים שלי":</p>
+      <div style="text-align:center; margin:20px 0;">
+        <a href="${effectiveBaseUrl}/scans.html" style="display:inline-block; background:#68442E; color:#FFF; padding:12px 28px; border-radius:24px; text-decoration:none; font-weight:700;">מעבר לצ׳אט האנונימי ולפריטים שלי ➔</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>`.trim();
+
+  try {
+    const client = await getTransporter();
+    const info = await client.sendMail({
+      from: process.env.SMTP_FROM || '"התראות שובי (SHUVI)" <alerts@shuvi.local>',
+      to: email,
+      subject: `🔔 נמצא פריט! ${itemName} נסרק כעת | SHUVI`,
+      text: `שלום ${parentName}, הפריט "${itemName}" (${tagCode}) נסרק ב-${location} בשעה ${scanTime}. היכנסו ל-SHUVI לתיאום איסוף אנונימי.`,
+      html
+    });
+    console.log(`[EmailService] ✅ Scan alert email dispatched to ${email} for "${itemName}"`);
+    return { success: true, messageId: info.messageId, recipient: email };
+  } catch (error) {
+    console.warn(`[EmailService] Scan alert email fallback for ${email}:`, error.message);
+    return { success: false, error: error.message, recipient: email };
+  }
+}
+
+

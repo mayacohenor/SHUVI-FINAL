@@ -137,22 +137,47 @@ export const createUser = async (req, res, next) => {
   }
 };
 
+let academicYearColumnsInitialized = false;
+
+async function ensureAcademicYearColumns() {
+  if (academicYearColumnsInitialized) return;
+  try {
+    await query(`
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS academic_year VARCHAR(30);
+      ALTER TABLE children ADD COLUMN IF NOT EXISTS academic_year VARCHAR(30);
+    `);
+    academicYearColumnsInitialized = true;
+  } catch (err) {
+    console.warn('[BulkImport] Non-fatal schema column check notice:', err.message);
+  }
+}
+
 /**
- * Bulk Import Students and Parents from CSV / JSON
+ * Bulk Import Full Academic Year Students and Parents from Excel (.xlsx/.xls) / CSV / JSON
  * POST /api/users/bulk-import
+ * 100% Backwards-Compatible: supports both legacy { csvText } and upgraded { students, academic_year, school_id, send_emails_new_only }
  */
 export const bulkImportStudents = async (req, res, next) => {
   try {
+    await ensureAcademicYearColumns();
+
     const adminUser = req.user;
-    const { students = [], csvText = '', school_id } = req.body;
+    const {
+      students = [],
+      csvText = '',
+      school_id,
+      academic_year = 'תשפ"ז (2026-2027)',
+      send_emails_new_only = false
+    } = req.body;
 
     let recordsToProcess = [];
 
-    // Parse raw CSV if provided
-    if (csvText && typeof csvText === 'string') {
+    // Prefer structured students array (from Excel/CSV client parser), fall back to raw csvText
+    if (Array.isArray(students) && students.length > 0) {
+      recordsToProcess = students;
+    } else if (csvText && typeof csvText === 'string') {
       const lines = csvText.split(/\r?\n/).filter(line => line.trim().length > 0);
       if (lines.length > 0) {
-        // Detect header row or data row
         const firstLine = lines[0].toLowerCase();
         let startIndex = 0;
         if (firstLine.includes('student') || firstLine.includes('תלמיד') || firstLine.includes('email') || firstLine.includes('דוא')) {
@@ -162,7 +187,6 @@ export const bulkImportStudents = async (req, res, next) => {
         for (let i = startIndex; i < lines.length; i++) {
           const cols = lines[i].split(',').map(c => c.trim().replace(/^["']|["']$/g, ''));
           if (cols.length >= 2) {
-            // Mapping: Student Name, Class, Parent Email, Parent Name, Parent Phone
             const studentName = cols[0] || '';
             const studentClass = cols[1] || '';
             const parentEmail = cols[2] || '';
@@ -181,73 +205,127 @@ export const bulkImportStudents = async (req, res, next) => {
           }
         }
       }
-    } else if (Array.isArray(students)) {
-      recordsToProcess = students;
     }
 
     if (recordsToProcess.length === 0) {
       return res.status(400).json({
         success: false,
-        message: 'לא נמצאו נתוני תלמידים תקפים לייבוא בקובץ ה-CSV'
+        message: 'לא נמצאו נתוני תלמידים תקפים לייבוא בקובץ האקסל/CSV'
       });
     }
 
-    const targetSchoolId = school_id || adminUser.school_id || 1;
+    const targetSchoolId = parseInt(school_id, 10) || adminUser.school_id || 1;
+    const effectiveAcademicYear = String(academic_year || 'תשפ"ז (2026-2027)').trim();
+    const sendNewOnly = Boolean(send_emails_new_only);
+
     let schoolName = 'בית הספר';
     try {
       const sRes = await query('SELECT name FROM schools WHERE school_id = $1', [targetSchoolId]);
       if (sRes.rows.length > 0) schoolName = sRes.rows[0].name;
     } catch (e) {}
 
+    // Hash initial password once per batch for optimal bulk performance
     const defaultPasswordHash = await bcrypt.hash('Shuvi!2026', 10);
     const results = [];
+    const skippedRows = [];
+    const emailedParentsInBatch = new Set();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    for (const record of recordsToProcess) {
-      const studentName = (record.studentName || record.student_name || '').trim();
-      const studentClass = (record.studentClass || record.student_class || record.class || '').trim();
-      const parentEmail = (record.parentEmail || record.parent_email || record.email || '').trim().toLowerCase();
-      const parentName = (record.parentName || record.parent_name || record.name || (studentName ? `הורי ${studentName}` : 'הורה')).trim();
-      const parentPhone = (record.parentPhone || record.parent_phone || record.phone || '').trim();
+    const summary = {
+      newParents: 0,
+      updatedParents: 0,
+      newStudents: 0,
+      promotedStudents: 0,
+      emailsSent: 0,
+      skippedCount: 0
+    };
 
-      if (!parentEmail && !studentName) continue;
+    for (let idx = 0; idx < recordsToProcess.length; idx++) {
+      const record = recordsToProcess[idx] || {};
+      const studentName = String(record.studentName || record.student_name || '').trim();
+      const studentClass = String(record.studentClass || record.student_class || record.class || '').trim();
+      const parentEmail = String(record.parentEmail || record.parent_email || record.email || '').trim().toLowerCase();
+      const parentName = String(record.parentName || record.parent_name || record.name || (studentName ? `הורי ${studentName}` : 'הורה')).trim();
+      const parentPhone = String(record.parentPhone || record.parent_phone || record.phone || '').trim();
 
-      const safeEmail = parentEmail || `parent_${Date.now()}_${Math.floor(Math.random() * 1000)}@shuvi.local`;
-      const username = safeEmail.split('@')[0] + Math.floor(100 + Math.random() * 900);
+      if (!studentName && !parentEmail) {
+        summary.skippedCount++;
+        skippedRows.push({ row: idx + 1, reason: 'שורה ריקה (חסר שם תלמיד ודוא"ל)' });
+        continue;
+      }
+
+      if (parentEmail && !emailRegex.test(parentEmail)) {
+        summary.skippedCount++;
+        skippedRows.push({ row: idx + 1, studentName, parentEmail, reason: 'כתובת דוא"ל אינה תקינה' });
+        continue;
+      }
+
+      const safeEmail = parentEmail || `parent_${Date.now()}_${idx}_${Math.floor(Math.random() * 1000)}@shuvi.local`;
+      const username = safeEmail.split('@')[0].replace(/[^a-zA-Z0-9_.-]/g, '') + Math.floor(100 + Math.random() * 900);
 
       try {
-        // Check if parent user already exists
+        // 1. Non-destructive Parent Upsert (preserves existing password_hash, status, items & stickers)
         let userId;
-        const existing = await query('SELECT user_id, name, email FROM users WHERE LOWER(email) = LOWER($1)', [safeEmail]);
+        let isNewParent = false;
+        const existing = await query('SELECT user_id, name, email, status FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1', [safeEmail]);
 
         if (existing.rows.length > 0) {
           userId = existing.rows[0].user_id;
+          summary.updatedParents++;
           await query(`
             UPDATE users 
-            SET student_name = COALESCE($1, student_name),
-                student_class = COALESCE($2, student_class),
-                phone = COALESCE(NULLIF($3, ''), phone)
-            WHERE user_id = $4
-          `, [studentName, studentClass, parentPhone, userId]);
+            SET student_name = COALESCE(NULLIF($1, ''), student_name),
+                student_class = COALESCE(NULLIF($2, ''), student_class),
+                phone = COALESCE(NULLIF($3, ''), phone),
+                school_id = COALESCE($4, school_id),
+                academic_year = $5
+            WHERE user_id = $6
+          `, [studentName, studentClass, parentPhone, targetSchoolId, effectiveAcademicYear, userId]);
         } else {
+          isNewParent = true;
+          summary.newParents++;
           const insertRes = await query(`
-            INSERT INTO users (name, username, email, phone, role, status, school_id, password_hash, student_name, student_class)
-            VALUES ($1, $2, $3, $4, 'Parent', 'Pending', $5, $6, $7, $8)
+            INSERT INTO users (name, username, email, phone, role, status, school_id, password_hash, student_name, student_class, academic_year)
+            VALUES ($1, $2, $3, $4, 'Parent', 'Pending', $5, $6, $7, $8, $9)
             RETURNING user_id
-          `, [parentName, username, safeEmail, parentPhone, targetSchoolId, defaultPasswordHash, studentName, studentClass]);
+          `, [parentName, username, safeEmail, parentPhone, targetSchoolId, defaultPasswordHash, studentName, studentClass, effectiveAcademicYear]);
           userId = insertRes.rows[0].user_id;
         }
 
-        // Insert / link in children table
+        // 2. Idempotent Child Upsert (prevents duplicates & promotes class on new academic year)
+        let studentAction = 'linked';
         if (studentName) {
           try {
-            await query(`
-              INSERT INTO children (parent_id, name, grade_class, school_id)
-              VALUES ($1, $2, $3, $4)
-            `, [userId, studentName, studentClass, targetSchoolId]);
-          } catch (ce) {}
+            const existingChild = await query(`
+              SELECT id, grade_class FROM children
+              WHERE parent_id = $1 AND LOWER(TRIM(name)) = LOWER(TRIM($2))
+              LIMIT 1
+            `, [userId, studentName]);
+
+            if (existingChild.rows.length > 0) {
+              await query(`
+                UPDATE children
+                SET grade_class = COALESCE(NULLIF($1, ''), grade_class),
+                    school_id = $2,
+                    academic_year = $3
+                WHERE id = $4
+              `, [studentClass, targetSchoolId, effectiveAcademicYear, existingChild.rows[0].id]);
+              summary.promotedStudents++;
+              studentAction = 'promoted';
+            } else {
+              await query(`
+                INSERT INTO children (parent_id, name, grade_class, school_id, academic_year)
+                VALUES ($1, $2, $3, $4, $5)
+              `, [userId, studentName, studentClass, targetSchoolId, effectiveAcademicYear]);
+              summary.newStudents++;
+              studentAction = 'created';
+            }
+          } catch (ce) {
+            console.warn('[BulkImport] Child upsert notice:', ce.message);
+          }
         }
 
-        // Generate magic token for onboarding
+        // 3. Generate Magic Token & deduplicated Welcome Email (one email per parent per batch)
         const magicToken = jwt.sign(
           {
             id: userId,
@@ -259,15 +337,24 @@ export const bulkImportStudents = async (req, res, next) => {
           { expiresIn: '14d' }
         );
 
-        // Send Welcome Email
-        const emailRes = await sendWelcomeEmail({
-          email: safeEmail,
-          parentName,
-          schoolName,
-          studentName,
-          studentClass,
-          magicToken
-        });
+        let emailSent = false;
+        let magicLink = `${(process.env.LOCAL_URL || 'http://localhost:3000').replace(/\/$/, '')}/onboarding.html?token=${encodeURIComponent(magicToken)}`;
+
+        const shouldSendEmail = (!sendNewOnly || isNewParent) && !emailedParentsInBatch.has(safeEmail);
+        if (shouldSendEmail) {
+          const emailRes = await sendWelcomeEmail({
+            email: safeEmail,
+            parentName,
+            schoolName,
+            studentName,
+            studentClass,
+            magicToken
+          });
+          magicLink = emailRes.magicLink || magicLink;
+          emailSent = Boolean(emailRes.success);
+          emailedParentsInBatch.add(safeEmail);
+          if (emailSent) summary.emailsSent++;
+        }
 
         results.push({
           userId,
@@ -275,20 +362,28 @@ export const bulkImportStudents = async (req, res, next) => {
           studentClass,
           parentEmail: safeEmail,
           parentName,
-          magicLink: emailRes.magicLink,
-          emailSent: emailRes.success
+          academicYear: effectiveAcademicYear,
+          isNewParent,
+          studentAction,
+          magicLink,
+          emailSent
         });
       } catch (rowErr) {
+        summary.skippedCount++;
+        skippedRows.push({ row: idx + 1, studentName, parentEmail: safeEmail, reason: rowErr.message });
         console.error(`[BulkImport] Error importing row (${studentName}, ${safeEmail}):`, rowErr.message);
       }
     }
 
     return res.status(201).json({
       success: true,
-      message: `🎉 תהליך הייבוא הושלם! ${results.length} תלמידים והוריהם נקלטו בהצלחה ונשלחו אליהם הזמנות`,
+      message: `🎉 טעינת שנת הלימודים ${effectiveAcademicYear} הושלמה! ${results.length} תלמידים נקלטו (${summary.newParents} הורים חדשים, ${summary.promotedStudents} קודמו כיתה)`,
       total: recordsToProcess.length,
       importedCount: results.length,
       schoolName,
+      academicYear: effectiveAcademicYear,
+      summary,
+      skippedRows,
       results
     });
   } catch (error) {

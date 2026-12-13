@@ -37,6 +37,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   setupMessageModals();
   setupExportButtons();
   setupBulkImport();
+  setupAddUnregisteredItemModal();
 
   await loadUsers();
   await loadSchools();
@@ -1525,7 +1526,7 @@ async function loadUnregisteredItems() {
   const tbody = document.getElementById('unregisteredTableBody');
   if (!tbody) return;
 
-  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:1.5rem;">טוען פריטים לא רשומים... ⚠️</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:1.5rem;">טוען פריטים לא רשומים... ⚠️</td></tr>';
 
   try {
     const res = await API.get('/unregistered-items');
@@ -1572,7 +1573,7 @@ function renderUnregisteredItems(items) {
   if (items.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="7" style="text-align:center; padding:3rem 1.5rem; color:var(--text-muted);">
+        <td colspan="4" style="text-align:center; padding:3rem 1.5rem; color:var(--text-muted);">
           <div style="font-size:2.4rem; margin-bottom:0.5rem;">✨</div>
           <h4 style="font-weight:700; color:var(--primary);">אין כרגע פריטים אבודים לא-רשומים במערכת</h4>
           <p style="font-size:0.86rem; margin-top:0.35rem;">כאשר מוצא יסרוק תגית שאינה במאגר, פרטי המיקום ובחירתו יתועדו כאן אוטומטית</p>
@@ -1612,38 +1613,149 @@ function renderUnregisteredItems(items) {
     const photoUrl = item.photo || 'https://images.unsplash.com/photo-1544816155-12df9643f363?w=120';
     const descText = item.description || 'פריט לא מזוהה';
 
+    // Build Shuvi Vision AI Agent Human-in-the-Loop card
+    const aiStatus = item.aiStatus || 'pending';
+    const confidence = item.aiConfidence ? Math.round(Number(item.aiConfidence)) : 0;
+    const sourceBadge = item.aiSource === 'heuristic_fallback' ? 'Fallback AI' : (item.aiSource || 'Gemini 2.5 Flash');
+
+    let aiCellHtml = '';
+    if (aiStatus === 'approved') {
+      aiCellHtml = `
+        <div class="unreg-ai-card unreg-ai-approved">
+          <div style="font-weight:800;">✅ התאמה אושרה (${confidence}%)</div>
+          <div style="font-size:0.8rem; margin-top:0.2rem; font-weight:700;">${escapeHtml(item.aiMatchedItemName || '')}${item.aiMatchedOwnerName ? ` • ${escapeHtml(item.aiMatchedOwnerName)}` : ''}</div>
+          <div style="font-size:0.75rem; color:#2E7D5B; margin-top:0.15rem;">נשלחה התראה להורה והסטטוס עודכן</div>
+        </div>
+      `;
+    } else if (aiStatus === 'matched' && item.aiMatchedItemId) {
+      aiCellHtml = `
+        <div class="unreg-ai-card unreg-ai-matched">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem; margin-bottom:0.3rem; flex-wrap:wrap;">
+            <strong style="color:#68442E; font-size:0.86rem;">✨ התאמת AI (${confidence}%)</strong>
+            <span style="font-size:0.7rem; background:#F4EAE0; color:#68442E; padding:0.12rem 0.5rem; border-radius:999px; font-weight:700;">${escapeHtml(sourceBadge)}</span>
+          </div>
+          <div style="font-weight:800; color:#2B211B; margin-bottom:0.25rem; font-size:0.85rem;">
+            ${escapeHtml(item.aiMatchedItemName)} ${item.aiMatchedOwnerName ? `(${escapeHtml(item.aiMatchedOwnerName)})` : ''}
+          </div>
+          ${item.aiReasoning ? `<div style="font-size:0.76rem; color:#6B5747; margin-bottom:0.5rem; line-height:1.4;">${escapeHtml(item.aiReasoning)}</div>` : ''}
+          <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+            <button type="button" class="btn-ai-approve" data-id="${item.id}" style="background:#2E7D5B; color:#FFF; border:none; border-radius:8px; padding:0.38rem 0.75rem; font-size:0.78rem; font-weight:700; cursor:pointer;">
+              ✅ אשר ושלח התראה
+            </button>
+            <button type="button" class="btn-ai-reject" data-id="${item.id}" style="background:#FDEDEC; color:#C0392B; border:1px solid #E6B0AA; border-radius:8px; padding:0.38rem 0.65rem; font-size:0.78rem; font-weight:700; cursor:pointer;">
+              ✕ דחה
+            </button>
+          </div>
+        </div>
+      `;
+    } else {
+      const noMatchNote = aiStatus === 'no_match'
+        ? `<div style="font-size:0.76rem; color:#7D6857; margin-bottom:0.4rem;">ללא התאמה ודאית (<span dir="ltr" style="unicode-bidi:isolate;">&lt;75%</span>) • ${escapeHtml(item.aiCategory || 'בדיקה ידנית')}</div>`
+        : (aiStatus === 'rejected'
+          ? `<div style="font-size:0.76rem; color:#C0392B; margin-bottom:0.4rem;">הצעה נדחתה • לטיפול ידני</div>`
+          : '');
+      aiCellHtml = `
+        <div class="unreg-ai-idle">
+          ${noMatchNote}
+          <button type="button" class="btn-ai-analyze" data-id="${item.id}" style="background:linear-gradient(135deg, #68442E, #8C5919); color:#FFFDF9; border:none; border-radius:10px; padding:0.45rem 0.9rem; font-size:0.82rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:0.35rem;">
+            <span>✨</span>
+            <span>${aiStatus === 'pending' ? 'נתח והתאם עם AI' : 'סרוק שוב עם AI'}</span>
+          </button>
+        </div>
+      `;
+    }
+
     return `
       <tr>
-        <td data-label="תמונה">
-          <div class="table-img-cell">
-            <img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(descText)}" class="table-avatar" style="width:48px; height:48px; border-radius:10px; object-fit:cover; border:1.5px solid var(--border);" onerror="this.src='https://images.unsplash.com/photo-1544816155-12df9643f363?w=120'">
+        <td data-label="פריט ומזהה">
+          <div class="unreg-item-cell">
+            <img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(descText)}" class="table-avatar unreg-thumb" onerror="this.src='https://images.unsplash.com/photo-1544816155-12df9643f363?w=120'">
+            <div class="unreg-item-info">
+              <strong class="unreg-item-title">${escapeHtml(descText)}</strong>
+              <div class="unreg-item-meta">
+                <span class="unreg-id-chip">#${item.id}</span>
+                ${item.aiCategory ? `<span class="unreg-cat-chip">🏷️ ${escapeHtml(item.aiCategory)}</span>` : ''}
+              </div>
+            </div>
           </div>
         </td>
-        <td data-label="מזהה דיווח" style="font-weight:800; font-family:monospace; color:var(--primary);">#${item.id}</td>
-        <td data-label="תיאור הפריט">
-          <strong style="color:var(--primary); font-size:0.92rem; display:block;">${escapeHtml(descText)}</strong>
-        </td>
-        <td data-label="תאריך ושעת סריקה" style="font-weight:600; color:var(--text-muted); font-size:0.88rem;">${dateStr}</td>
-        <td data-label="מיקום גיאוגרפי">
-          <div style="display:flex; align-items:center; gap:0.4rem;">
-            <span style="font-size:1.05rem;">📍</span>
-            <strong style="color:var(--primary); font-size:0.92rem;">${escapeHtml(item.location || 'מיקום לא צוין')}</strong>
+        <td data-label="מיקום ומועד סריקה">
+          <div class="unreg-location-cell">
+            <div class="unreg-location-main">
+              <span>📍</span>
+              <strong>${escapeHtml(item.location || 'מיקום לא צוין')}</strong>
+            </div>
+            <div class="unreg-date-sub">🕒 ${dateStr}</div>
           </div>
         </td>
-        <td data-label="פעולת מוצא / סטטוס השארה">
-          <span class="badge ${statusBadgeClass}" style="display:inline-flex; align-items:center; gap:0.35rem; font-size:0.84rem; padding:0.35rem 0.85rem;">
-            <span>${statusIcon}</span>
-            <span>${escapeHtml(item.status)}</span>
-          </span>
+        <td data-label="סטטוס השארה">
+          <div class="unreg-status-cell">
+            <span class="badge ${statusBadgeClass} unreg-status-badge">
+              <span>${statusIcon}</span>
+              <span>${escapeHtml(item.status)}</span>
+            </span>
+            <span class="unreg-doc-type ${isAutoAbandoned ? 'is-abandoned' : 'is-finder'}">
+              ${isAutoAbandoned ? 'נטישה / במקום' : 'בחירת מוצא'}
+            </span>
+          </div>
         </td>
-        <td data-label="סוג תיעוד">
-          <span style="font-size:0.78rem; font-weight:700; padding:0.25rem 0.65rem; border-radius:9999px; background:${isAutoAbandoned ? '#FFF1F0; color:#CF1322;' : '#F6FFED; color:#389E0D;'} border:1px solid currentColor;">
-            ${isAutoAbandoned ? 'נטישה / במקום' : 'בחירת מוצא'}
-          </span>
+        <td data-label="✨ התאמת AI (Shuvi Vision)">
+          ${aiCellHtml}
         </td>
       </tr>
     `;
   }).join('');
+
+  // Bind Shuvi Vision AI Agent action buttons
+  tbody.querySelectorAll('.btn-ai-analyze').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.id;
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳</span><span>מנתח באמצעות AI...</span>';
+      try {
+        const res = await API.post(`/unregistered-items/${id}/ai-analyze`, {});
+        showToast(res.message || 'ניתוח AI הושלם בהצלחה', res.data?.aiMatchedItemId ? 'success' : 'info');
+        await loadUnregisteredItems();
+      } catch (err) {
+        showToast(err.message || 'שגיאה בהפעלת סוכן ה-AI', 'error');
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    });
+  });
+
+  tbody.querySelectorAll('.btn-ai-approve').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.id;
+      btn.disabled = true;
+      btn.textContent = '⏳ שולח התראה...';
+      try {
+        const res = await API.post(`/unregistered-items/${id}/ai-approve`, { action: 'approve' });
+        showToast(res.message || 'ההתאמה אושרה ונשלחה התראה להורה!', 'success');
+        await loadUnregisteredItems();
+      } catch (err) {
+        showToast(err.message || 'שגיאה באישור ההתאמה', 'error');
+        btn.disabled = false;
+        btn.textContent = '✅ אשר ושלח התראה';
+      }
+    });
+  });
+
+  tbody.querySelectorAll('.btn-ai-reject').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.id;
+      btn.disabled = true;
+      try {
+        const res = await API.post(`/unregistered-items/${id}/ai-approve`, { action: 'reject' });
+        showToast(res.message || 'הצעת ההתאמה נדחתה', 'info');
+        await loadUnregisteredItems();
+      } catch (err) {
+        showToast(err.message || 'שגיאה בדחיית ההתאמה', 'error');
+        btn.disabled = false;
+      }
+    });
+  });
 }
 
 function filterUnregisteredItems(query) {
@@ -2085,32 +2197,63 @@ function setupExportButtons() {
 }
 
 // ========================================================
-// 8. SCHOOL ADMIN BULK IMPORT (יבוא רשימת תלמידים והזמנת הורים)
+// ========================================================
+// 8. SCHOOL ADMIN FULL ACADEMIC YEAR BULK IMPORT (Excel .xlsx/.xls & CSV)
 // ========================================================
 function setupBulkImport() {
   const openBtn = document.getElementById('openBulkImportBtn');
   const modal = document.getElementById('bulkImportModal');
   const closeBtn = document.getElementById('closeBulkImportModalBtn');
   const cancelBtn = document.getElementById('cancelBulkImportBtn');
+  const schoolSelect = document.getElementById('bulkImportSchoolSelect');
+  const yearSelect = document.getElementById('bulkImportAcademicYearSelect');
+  const newOnlyCheckbox = document.getElementById('bulkImportNewOnlyEmailCheckbox');
   const dropzone = document.getElementById('csvDropzone');
   const fileInput = document.getElementById('studentsCsvFileInput');
   const fileNameDisplay = document.getElementById('selectedCsvFileName');
-  const sampleBtn = document.getElementById('downloadSampleCsvBtn');
+  const sampleExcelBtn = document.getElementById('downloadSampleExcelBtn');
+  const sampleCsvBtn = document.getElementById('downloadSampleCsvBtn');
+  const validationBar = document.getElementById('bulkImportValidationBar');
   const previewArea = document.getElementById('csvPreviewArea');
   const previewBody = document.getElementById('csvPreviewTableBody');
+  const progressArea = document.getElementById('bulkImportProgressArea');
+  const progressText = document.getElementById('bulkImportProgressText');
+  const progressBarFill = document.getElementById('bulkImportProgressFill');
   const executeBtn = document.getElementById('executeBulkImportBtn');
   const resultsArea = document.getElementById('bulkImportResultsArea');
   const resultsList = document.getElementById('bulkImportResultsList');
   const resultsTitle = document.getElementById('bulkImportSuccessTitle');
+  const resultsSummaryPills = document.getElementById('bulkImportSummaryPills');
 
   if (!openBtn || !modal) return;
 
   let currentCsvText = '';
-  let parsedStudents = [];
+  let validStudents = [];
+  let invalidRows = [];
 
-  const openModal = () => {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  // Populate school dropdown dynamically
+  async function populateSchoolsDropdown() {
+    if (!schoolSelect) return;
+    let schools = Array.isArray(allSchools) && allSchools.length > 0 ? allSchools : [];
+    if (schools.length === 0) {
+      try {
+        const res = await API.get('/schools');
+        schools = res.data || [];
+      } catch {}
+    }
+    if (schools.length > 0) {
+      schoolSelect.innerHTML = schools.map(s =>
+        `<option value="${s.id || s.school_id}">${escapeHtml(s.name)}${s.city ? ` (${escapeHtml(s.city)})` : ''}</option>`
+      ).join('');
+    }
+  }
+
+  const openModal = async () => {
     modal.style.display = 'flex';
     resetModalState();
+    await populateSchoolsDropdown();
   };
 
   const closeModal = () => {
@@ -2119,15 +2262,19 @@ function setupBulkImport() {
 
   const resetModalState = () => {
     currentCsvText = '';
-    parsedStudents = [];
+    validStudents = [];
+    invalidRows = [];
     if (fileInput) fileInput.value = '';
-    if (fileNameDisplay) fileNameDisplay.textContent = 'טרם נבחר קובץ (לחץ לבחירה)';
+    if (fileNameDisplay) fileNameDisplay.textContent = 'טרם נבחר קובץ — תומך ב-Excel (.xlsx / .xls) ו-CSV';
+    if (validationBar) validationBar.style.display = 'none';
     if (previewArea) previewArea.style.display = 'none';
     if (previewBody) previewBody.innerHTML = '';
+    if (progressArea) progressArea.style.display = 'none';
     if (resultsArea) resultsArea.style.display = 'none';
+    if (resultsSummaryPills) resultsSummaryPills.innerHTML = '';
     if (executeBtn) {
       executeBtn.disabled = true;
-      executeBtn.innerHTML = '<span>🚀 בצע ייבוא ושלח הזמנות במייל</span>';
+      executeBtn.innerHTML = '<span>🚀 טען שנת לימודים ושלח הזמנות</span>';
     }
   };
 
@@ -2135,17 +2282,12 @@ function setupBulkImport() {
   closeBtn?.addEventListener('click', closeModal);
   cancelBtn?.addEventListener('click', closeModal);
 
-  // Close on outside click
   modal.addEventListener('click', (e) => {
     if (e.target === modal) closeModal();
   });
 
-  // Dropzone click
-  dropzone?.addEventListener('click', () => {
-    fileInput?.click();
-  });
+  dropzone?.addEventListener('click', () => fileInput?.click());
 
-  // Drag & drop
   dropzone?.addEventListener('dragover', (e) => {
     e.preventDefault();
     dropzone.style.borderColor = '#B87E35';
@@ -2172,80 +2314,200 @@ function setupBulkImport() {
     }
   });
 
+  // Smart column index detector (supports flexible Hebrew & English column orders)
+  function detectColumnMap(headerCells) {
+    const norm = (v) => String(v || '').trim().toLowerCase().replace(/["״׳']/g, '');
+    const map = { studentName: -1, studentClass: -1, parentEmail: -1, parentName: -1, parentPhone: -1 };
+
+    headerCells.forEach((cell, idx) => {
+      const h = norm(cell);
+      if (!h) return;
+      if (map.studentName === -1 && (h.includes('תלמיד') || h.includes('student') || h.includes('ילד'))) {
+        map.studentName = idx;
+      } else if (map.studentClass === -1 && (h.includes('כיתה') || h.includes('שכבה') || h.includes('class') || h.includes('grade'))) {
+        map.studentClass = idx;
+      } else if (map.parentEmail === -1 && (h.includes('דואל') || h.includes('מייל') || h.includes('email') || h.includes('mail'))) {
+        map.parentEmail = idx;
+      } else if (map.parentName === -1 && (h.includes('הורה') || h.includes('parent'))) {
+        map.parentName = idx;
+      } else if (map.parentPhone === -1 && (h.includes('טלפון') || h.includes('נייד') || h.includes('phone') || h.includes('mobile'))) {
+        map.parentPhone = idx;
+      }
+    });
+
+    const detectedCount = Object.values(map).filter(v => v >= 0).length;
+    if (detectedCount >= 2) {
+      return { isHeader: true, map };
+    }
+    // Positional fallback: Student Name, Class, Parent Email, Parent Name, Parent Phone
+    return {
+      isHeader: false,
+      map: { studentName: 0, studentClass: 1, parentEmail: 2, parentName: 3, parentPhone: 4 }
+    };
+  }
+
+  function processMatrixRows(rowsMatrix, sheetLabel = '') {
+    const extracted = [];
+    const nonEmpty = rowsMatrix.filter(row => Array.isArray(row) && row.some(cell => String(cell ?? '').trim() !== ''));
+    if (nonEmpty.length === 0) return extracted;
+
+    const { isHeader, map } = detectColumnMap(nonEmpty[0]);
+    const startIdx = isHeader ? 1 : 0;
+
+    for (let i = startIdx; i < nonEmpty.length; i++) {
+      const cols = nonEmpty[i];
+      const getVal = (idx) => (idx >= 0 && idx < cols.length ? String(cols[idx] ?? '').trim().replace(/^["']|["']$/g, '') : '');
+
+      const studentName = getVal(map.studentName);
+      const studentClass = getVal(map.studentClass) || sheetLabel;
+      const parentEmail = getVal(map.parentEmail).toLowerCase();
+      const parentName = getVal(map.parentName) || (studentName ? `הורי ${studentName}` : '');
+      const parentPhone = getVal(map.parentPhone);
+
+      if (!studentName && !parentEmail && !parentName) continue;
+
+      const errors = [];
+      if (!studentName) errors.push('חסר שם תלמיד');
+      if (parentEmail && !emailRegex.test(parentEmail)) errors.push('דוא"ל לא תקין');
+      if (!parentEmail) errors.push('חסר דוא"ל הורה');
+
+      extracted.push({
+        rowNumber: i + 1,
+        studentName,
+        studentClass,
+        parentEmail,
+        parentName,
+        parentPhone,
+        isValid: errors.length === 0,
+        errorReason: errors.join(', ')
+      });
+    }
+    return extracted;
+  }
+
   function handleFileSelected(file) {
     if (!file) return;
-    fileNameDisplay.textContent = `נבחר: ${file.name} (${Math.round(file.size / 1024)} KB)`;
+    const lowerName = file.name.toLowerCase();
+    const isExcel = lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls');
+    fileNameDisplay.textContent = `נבחר: ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
 
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      currentCsvText = e.target.result;
-      parseAndPreviewCsv(currentCsvText);
-    };
-    reader.readAsText(file, 'utf-8');
+    if (isExcel) {
+      if (typeof window.XLSX === 'undefined') {
+        showToast('ספריית Excel עדיין נטענת — נסה שוב בעוד שניה או העלה קובץ CSV', 'error');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = window.XLSX.read(data, { type: 'array' });
+          let allExtracted = [];
+          workbook.SheetNames.forEach(sheetName => {
+            const ws = workbook.Sheets[sheetName];
+            const matrix = window.XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+            const fallbackClass = workbook.SheetNames.length > 1 ? sheetName : '';
+            allExtracted = allExtracted.concat(processMatrixRows(matrix, fallbackClass));
+          });
+          currentCsvText = '';
+          renderParsedPreview(allExtracted, workbook.SheetNames.length);
+        } catch (err) {
+          console.error('Excel parse error:', err);
+          showToast('לא ניתן לקרוא את קובץ האקסל — ודאו שהקובץ תקין ולא מוצפן בסיסמה', 'error');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    } else {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        currentCsvText = e.target.result || '';
+        const lines = currentCsvText.split(/\r?\n/).filter(l => l.trim().length > 0);
+        const matrix = lines.map(line => line.split(',').map(c => c.trim().replace(/^["']|["']$/g, '')));
+        const allExtracted = processMatrixRows(matrix);
+        renderParsedPreview(allExtracted, 1);
+      };
+      reader.readAsText(file, 'utf-8');
+    }
   }
 
-  function parseAndPreviewCsv(rawText) {
-    parsedStudents = [];
-    const lines = rawText.split(/\r?\n/).filter(line => line.trim().length > 0);
-    if (lines.length === 0) return;
+  function renderParsedPreview(allRows, sheetCount = 1) {
+    validStudents = allRows.filter(r => r.isValid);
+    invalidRows = allRows.filter(r => !r.isValid);
 
-    // Detect header line
-    let startIndex = 0;
-    const firstLine = lines[0].toLowerCase();
-    if (firstLine.includes('student') || firstLine.includes('תלמיד') || firstLine.includes('email') || firstLine.includes('דוא')) {
-      startIndex = 1;
+    const uniqueFamilies = new Set(validStudents.map(s => s.parentEmail)).size;
+
+    if (validationBar) {
+      validationBar.style.display = 'flex';
+      validationBar.innerHTML = `
+        <span style="background:#E8F6F0; color:#1B5E3F; padding:0.25rem 0.7rem; border-radius:999px; font-weight:700; font-size:0.8rem;">✅ ${validStudents.length} תלמידים תקינים</span>
+        <span style="background:#FFF8E6; color:#8C5919; padding:0.25rem 0.7rem; border-radius:999px; font-weight:700; font-size:0.8rem;">👨‍👩‍👧‍👦 ${uniqueFamilies} משפחות ייחודיות</span>
+        ${sheetCount > 1 ? `<span style="background:#F4ECE1; color:#68442E; padding:0.25rem 0.7rem; border-radius:999px; font-weight:700; font-size:0.8rem;">📑 ${sheetCount} גיליונות</span>` : ''}
+        ${invalidRows.length > 0 ? `<span style="background:#FDEDEC; color:#C0392B; padding:0.25rem 0.7rem; border-radius:999px; font-weight:700; font-size:0.8rem;">⚠️ ${invalidRows.length} שורות שגויות (ידולגו)</span>` : ''}
+      `;
     }
 
-    for (let i = startIndex; i < lines.length; i++) {
-      const cols = lines[i].split(',').map(c => c.trim().replace(/^["']|["']$/g, ''));
-      if (cols.length >= 2) {
-        const studentName = cols[0] || '';
-        const studentClass = cols[1] || '';
-        const parentEmail = cols[2] || '';
-        const parentName = cols[3] || (studentName ? `הורי ${studentName}` : 'הורה');
-        const parentPhone = cols[4] || '';
-
-        if (studentName || parentEmail) {
-          parsedStudents.push({
-            studentName,
-            studentClass,
-            parentEmail,
-            parentName,
-            parentPhone
-          });
-        }
-      }
-    }
-
-    if (parsedStudents.length > 0) {
-      previewBody.innerHTML = parsedStudents.map(s => `
-        <tr>
-          <td><strong>${escapeHtml(s.studentName)}</strong></td>
-          <td>${escapeHtml(s.studentClass)}</td>
-          <td style="direction:ltr; text-align:left;">${escapeHtml(s.parentEmail)}</td>
-          <td>${escapeHtml(s.parentName)}</td>
+    if (allRows.length > 0) {
+      const previewSlice = allRows.slice(0, 50);
+      previewBody.innerHTML = previewSlice.map(s => `
+        <tr style="${s.isValid ? '' : 'background:#FFF1F0;'}">
+          <td><strong>${escapeHtml(s.studentName || '—')}</strong></td>
+          <td>${escapeHtml(s.studentClass || '—')}</td>
+          <td style="direction:ltr; text-align:left;">${escapeHtml(s.parentEmail || '—')}</td>
+          <td>${escapeHtml(s.parentName || '—')}</td>
           <td style="direction:ltr; text-align:left;">${escapeHtml(s.parentPhone || '-')}</td>
+          <td>
+            ${s.isValid
+              ? '<span style="color:#2E7D5B; font-weight:700; font-size:0.76rem;">✅ תקין</span>'
+              : `<span style="color:#C0392B; font-weight:700; font-size:0.76rem;">⚠️ ${escapeHtml(s.errorReason)}</span>`}
+          </td>
         </tr>
-      `).join('');
+      `).join('') + (allRows.length > 50 ? `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); font-size:0.8rem; padding:0.5rem;">...ועוד ${allRows.length - 50} שורות נוספות שייטענו במנות אוטומטיות</td></tr>` : '');
 
       previewArea.style.display = 'block';
-      executeBtn.disabled = false;
-      executeBtn.innerHTML = `<span>🚀 ייבא ${parsedStudents.length} תלמידים ושלח הזמנות</span>`;
     } else {
       previewArea.style.display = 'none';
+    }
+
+    if (validStudents.length > 0) {
+      executeBtn.disabled = false;
+      executeBtn.innerHTML = `<span>🚀 טען ${validStudents.length} תלמידים (${uniqueFamilies} משפחות)</span>`;
+    } else {
       executeBtn.disabled = true;
-      showToast('לא זוהו רשומות תקינות בקובץ', 'error');
+      showToast('לא זוהו רשומות תקינות בקובץ — בדקו שמופיעים שם תלמיד ודוא"ל הורה תקין', 'error');
     }
   }
 
-  // Sample CSV Download
-  sampleBtn?.addEventListener('click', () => {
-    const csvContent = 
-      '\uFEFF' + // UTF-8 BOM for Hebrew Excel
+  // Sample Native Excel (.xlsx) Template Download
+  sampleExcelBtn?.addEventListener('click', () => {
+    const sampleRows = [
+      ['שם התלמיד', 'כיתה', 'דוא"ל הורה', 'שם ההורה', 'טלפון'],
+      ['נועם כהן', "ד'2", 'dana.cohen@example.com', 'דנה כהן', '050-1234567'],
+      ['תמר כהן', "ב'1", 'dana.cohen@example.com', 'דנה כהן', '050-1234567'],
+      ['מאיה לוי', "ג'1", 'yossi.levi@example.com', 'יוסי לוי', '052-9876543'],
+      ['איתי ששון', "ה'3", 'ronit.sasson@example.com', 'רונית ששון', '054-5551234']
+    ];
+
+    if (typeof window.XLSX !== 'undefined') {
+      const wb = window.XLSX.utils.book_new();
+      const ws = window.XLSX.utils.aoa_to_sheet(sampleRows);
+      ws['!cols'] = [{ wch: 18 }, { wch: 10 }, { wch: 26 }, { wch: 18 }, { wch: 15 }];
+      ws['!views'] = [{ RTL: true }];
+      window.XLSX.utils.book_append_sheet(wb, ws, 'תלמידי_שנת_לימודים');
+      window.XLSX.writeFile(wb, 'shuvi_academic_year_template.xlsx');
+      showToast('תבנית Excel (.xlsx) הורדה בהצלחה!', 'success');
+    } else {
+      sampleCsvBtn?.click();
+    }
+  });
+
+  // Sample CSV Template Download (Legacy compatible)
+  sampleCsvBtn?.addEventListener('click', () => {
+    const csvContent =
+      '\uFEFF' +
       'שם התלמיד,כיתה,דוא"ל הורה,שם ההורה,טלפון\n' +
-      'נועם כהן,ד\'2,noam.parent@example.com,דנה כהן,050-1234567\n' +
-      'מאיה לוי,ג\'1,maya.parent@example.com,יוסי לוי,052-9876543\n' +
-      'איתי ששון,ה\'3,itai.parent@example.com,רונית ששון,054-5551234\n';
+      'נועם כהן,ד\'2,dana.cohen@example.com,דנה כהן,050-1234567\n' +
+      'תמר כהן,ב\'1,dana.cohen@example.com,דנה כהן,050-1234567\n' +
+      'מאיה לוי,ג\'1,yossi.levi@example.com,יוסי לוי,052-9876543\n' +
+      'איתי ששון,ה\'3,ronit.sasson@example.com,רונית ששון,054-5551234\n';
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -2258,51 +2520,200 @@ function setupBulkImport() {
     URL.revokeObjectURL(url);
   });
 
-  // Execute Import
+  // Execute Chunked Batch Import (50 students per batch for full-school scalability)
   executeBtn?.addEventListener('click', async () => {
-    if (!parsedStudents.length && !currentCsvText) return;
+    if (!validStudents.length) return;
+
+    const selectedSchoolId = schoolSelect?.value ? parseInt(schoolSelect.value, 10) : 1;
+    const selectedAcademicYear = yearSelect?.value || 'תשפ"ז (2026-2027)';
+    const sendEmailsNewOnly = newOnlyCheckbox ? newOnlyCheckbox.checked : true;
+
+    const CHUNK_SIZE = 50;
+    const totalChunks = Math.ceil(validStudents.length / CHUNK_SIZE);
 
     executeBtn.disabled = true;
-    executeBtn.innerHTML = '<span>⏳ מייבא ושולח הודעות ברוכים הבאים...</span>';
+    executeBtn.innerHTML = '<span>⏳ טוען שנת לימודים...</span>';
+    if (progressArea) progressArea.style.display = 'block';
+    if (resultsArea) resultsArea.style.display = 'none';
+
+    const aggregated = {
+      results: [],
+      newParents: 0,
+      updatedParents: 0,
+      newStudents: 0,
+      promotedStudents: 0,
+      emailsSent: 0,
+      skippedCount: invalidRows.length
+    };
 
     try {
-      const res = await API.post('/users/bulk-import', {
-        csvText: currentCsvText,
-        students: parsedStudents
-      });
+      for (let chunkIdx = 0; chunkIdx < totalChunks; chunkIdx++) {
+        const chunk = validStudents.slice(chunkIdx * CHUNK_SIZE, (chunkIdx + 1) * CHUNK_SIZE);
+        const processedSoFar = Math.min((chunkIdx + 1) * CHUNK_SIZE, validStudents.length);
+        const pct = Math.round(((chunkIdx) / totalChunks) * 100);
 
-      if (res && res.success) {
-        showToast(res.message || 'הייבוא הושלם בהצלחה!', 'success');
-        resultsArea.style.display = 'block';
-        resultsTitle.textContent = res.message;
+        if (progressText) {
+          progressText.textContent = `מעבד מנה ${chunkIdx + 1} מתוך ${totalChunks} (${processedSoFar} / ${validStudents.length} תלמידים)...`;
+        }
+        if (progressBarFill) progressBarFill.style.width = `${Math.max(10, pct)}%`;
 
-        const results = res.results || [];
-        resultsList.innerHTML = results.map(r => `
+        const res = await API.post('/users/bulk-import', {
+          students: chunk,
+          school_id: selectedSchoolId,
+          academic_year: selectedAcademicYear,
+          send_emails_new_only: sendEmailsNewOnly
+        });
+
+        if (res && res.success) {
+          aggregated.results = aggregated.results.concat(res.results || []);
+          const s = res.summary || {};
+          aggregated.newParents += s.newParents || 0;
+          aggregated.updatedParents += s.updatedParents || 0;
+          aggregated.newStudents += s.newStudents || 0;
+          aggregated.promotedStudents += s.promotedStudents || 0;
+          aggregated.emailsSent += s.emailsSent || 0;
+          aggregated.skippedCount += s.skippedCount || 0;
+        }
+      }
+
+      if (progressBarFill) progressBarFill.style.width = '100%';
+      if (progressText) progressText.textContent = `✅ הושלם עיבוד ${validStudents.length} תלמידים לשנת ${selectedAcademicYear}!`;
+
+      resultsArea.style.display = 'block';
+      resultsTitle.textContent = `🎉 טעינת שנת הלימודים ${selectedAcademicYear} הושלמה בהצלחה!`;
+
+      if (resultsSummaryPills) {
+        resultsSummaryPills.innerHTML = `
+          <span style="background:#FFF; border:1px solid #B7EB8F; color:#1B5E3F; padding:0.25rem 0.65rem; border-radius:10px; font-weight:700; font-size:0.78rem;">🆕 ${aggregated.newParents} הורים חדשים</span>
+          <span style="background:#FFF; border:1px solid #FAD390; color:#8C5919; padding:0.25rem 0.65rem; border-radius:10px; font-weight:700; font-size:0.78rem;">🔄 ${aggregated.updatedParents} הורים שעודכנו</span>
+          <span style="background:#FFF; border:1px solid #B7EB8F; color:#1B5E3F; padding:0.25rem 0.65rem; border-radius:10px; font-weight:700; font-size:0.78rem;">👶 ${aggregated.newStudents} תלמידים חדשים</span>
+          <span style="background:#FFF; border:1px solid #AED6F1; color:#1F618D; padding:0.25rem 0.65rem; border-radius:10px; font-weight:700; font-size:0.78rem;">🎓 ${aggregated.promotedStudents} קודמו כיתה</span>
+          <span style="background:#FFF; border:1px solid #D8C7B2; color:#68442E; padding:0.25rem 0.65rem; border-radius:10px; font-weight:700; font-size:0.78rem;">✉️ ${aggregated.emailsSent} הזמנות נשלחו</span>
+        `;
+      }
+
+      resultsList.innerHTML = aggregated.results.slice(0, 60).map(r => {
+        const badgeLabel = r.studentAction === 'promoted'
+          ? 'קודם כיתה 🎓'
+          : (r.emailSent ? 'הזמנה נשלחה ✉️' : 'נקלט במערכת ✅');
+        return `
           <div style="margin-bottom:0.35rem; display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
             <span>🎒 <strong>${escapeHtml(r.studentName)}</strong> (${escapeHtml(r.studentClass)}) ➔ ${escapeHtml(r.parentEmail)}</span>
-            <span style="font-size:0.78rem; font-weight:700; color:#389E0D; background:#FFF; padding:2px 8px; border-radius:10px; border:1px solid #B7EB8F;">
-              ${r.emailSent ? 'הזמנה נשלחה במייל ✉️' : 'קישור קסם הופק 🔗'}
+            <span style="font-size:0.76rem; font-weight:700; color:#2E7D5B; background:#FFF; padding:2px 8px; border-radius:10px; border:1px solid #B7EB8F;">
+              ${badgeLabel}
             </span>
           </div>
-        `).join('');
+        `;
+      }).join('');
 
-        executeBtn.innerHTML = '<span>✅ הייבוא הושלם</span>';
+      showToast(`טעינת שנת ${selectedAcademicYear} הושלמה (${aggregated.results.length} תלמידים)`, 'success');
+      executeBtn.innerHTML = '<span>✅ הטעינה הושלמה</span>';
 
-        // Reload Users table
-        await loadUsers();
-      } else {
-        showToast(res?.message || 'שגיאה במהלך הייבוא', 'error');
-        executeBtn.disabled = false;
-        executeBtn.innerHTML = '<span>נסה שנית</span>';
-      }
+      await loadUsers();
     } catch (err) {
       console.error('Bulk import error:', err);
-      showToast('שגיאה במהלך ביצוע הייבוא: ' + err.message, 'error');
+      showToast('שגיאה במהלך טעינת שנת הלימודים: ' + err.message, 'error');
       executeBtn.disabled = false;
       executeBtn.innerHTML = '<span>נסה שנית</span>';
     }
   });
 }
+
+// ========================================================
+// 9. UC-05: Direct Institutional Report for Untagged Lost Item
+// ========================================================
+function setupAddUnregisteredItemModal() {
+  const openBtn = document.getElementById('openAddUnregisteredBtn');
+  const modal = document.getElementById('addUnregisteredItemModal');
+  const closeBtn = document.getElementById('closeAddUnregModalBtn');
+  const cancelBtn = document.getElementById('cancelAddUnregModalBtn');
+  const form = document.getElementById('addUnregisteredItemForm');
+  const descInput = document.getElementById('unregDescInput');
+  const locInput = document.getElementById('unregLocInput');
+  const statusSelect = document.getElementById('unregStatusSelect');
+  const photoInput = document.getElementById('unregPhotoFileInput');
+  const submitBtn = document.getElementById('submitAddUnregBtn');
+
+  if (!openBtn || !modal || !form) return;
+
+  let uploadedPhotoData = '';
+
+  const openModal = () => {
+    uploadedPhotoData = '';
+    form.reset();
+    if (locInput) locInput.value = 'מזכירות בית ספר יסודי אלון';
+    modal.style.display = 'flex';
+  };
+
+  const closeModal = () => {
+    modal.style.display = 'none';
+  };
+
+  openBtn.addEventListener('click', openModal);
+  closeBtn?.addEventListener('click', closeModal);
+  cancelBtn?.addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeModal();
+  });
+
+  photoInput?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) {
+      uploadedPhotoData = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      uploadedPhotoData = ev.target.result || '';
+    };
+    reader.readAsDataURL(file);
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const description = descInput?.value.trim();
+    const location = locInput?.value.trim();
+    const status = statusSelect?.value || 'השארתי את הפריט אצל מזכירות בית הספר';
+
+    if (!description || !location) {
+      showToast('נא להזין תיאור פריט ומיקום מציאה', 'error');
+      return;
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span>⏳ מפרסם ומפעיל AI...</span>';
+    }
+
+    try {
+      const res = await API.post('/unregistered-items', {
+        description,
+        location,
+        status,
+        photo: uploadedPhotoData || undefined
+      });
+
+      if (res && res.success) {
+        showToast('✨ הפריט פורסם בלוח האבדות ונשלח לניתוח Shuvi Vision AI!', 'success');
+        closeModal();
+        // Give async AI brief moment then refresh table
+        setTimeout(() => loadUnregisteredItems(), 600);
+        await loadUnregisteredItems();
+      } else {
+        showToast(res?.message || 'שגיאה בפרסום הפריט', 'error');
+      }
+    } catch (err) {
+      showToast(err.message || 'שגיאה בפרסום הפריט', 'error');
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span>✨ פרסם בלוח האבדות והפעל AI</span>';
+      }
+    }
+  });
+}
+
+
 
 
 
