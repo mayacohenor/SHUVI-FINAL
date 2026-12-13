@@ -8,79 +8,46 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: 'Arial', 'Segoe UI', sans-serif;
-      background: #FDFBF7;
-      color: #2B211B;
-      padding: 24px 18px 48px;
-      line-height: 1.5;
+      background: #FDFBF7; color: #2B211B;
+      padding: 24px 18px 48px; line-height: 1.5;
     }
     .wrap { max-width: 1220px; margin: 0 auto; }
     header {
       background: linear-gradient(135deg, #68442E, #8C5919);
-      color: #FFFDF9;
-      border-radius: 18px;
-      padding: 24px 28px;
-      margin-bottom: 24px;
-      box-shadow: 0 8px 24px rgba(104,68,46,0.16);
+      color: #FFFDF9; border-radius: 18px; padding: 24px 28px;
+      margin-bottom: 24px; box-shadow: 0 8px 24px rgba(104,68,46,0.16);
     }
     header h1 { font-size: 1.65rem; margin-bottom: 6px; }
     header p { opacity: 0.92; font-size: 0.96rem; }
     .top-actions { margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; }
     .btn {
-      display: inline-block;
-      background: #FFF8EB;
-      color: #68442E;
-      text-decoration: none;
-      padding: 7px 14px;
-      border-radius: 999px;
-      font-weight: 700;
-      font-size: 0.88rem;
+      display: inline-block; background: #FFF8EB; color: #68442E;
+      text-decoration: none; padding: 7px 14px; border-radius: 999px;
+      font-weight: 700; font-size: 0.88rem;
     }
     .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: 18px;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px;
     }
     .card {
-      display: flex;
-      flex-direction: column;
-      background: #FFFFFF;
-      border: 1.5px solid #E5D7C6;
-      border-radius: 16px;
-      overflow: hidden;
-      text-decoration: none;
-      color: inherit;
+      display: flex; flex-direction: column; background: #FFFFFF;
+      border: 1.5px solid #E5D7C6; border-radius: 16px; overflow: hidden;
+      text-decoration: none; color: inherit;
       transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
     .card:hover {
       transform: translateY(-3px);
-      box-shadow: 0 10px 24px rgba(104,68,46,0.13);
-      border-color: #D49B55;
+      box-shadow: 0 10px 24px rgba(104,68,46,0.13); border-color: #D49B55;
     }
     .thumb-wrap {
-      background: #FAF6F0;
-      height: 205px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 10px;
+      background: #FAF6F0; height: 205px; display: flex;
+      align-items: center; justify-content: center; padding: 10px;
       border-bottom: 1px solid #EFE4D6;
     }
-    .thumb-wrap img {
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
-      border-radius: 8px;
-    }
+    .thumb-wrap img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
     .meta { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
     .badges { display: flex; gap: 8px; align-items: center; }
-    .fig {
-      background: #68442E; color: #FFF; font-size: 0.78rem; font-weight: 700;
-      padding: 2px 10px; border-radius: 999px;
-    }
-    .sec {
-      background: #FFF8EB; color: #8C5919; border: 1px solid #E2C7A4;
-      font-size: 0.78rem; font-weight: 700; padding: 2px 9px; border-radius: 999px;
-    }
+    .fig { background: #68442E; color: #FFF; font-size: 0.78rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+    .sec { background: #FFF8EB; color: #8C5919; border: 1px solid #E2C7A4; font-size: 0.78rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
     .meta h3 { font-size: 0.96rem; color: #2B211B; line-height: 1.4; }
     .open-link { margin-top: auto; color: #1A569C; font-weight: 700; font-size: 0.86rem; }
   </style>
@@ -92,6 +59,7 @@
       <p>הטכניון – קורס ניתוח מערכות מידע (מחזור 33, תשפ״ז 2026) | מגישות: מורן ילין, מאיה כהן אור, אסתי טאובר</p>
       <div class="top-actions">
         <a class="btn" href="/login.html">🚀 כניסה לאב-הטיפוס הפעיל של SHUVI</a>
+        <a class="btn" href="./SHUVI_Monday_Board_Export.xlsx" download>📊 הורדת קובץ לוח Monday.com (Excel)</a>
       </div>
     </header>
     <div class="grid">
@@ -261,6 +229,16 @@
       <div class="meta">
         <div class="badges"><span class="fig">איור 12.1</span><span class="sec">סעיף 12.2</span></div>
         <h3>מפת דרכים (Roadmap) וציר זמן ספרינטים S1–S3 בעברית</h3>
+        <span class="open-link">פתיחה במסך מלא ↗</span>
+      </div>
+    </a>
+    
+
+    <a class="card" href="./Fig_12.2_Monday_Board_Screen.png" target="_blank" rel="noopener">
+      <div class="thumb-wrap"><img src="./Fig_12.2_Monday_Board_Screen.png" alt="לוח ניהול הפרויקט ב-Monday.com (ספרינטים, משימות ותלויות)" loading="lazy"/></div>
+      <div class="meta">
+        <div class="badges"><span class="fig">איור 12.2</span><span class="sec">סעיף 12.4</span></div>
+        <h3>לוח ניהול הפרויקט ב-Monday.com (ספרינטים, משימות ותלויות)</h3>
         <span class="open-link">פתיחה במסך מלא ↗</span>
       </div>
     </a>
