@@ -61,6 +61,11 @@
       <span>🚶 כניסה ללא הרשמה (עובר אורח / סריקה מהירה)</span>
     </button>
 
+    <!-- FR-03 (US-03): Parent Family Profile Registration Trigger -->
+    <button type="button" id="openFamilyRegisterModalBtn" class="btn btn-secondary btn-block" style="margin-top:0.65rem; font-weight:800;">
+      <span>👨‍👩‍👧‍👦 הורה חדש? פתיחת פרופיל משפחתי</span>
+    </button>
+
     <!-- Decorative Warm Floral Brand Motto Motif -->
     <div class="auth-floral-motto" aria-label="מוטו שובי: כי לכל דבר יש בית">
       <!-- Right Floral Branch Motif (RTL) -->
@@ -262,6 +267,70 @@
         </form>
       </div>
 
+    </div>
+  </div>
+
+  <!-- FR-03 (US-03): Parent Family Profile Self-Registration Modal -->
+  <div class="modal-overlay" id="familyRegisterModal" aria-hidden="true">
+    <div class="modal-card forgot-modal-card" style="max-width:480px; max-height:92vh; overflow-y:auto;">
+      <div class="modal-header">
+        <div class="modal-header-text">
+          <h3 class="modal-title">👨‍👩‍👧‍👦 פתיחת פרופיל משפחתי</h3>
+          <p class="modal-subtitle">הרשמה מהירה להורים לניהול ציוד הילדים וקבלת התראות SMS/Push</p>
+        </div>
+        <button type="button" class="modal-close" id="closeFamilyRegisterModalBtn" aria-label="סגור חלון">&times;</button>
+      </div>
+
+      <form id="familyRegisterForm">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
+          <div class="form-group">
+            <label for="regFirstName" class="form-label">שם פרטי *</label>
+            <input type="text" id="regFirstName" class="form-input" placeholder="למשל: דנה" required>
+          </div>
+          <div class="form-group">
+            <label for="regLastName" class="form-label">שם משפחה *</label>
+            <input type="text" id="regLastName" class="form-input" placeholder="למשל: לוי" required>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
+          <div class="form-group">
+            <label for="regUsername" class="form-label">שם משתמש *</label>
+            <input type="text" id="regUsername" class="form-input" placeholder="למשל: dana_levi" dir="ltr" required>
+          </div>
+          <div class="form-group">
+            <label for="regPhone" class="form-label">טלפון להתראות SMS *</label>
+            <input type="tel" id="regPhone" class="form-input" placeholder="054-1234567" dir="ltr" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="regEmail" class="form-label">דוא"ל (להתראות ושחזור סיסמה)</label>
+          <input type="email" id="regEmail" class="form-input" placeholder="name@example.com" dir="ltr">
+        </div>
+
+        <div class="form-group">
+          <label for="regPassword" class="form-label">סיסמה *</label>
+          <input type="password" id="regPassword" class="form-input" placeholder="לפחות 8 תווים, אותיות ומספרים" required autocomplete="new-password">
+          <div class="password-policy-checklist" id="regPasswordChecklist" style="margin-top:0.35rem;">
+            <div class="policy-item" id="regCheckLength"><span class="policy-icon">✕</span><span class="policy-text">8 תווים לפחות</span></div>
+            <div class="policy-item" id="regCheckLetter"><span class="policy-icon">✕</span><span class="policy-text">מכיל אותיות</span></div>
+            <div class="policy-item" id="regCheckNumber"><span class="policy-icon">✕</span><span class="policy-text">מכיל מספרים</span></div>
+          </div>
+        </div>
+
+        <div style="background:#FAF5EE; border:1.5px dashed #D49B55; border-radius:14px; padding:0.75rem 0.95rem; margin-bottom:0.9rem;">
+          <div style="font-size:0.86rem; font-weight:800; color:#68442E; margin-bottom:0.45rem;">🧸 הוספת ילד/ה ראשונים לפרופיל (אופציונלי):</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
+            <input type="text" id="regChildName" class="form-input" placeholder="שם הילד/ה (למשל: נועם)">
+            <input type="text" id="regChildClass" class="form-input" placeholder="כיתה / גן (למשל: ג'1)">
+          </div>
+        </div>
+
+        <button type="submit" id="submitFamilyRegisterBtn" class="btn btn-primary btn-block">
+          <span>צור פרופיל משפחתי והתחבר 🚀</span>
+        </button>
+      </form>
     </div>
   </div>
 

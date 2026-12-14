@@ -565,3 +565,132 @@ export const courseProtected = (req, res) => {
   res.json({ message: 'Protected resource', user: req.user });
 };
 
+/**
+ * FR-03 (US-03): Parent Family Profile Self-Registration
+ * POST /api/auth/register-family
+ */
+export const registerFamily = async (req, res, next) => {
+  try {
+    const {
+      first_name,
+      last_name,
+      username,
+      email,
+      phone,
+      password,
+      school_id,
+      child_name,
+      child_class
+    } = req.body || {};
+
+    if (!first_name || !last_name || !username || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'נא למלא שם פרטי, שם משפחה, שם משתמש וסיסמה'
+      });
+    }
+
+    if (password.length < 8 || !/[a-zA-Zא-ת]/.test(password) || !/\d/.test(password)) {
+      return res.status(400).json({
+        success: false,
+        message: 'הסיסמה חייבת להכיל לפחות 8 תווים, אותיות ומספרים'
+      });
+    }
+
+    const cleanUsername = String(username).trim();
+    const cleanEmail = email ? String(email).trim() : null;
+    const cleanPhone = phone ? String(phone).trim() : '';
+    const fullName = `${String(first_name).trim()} ${String(last_name).trim()}`.trim();
+    const targetSchoolId = school_id ? parseInt(school_id, 10) : 1;
+
+    const existing = await query(
+      'SELECT user_id FROM users WHERE LOWER(username) = LOWER($1) OR ($2::text IS NOT NULL AND LOWER(email) = LOWER($2)) LIMIT 1',
+      [cleanUsername, cleanEmail]
+    );
+    if (existing.rows.length > 0) {
+      return res.status(409).json({
+        success: false,
+        message: 'שם המשתמש או כתובת הדוא"ל כבר קיימים במערכת'
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    const parentInsert = await query(`
+      INSERT INTO users (school_id, name, username, email, phone, role, status, password_hash)
+      VALUES ($1, $2, $3, $4, $5, 'Parent', 'Active', $6)
+      RETURNING user_id, name, username, email, phone, role, school_id, profile_picture
+    `, [targetSchoolId, fullName, cleanUsername, cleanEmail, cleanPhone, passwordHash]);
+
+    const newParent = parentInsert.rows[0];
+    let createdChild = null;
+
+    // Optional initial child inside the family profile
+    if (child_name && String(child_name).trim()) {
+      const cleanChildName = String(child_name).trim();
+      const childUsername = `child_${newParent.user_id}_${Date.now().toString(36)}`;
+      try {
+        const childRes = await query(`
+          INSERT INTO users (school_id, name, username, role, status, parent_id, student_class)
+          VALUES ($1, $2, $3, 'Student', 'Active', $4, $5)
+          RETURNING user_id, name, student_class
+        `, [targetSchoolId, cleanChildName, childUsername, newParent.user_id, (child_class || '').trim() || "כיתה א'1"]);
+        createdChild = childRes.rows[0];
+      } catch (childErr) {
+        console.warn('[registerFamily] Optional child insert notice:', childErr.message);
+      }
+    }
+
+    let schoolName = 'בית ספר יסודי אלון';
+    try {
+      const sRes = await query('SELECT name FROM schools WHERE school_id = $1', [targetSchoolId]);
+      if (sRes.rows.length > 0) schoolName = sRes.rows[0].name;
+    } catch {}
+
+    const canonicalRole = SYSTEM_ROLES.PARENT;
+    const clientRole = toClientRole(canonicalRole);
+
+    const token = jwt.sign(
+      {
+        id: newParent.user_id,
+        username: newParent.username,
+        email: newParent.email || '',
+        role: canonicalRole,
+        client_role: clientRole,
+        original_role: 'Parent',
+        school_id: newParent.school_id,
+        first_name: String(first_name).trim(),
+        last_name: String(last_name).trim()
+      },
+      JWT_SECRET,
+      { expiresIn: JWT_EXPIRES_IN }
+    );
+
+    return res.status(201).json({
+      success: true,
+      message: '🎉 הפרופיל המשפחתי נוצר בהצלחה! ברוכים הבאים לשובי',
+      token,
+      user: {
+        id: newParent.user_id,
+        username: newParent.username,
+        email: newParent.email || '',
+        phone: newParent.phone || '',
+        role: clientRole,
+        canonical_role: canonicalRole,
+        original_role: 'Parent',
+        first_name: String(first_name).trim(),
+        last_name: String(last_name).trim(),
+        name: newParent.name,
+        school_id: newParent.school_id,
+        school_name: schoolName,
+        karma_points: 20,
+        profile_picture: newParent.profile_picture || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'
+      },
+      child: createdChild
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+

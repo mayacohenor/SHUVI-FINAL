@@ -19,6 +19,21 @@
 
   <main class="container">
 
+    <!-- UC-07: Offline Read-Only Cache Banner (Hidden when online) -->
+    <div id="parentOfflineBanner" role="status" aria-live="polite" style="display:none; background:#FFF3CD; border:2px solid #D49B55; border-radius:14px; padding:0.85rem 1.2rem; margin-bottom:1.1rem; color:#68442E; font-weight:700; font-size:0.9rem; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap; box-shadow:0 4px 12px rgba(104,68,46,0.08);">
+      <div style="display:flex; align-items:center; gap:0.6rem;">
+        <span style="font-size:1.3rem;">📡</span>
+        <div>
+          <strong>עובד במצב לא מקוון (קריאה בלבד)</strong>
+          <div style="font-size:0.82rem; font-weight:500; color:#8C5919;">מוצגים נתוני הציוד השמורים בזיכרון המטמון המקומי (Cache). עריכת פריטים ושליחת הודעות ייפתחו עם חזרת הקליטה.</div>
+        </div>
+      </div>
+      <span style="background:#68442E; color:#FFFDF9; padding:0.25rem 0.7rem; border-radius:999px; font-size:0.76rem; font-weight:800;">Read-Only Cache</span>
+    </div>
+
+    <!-- FR-02 (US-02): Real-Time Parent Scan Alerts (SMS / Push / In-App) -->
+    <div id="parentScanAlertsContainer" style="display:none; flex-direction:column; gap:0.65rem; margin-bottom:1.1rem;"></div>
+
     <!-- Hero Banner for My Items -->
     <section class="items-hero-banner">
       <!-- 1. Full-Width Dynamic Greeting Banner -->
@@ -56,6 +71,11 @@
         <!-- Main 'My Children' trigger button for the children modal -->
         <button type="button" class="btn btn-secondary btn-my-children" id="openMyChildrenModalBtn" title="ניהול ילדי המשפחה">
           <span>👨‍👩‍👧‍👦 הילדים שלי</span>
+        </button>
+
+        <!-- FR-04 (US-04): Bulk Sticker Sheet Association Shortcut -->
+        <button type="button" class="btn btn-secondary" id="openStickerSheetModalBtn" title="סריקת גיליון מדבקות ושיוך גורף בלחיצה אחת">
+          <span>🏷️ שיוך גיליון מדבקות</span>
         </button>
 
         <!-- 'הוספת פריטים חדשים' -->
@@ -534,11 +554,83 @@
         </div>
       </div>
 
-      <div class="modal-footer" style="display:flex; gap:0.75rem; justify-content:flex-end;">
+      <div class="modal-footer" style="display:flex; gap:0.75rem; justify-content:space-between; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" id="openParentChatFromDetailsBtn" style="background:#2E7D5B; border-color:#2E7D5B;">
+          <span>💬 צ׳אט אנונימי עם המוצא</span>
+        </button>
         <button type="button" class="btn btn-secondary" id="closeFullDetailsBottomBtn">
           <span>סגור</span>
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- FR-04 (US-04): Bulk Sticker Sheet Association Modal -->
+  <div class="modal-overlay" id="stickerSheetModal" aria-hidden="true">
+    <div class="modal-card modal-form-card" style="max-width:470px;">
+      <div class="modal-header">
+        <div class="modal-header-text">
+          <h3 class="modal-title" style="font-weight:900; color:var(--primary); font-size:1.3rem;">🏷️ שיוך גיליון מדבקות חכמות</h3>
+          <p class="modal-subtitle" style="font-size:0.85rem; color:var(--text-muted); margin-top:0.25rem;">
+            סרקו את קוד ה-QR הראשי של הגיליון או הקלידו את קוד הגיליון לשיוך גורף בלחיצה אחת
+          </p>
+        </div>
+        <button type="button" class="modal-close" id="closeStickerSheetModalBtn" aria-label="סגור">&times;</button>
+      </div>
+
+      <form id="stickerSheetForm" style="display:flex; flex-direction:column; gap:0.9rem;">
+        <div style="background:#FAF5EE; border:1.5px dashed #D49B55; border-radius:14px; padding:0.9rem; text-align:center;">
+          <label for="stickerSheetCameraInput" class="btn btn-secondary" style="cursor:pointer; display:inline-flex; align-items:center; gap:0.45rem;">
+            <span>📷 צלם / סרוק קוד QR של הגיליון</span>
+          </label>
+          <input type="file" id="stickerSheetCameraInput" accept="image/*" capture="environment" style="display:none;">
+          <div id="stickerSheetCameraStatus" style="font-size:0.8rem; color:var(--text-muted); margin-top:0.45rem;">
+            סריקת מצלמה תזהה אוטומטית את קוד הגיליון ותמלא אותו למטה
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="stickerSheetCodeInput">קוד גיליון מדבקות (Master QR) *</label>
+          <input type="text" id="stickerSheetCodeInput" class="form-input" placeholder="למשל: SHUVI-SHEET-2026" dir="ltr" style="text-transform:uppercase;" required>
+        </div>
+
+        <button type="submit" id="submitStickerSheetBtn" class="btn btn-primary btn-block">
+          <span>✨ שייך את כל מדבקות הגיליון לפרופיל המשפחתי</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- FR-05 (US-05): Parent Anonymous Chat Modal (Zero PII + Auto-Close on Return) -->
+  <div class="modal-overlay" id="parentAnonymousChatModal" aria-hidden="true">
+    <div class="modal-card chat-modal-card" style="max-width:500px;">
+      <div class="modal-header chat-modal-header">
+        <div class="chat-header-info">
+          <div class="chat-header-avatar">💬</div>
+          <div>
+            <h3 class="chat-modal-title" id="parentChatTitle">צ׳אט אנונימי עם מוצא האבידה</h3>
+            <span class="chat-modal-subtitle" id="parentChatSubtitle">תקשורת מאובטחת ללא חשיפת מספרי טלפון</span>
+          </div>
+        </div>
+        <button type="button" class="modal-close" id="closeParentChatModalBtn" aria-label="סגור צ׳אט">&times;</button>
+      </div>
+
+      <div class="chat-privacy-banner" style="background:#EEF8F2; color:#1E5E42; border-bottom:1px solid #C3E6D1; padding:0.65rem 1rem; font-size:0.84rem; display:flex; align-items:center; gap:0.5rem;">
+        <span>🔒</span>
+        <span>הצ׳אט אנונימי לחלוטין (0 חשיפת טלפון/אימייל). סימון הפריט כ"הושב" סוגר ומאפס את החדר אוטומטית.</span>
+      </div>
+
+      <div id="parentChatClosedBanner" style="display:none; background:#FFF3CD; color:#68442E; border-bottom:1.5px solid #D49B55; padding:0.7rem 1rem; font-size:0.86rem; font-weight:800; text-align:center;">
+        ❤️ הפריט הושב הביתה — חדר הצ׳אט האנונימי נסגר ואופס אוטומטית.
+      </div>
+
+      <div class="chat-messages-container" id="parentChatMessages" style="min-height:220px; max-height:310px; overflow-y:auto; padding:1rem; display:flex; flex-direction:column; gap:0.65rem; background:#FFFDF9;">
+      </div>
+
+      <form id="parentChatForm" class="chat-input-form" style="display:flex; gap:0.5rem; padding:0.85rem 1rem; border-top:1px solid var(--border); background:#FAF5EE;">
+        <input type="text" id="parentChatInput" class="form-input" placeholder="כתבו תגובה אנונימית למוצא..." autocomplete="off">
+        <button type="submit" id="parentChatSendBtn" class="btn btn-primary" style="white-space:nowrap;">שלח ➔</button>
+      </form>
     </div>
   </div>
 

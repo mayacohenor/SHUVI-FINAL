@@ -25,6 +25,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   setupNavigation('scan');
 
   setupScanEventListeners();
+  initSecretaryBatchScanMode();
   await loadHistory();
 });
 
@@ -909,6 +910,12 @@ function sendChatMessage(text) {
   localStorage.setItem(storageKey, JSON.stringify(messages));
   renderChatMessages(messages);
 
+  // FR-05: Persist anonymous chat message to backend (Zero PII)
+  if (currentScannedItem.id) {
+    API.post(`/items/${currentScannedItem.id}/chat`, { text, sender_role: 'finder' })
+      .catch(err => console.warn('Anonymous chat backend sync notice:', err.message));
+  }
+
   // Simulate realistic parent response after 25 seconds (giving the 15s timeout room to fire if waiting)
   setTimeout(() => {
     if (chatInactivityTimer) {
@@ -1278,3 +1285,265 @@ function translateStatus(status) {
     default: return status;
   }
 }
+
+// ========================================================
+// UC-04 & UC-08: Institutional Batch Scan Mode + Offline Queue & Bulk Sync
+// ========================================================
+const OFFLINE_SCAN_QUEUE_KEY = 'shuvi_offline_scan_queue';
+let simulatedInstitutionOffline = false;
+let currentBatchSessionLog = [];
+
+function getOfflineScanQueue() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(OFFLINE_SCAN_QUEUE_KEY) || '[]');
+    return Array.isArray(raw) ? raw : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveOfflineScanQueue(queue) {
+  try {
+    localStorage.setItem(OFFLINE_SCAN_QUEUE_KEY, JSON.stringify(queue));
+  } catch {}
+}
+
+function initSecretaryBatchScanMode() {
+  const section = document.getElementById('secretaryBatchScanSection');
+  if (!section) return;
+
+  const user = AuthState.getUser();
+  const role = String(user?.canonical_role || user?.role || '').toLowerCase();
+  const isStaffOrAdmin = ['admin', 'administrator', 'staff', 'administrative'].includes(role);
+
+  if (!isStaffOrAdmin) {
+    section.style.display = 'none';
+    return;
+  }
+
+  section.style.display = 'block';
+
+  const input = document.getElementById('batchTagCodeInput');
+  const locSelect = document.getElementById('batchLocationSelect');
+  const addBtn = document.getElementById('addBatchScanBtn');
+  const simBtn = document.getElementById('toggleSimulateOfflineBtn');
+  const syncBtn = document.getElementById('manualBulkSyncBtn');
+
+  function isEffectivelyOffline() {
+    return simulatedInstitutionOffline || !navigator.onLine;
+  }
+
+  function refreshBatchUI() {
+    const badge = document.getElementById('batchNetworkStatusBadge');
+    const banner = document.getElementById('offlineQueueBanner');
+    const bannerText = document.getElementById('offlineQueueBannerText');
+    const listEl = document.getElementById('batchScanList');
+    const offline = isEffectivelyOffline();
+    const queue = getOfflineScanQueue();
+
+    if (badge) {
+      if (offline) {
+        badge.textContent = '🔴 לא מקוון (Local Storage)';
+        badge.style.background = '#FDEDEC';
+        badge.style.color = '#C0392B';
+        badge.style.borderColor = '#E6B0AA';
+      } else {
+        badge.textContent = '🟢 מחובר לענן';
+        badge.style.background = '#E8F6F0';
+        badge.style.color = '#1B5E3F';
+        badge.style.borderColor = '#2E7D5B';
+      }
+    }
+
+    if (simBtn) {
+      simBtn.textContent = simulatedInstitutionOffline ? '📶 חדש חיבור Wi-Fi (סנכרן)' : '🧪 הדמיית נפילת Wi-Fi';
+    }
+
+    if (banner && bannerText) {
+      if (queue.length > 0) {
+        banner.style.display = 'flex';
+        bannerText.textContent = `סריקות שמורות מקומית – ממתין לסנכרון (${queue.length} תגים בתור)`;
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+
+    if (listEl) {
+      const filterTerm = (document.getElementById('batchFilterInput')?.value || '').trim().toLowerCase();
+      const mergedAll = [
+        ...queue.map(q => ({ ...q, synced: false })),
+        ...currentBatchSessionLog
+      ];
+      const merged = filterTerm
+        ? mergedAll.filter(entry =>
+            String(entry.tag_id || '').toLowerCase().includes(filterTerm) ||
+            String(entry.location || '').toLowerCase().includes(filterTerm) ||
+            (entry.synced ? 'ממתין במזכירות' : 'שמור מקומית').includes(filterTerm)
+          )
+        : mergedAll;
+
+      if (merged.length === 0) {
+        listEl.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:0.65rem; background:#FAF5EE; border-radius:10px;">${filterTerm ? 'לא נמצאו פריטים תואמים לסינון' : 'טרם נסרקו פריטים בסשן הנוכחי — הקלד או סרוק קוד תגית ברצף'}</div>`;
+      } else {
+        listEl.innerHTML = merged.slice(0, 30).map(entry => {
+          const timeStr = new Date(entry.timestamp).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          const badgeHtml = entry.synced
+            ? `<span style="background:#E8F6F0; color:#1B5E3F; padding:2px 8px; border-radius:999px; font-weight:700; font-size:0.74rem;">✅ ממתין במזכירות (התראה נשלחה)</span>`
+            : `<span style="background:#FFF3CD; color:#8C5919; padding:2px 8px; border-radius:999px; font-weight:700; font-size:0.74rem;">⏳ שמור מקומית – ממתין לסנכרון</span>`;
+          return `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; background:#FAF5EE; border:1px solid #E6D7C3; border-radius:10px; padding:0.45rem 0.75rem;">
+              <div>
+                <strong style="font-family:monospace; color:#68442E;">${escapeHtml(entry.tag_id)}</strong>
+                <span style="color:var(--text-muted); margin-right:0.45rem;">• ${escapeHtml(entry.location)} (${timeStr})</span>
+              </div>
+              ${badgeHtml}
+            </div>
+          `;
+        }).join('');
+      }
+    }
+  }
+
+  async function processSingleBatchScan(rawCode) {
+    const code = String(rawCode || '').trim().toUpperCase();
+    if (!code) return;
+
+    const location = locSelect?.value || 'מזכירות בית הספר';
+    const timestamp = new Date().toISOString();
+
+    if (isEffectivelyOffline()) {
+      const queue = getOfflineScanQueue();
+      queue.unshift({ tag_id: code, location, timestamp });
+      saveOfflineScanQueue(queue);
+      showToast(`📡 ${code} נשמר מקומית (Local Storage) — יסונכרן אוטומטית עם חזרת הרשת`, 'info');
+      refreshBatchUI();
+      return;
+    }
+
+    try {
+      await API.post('/items/scan', {
+        tracking_code: code,
+        scanner_method: 'secretary_batch',
+        scan_action: 'found',
+        location_details: location
+      });
+      currentBatchSessionLog.unshift({ tag_id: code, location, timestamp, synced: true });
+      showToast(`✅ ${code} נקלט במחסן האבדות — סטטוס עודכן ל"ממתין במזכירות" ונשלחה התראה להורה`, 'success');
+      refreshBatchUI();
+      await loadHistory();
+    } catch (err) {
+      // Network drop fallback during scan -> queue locally (UC-08)
+      if (!navigator.onLine || String(err.message || '').toLowerCase().includes('fetch') || String(err.message || '').toLowerCase().includes('network')) {
+        const queue = getOfflineScanQueue();
+        queue.unshift({ tag_id: code, location, timestamp });
+        saveOfflineScanQueue(queue);
+        showToast(`📡 נפילת תקשורת זוהתה — ${code} נשמר מקומית ויסונכרן בהמשך`, 'info');
+        refreshBatchUI();
+      } else {
+        // Unregistered tag -> record in unregistered_items gracefully
+        showToast(`⚠️ התג ${code} לא נמצא במאגר — ניתן לתעד כפריט ללא תג`, 'error');
+      }
+    }
+  }
+
+  async function syncOfflineScanQueue() {
+    if (isEffectivelyOffline()) {
+      showToast('אין עדיין חיבור לרשת — לא ניתן לסנכרן כעת', 'error');
+      return;
+    }
+
+    const queue = getOfflineScanQueue();
+    if (queue.length === 0) {
+      refreshBatchUI();
+      return;
+    }
+
+    let syncedCount = 0;
+    const remaining = [];
+
+    for (const item of queue) {
+      try {
+        await API.post('/items/scan', {
+          tracking_code: item.tag_id,
+          scanner_method: 'offline_bulk_sync',
+          scan_action: 'found',
+          location_details: item.location
+        });
+        currentBatchSessionLog.unshift({ ...item, synced: true });
+        syncedCount++;
+      } catch (err) {
+        if (!navigator.onLine) {
+          remaining.push(item);
+        } else {
+          // Unknown tag during bulk sync -> gracefully log to unregistered_items
+          try {
+            await API.post('/unregistered-items', {
+              location: item.location,
+              status: 'השארתי את הפריט אצל מזכירות בית הספר',
+              description: `תג לא מזוהה מסריקה מרוכזת (${item.tag_id})`,
+              scanDate: item.timestamp
+            });
+            syncedCount++;
+          } catch {
+            remaining.push(item);
+          }
+        }
+      }
+    }
+
+    saveOfflineScanQueue(remaining);
+    if (syncedCount > 0) {
+      showToast(`🔄 Bulk Sync הושלם! ${syncedCount} סריקות אופליין סונכרנו לענן ונשלחו התראות להורים`, 'success');
+      await loadHistory();
+    }
+    refreshBatchUI();
+  }
+
+  addBtn?.addEventListener('click', () => {
+    if (!input?.value.trim()) return;
+    const val = input.value.trim();
+    input.value = '';
+    input.focus();
+    processSingleBatchScan(val);
+  });
+
+  input?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addBtn?.click();
+    }
+  });
+
+  simBtn?.addEventListener('click', async () => {
+    simulatedInstitutionOffline = !simulatedInstitutionOffline;
+    refreshBatchUI();
+    if (simulatedInstitutionOffline) {
+      showToast('🧪 מצב הדמיית נפילת Wi-Fi הופעל — סריקות יישמרו ב-Local Storage', 'info');
+    } else {
+      showToast('📶 חיבור ה-Wi-Fi חודש! מפעיל Bulk Sync אוטומטי...', 'success');
+      await syncOfflineScanQueue();
+    }
+  });
+
+  syncBtn?.addEventListener('click', syncOfflineScanQueue);
+  document.getElementById('batchFilterInput')?.addEventListener('input', refreshBatchUI);
+
+  window.addEventListener('offline', () => {
+    refreshBatchUI();
+    showToast('📡 זוהתה נפילת רשת — סריקות המזכירות יישמרו מקומית', 'info');
+  });
+
+  window.addEventListener('online', async () => {
+    refreshBatchUI();
+    if (!simulatedInstitutionOffline && getOfflineScanQueue().length > 0) {
+      await syncOfflineScanQueue();
+    }
+  });
+
+  refreshBatchUI();
+  // Auto-sync any pending items left from an earlier offline session
+  if (!isEffectivelyOffline() && getOfflineScanQueue().length > 0) {
+    syncOfflineScanQueue();
+  }
+}
+

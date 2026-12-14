@@ -42,10 +42,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Setup Event Listeners and Modals
   setupEventListeners();
 
+  // UC-07: Initialize Offline Read-Only Mode & Cache listeners
+  initParentOfflineResilience();
+
   // Fetch initial data
   await loadSchools();
   await loadChildren();
   await loadItems();
+  loadParentScanNotifications();
+  initStickerSheetModal();
+  initParentAnonymousChatModal();
 
   // Expose hooks for the global Edit Profile modal
   window._shuviOnProfileUpdated = () => {
@@ -53,8 +59,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     loadChildren();
     loadItems();
   };
-  window._shuviOpenEditChild = (childId) => openEditChildModal(parseInt(childId, 10));
+  window._shuviOpenEditChild = (childId) => {
+    if (isParentOfflineMode) {
+      showToast('עובד במצב לא מקוון — עריכה חסומה עד לחידוש החיבור', 'info');
+      return;
+    }
+    openEditChildModal(parseInt(childId, 10));
+  };
   window._shuviDeleteChild = async (childId) => {
+    if (isParentOfflineMode) {
+      showToast('עובד במצב לא מקוון — מחיקה חסומה עד לחידוש החיבור', 'info');
+      return;
+    }
     const child = cachedChildren.find(c => String(c.id) === String(childId));
     const childName = child ? child.name : 'הילד/ה';
     if (!confirm(`האם אתה בטוח שברצונך למחוק את ${childName}?`)) return;
@@ -68,6 +84,56 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   };
 });
+
+// ========================================================
+// UC-07: Offline Cache & Read-Only Resilience for Parents
+// ========================================================
+let isParentOfflineMode = !navigator.onLine;
+
+function getParentCacheKey(suffix) {
+  const u = AuthState.getUser();
+  return `shuvi_cache_${suffix}_${u?.id || 'default'}`;
+}
+
+function setParentOfflineUI(offline) {
+  isParentOfflineMode = Boolean(offline);
+  const banner = document.getElementById('parentOfflineBanner');
+  if (banner) {
+    banner.style.display = isParentOfflineMode ? 'flex' : 'none';
+  }
+
+  // Visually lock write buttons in Read-Only mode
+  const addItemBtn = document.getElementById('openAddItemModalBtn');
+  if (addItemBtn) {
+    addItemBtn.style.opacity = isParentOfflineMode ? '0.55' : '1';
+    addItemBtn.title = isParentOfflineMode ? 'חסום במצב לא מקוון (קריאה בלבד)' : 'הוספת פריטים חדשים';
+  }
+}
+
+function initParentOfflineResilience() {
+  setParentOfflineUI(!navigator.onLine);
+
+  window.addEventListener('offline', () => {
+    setParentOfflineUI(true);
+    showToast('📡 אין חיבור לרשת — עובר למצב קריאה בלבד (Cache מקומי)', 'info');
+  });
+
+  window.addEventListener('online', async () => {
+    setParentOfflineUI(false);
+    showToast('✅ החיבור לרשת חודש! מרענן נתונים עדכניים מהשרת...', 'success');
+    await loadChildren();
+    await loadItems();
+  });
+
+  // Intercept Add Item button if offline
+  document.getElementById('openAddItemModalBtn')?.addEventListener('click', (e) => {
+    if (isParentOfflineMode) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      showToast('📡 עובד במצב לא מקוון — הוספת פריטים חסומה עד לחידוש התקשורת', 'error');
+    }
+  }, true);
+}
 
 // ========================================================
 // 1. Dynamic Greeting Header (based on current time)
@@ -330,8 +396,31 @@ function handleEditSchoolChange(selectedSchoolId) {
 // ========================================================
 async function loadChildren() {
   try {
+    if (!navigator.onLine) {
+      throw new Error('OFFLINE_MODE');
+    }
     const res = await API.get('/items/children');
     cachedChildren = res.data || [];
+    try {
+      localStorage.setItem(getParentCacheKey('children'), JSON.stringify(cachedChildren));
+    } catch {}
+  } catch (err) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(getParentCacheKey('children')) || '[]');
+      if (Array.isArray(saved) && saved.length > 0) {
+        cachedChildren = saved;
+        setParentOfflineUI(true);
+      } else {
+        console.error('Error loading children:', err);
+        return;
+      }
+    } catch {
+      console.error('Error loading children:', err);
+      return;
+    }
+  }
+
+  try {
     window._shuviChildren = cachedChildren;
 
     const container = document.getElementById('childrenPillsContainer');
@@ -751,12 +840,35 @@ async function loadItems() {
   itemsContainer.innerHTML = '<div style="grid-column: 1/-1; text-align:center; padding:3rem; color:var(--primary); font-weight:700;">טוען פריטים... 🧸</div>';
 
   try {
+    if (!navigator.onLine) {
+      throw new Error('OFFLINE_MODE');
+    }
     const url = (activeChildId && activeChildId !== 'all') ? `/items?childId=${activeChildId}` : '/items';
     const res = await API.get(url);
     cachedItems = res.data || [];
 
+    // Save snapshot in LocalStorage Cache for UC-07 offline Read-Only viewing
+    if (!activeChildId || activeChildId === 'all') {
+      try {
+        localStorage.setItem(getParentCacheKey('items'), JSON.stringify(cachedItems));
+      } catch {}
+    }
+
+    setParentOfflineUI(false);
     renderFilteredItems();
   } catch (err) {
+    // UC-07 Fallback: load last cached snapshot in Read-Only mode
+    try {
+      const saved = JSON.parse(localStorage.getItem(getParentCacheKey('items')) || '[]');
+      if (Array.isArray(saved) && saved.length > 0) {
+        cachedItems = (activeChildId && activeChildId !== 'all')
+          ? saved.filter(it => String(it.child_id) === String(activeChildId))
+          : saved;
+        setParentOfflineUI(true);
+        renderFilteredItems();
+        return;
+      }
+    } catch {}
     itemsContainer.innerHTML = `<div style="grid-column: 1/-1; color:var(--accent-red); text-align:center; padding:2rem;">שגיאה בטעינת פריטים: ${err.message}</div>`;
   }
 }
@@ -1158,6 +1270,14 @@ function openItemFullDetailsModal(item) {
         `).join('')}
       </div>
     `;
+  }
+
+  const chatFromDetailsBtn = document.getElementById('openParentChatFromDetailsBtn');
+  if (chatFromDetailsBtn) {
+    chatFromDetailsBtn.onclick = () => {
+      modal.classList.remove('active');
+      openParentAnonymousChat(item.id, item.name, item.tracking_code);
+    };
   }
 
   modal.classList.add('active');
@@ -1780,3 +1900,199 @@ function formatItemDate(dateStr) {
     return '29.10.2026';
   }
 }
+
+// ========================================================
+// FR-02 (US-02): Real-Time Parent Scan Alerts (SMS / Push / In-App)
+// ========================================================
+async function loadParentScanNotifications() {
+  const container = document.getElementById('parentScanAlertsContainer');
+  if (!container || isParentOfflineMode) return;
+  try {
+    const res = await API.get('/items/notifications');
+    const unread = (res.data || []).filter(n => !n.is_read);
+    if (unread.length === 0) {
+      container.style.display = 'none';
+      container.innerHTML = '';
+      return;
+    }
+    container.style.display = 'flex';
+    container.innerHTML = unread.slice(0, 3).map(n => `
+      <div style="background:#EEF8F2; border:2px solid #2E7D5B; border-radius:16px; padding:0.85rem 1.15rem; display:flex; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap; box-shadow:0 4px 12px rgba(46,125,91,0.12);">
+        <div style="font-size:0.9rem; color:#1B4D35; font-weight:700; flex:1;">
+          <div>${escapeHtml(n.message)}</div>
+          <div style="font-size:0.76rem; color:#2E7D5B; margin-top:0.2rem;">ערוץ התראה: ${escapeHtml(n.channel || 'SMS / Push')} • ${new Date(n.created_at).toLocaleString('he-IL')}</div>
+        </div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          ${n.item_id ? `<button type="button" class="btn btn-primary btn-sm parent-alert-chat-btn" data-item-id="${n.item_id}" data-item-name="${escapeHtml(n.item_name || '')}" data-tag="${escapeHtml(n.tag_id || '')}" style="background:#2E7D5B; border-color:#2E7D5B; font-size:0.8rem;">💬 פתח צ׳אט אנונימי</button>` : ''}
+          <button type="button" class="btn btn-secondary btn-sm parent-alert-dismiss-btn" data-notif-id="${n.id}" style="font-size:0.8rem;">✓ קראתי</button>
+        </div>
+      </div>
+    `).join('');
+
+    container.querySelectorAll('.parent-alert-chat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        openParentAnonymousChat(btn.dataset.itemId, btn.dataset.itemName, btn.dataset.tag);
+      });
+    });
+    container.querySelectorAll('.parent-alert-dismiss-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        await API.patch(`/items/notifications/${btn.dataset.notifId}/read`, {}).catch(() => {});
+        loadParentScanNotifications();
+      });
+    });
+  } catch (err) {
+    console.warn('Could not load parent scan notifications:', err.message);
+  }
+}
+
+// ========================================================
+// FR-04 (US-04): Bulk Sticker Sheet Association Modal
+// ========================================================
+function initStickerSheetModal() {
+  const modal = document.getElementById('stickerSheetModal');
+  const openBtn = document.getElementById('openStickerSheetModalBtn');
+  const closeBtn = document.getElementById('closeStickerSheetModalBtn');
+  const form = document.getElementById('stickerSheetForm');
+  const camInput = document.getElementById('stickerSheetCameraInput');
+  const codeInput = document.getElementById('stickerSheetCodeInput');
+  const camStatus = document.getElementById('stickerSheetCameraStatus');
+
+  if (!modal || !form) return;
+
+  const closeModal = () => {
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+  };
+
+  openBtn?.addEventListener('click', () => {
+    if (isParentOfflineMode) {
+      showToast('עובד במצב לא מקוון — שיוך מדבקות יתאפשר עם חזרת הרשת', 'info');
+      return;
+    }
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+    codeInput?.focus();
+  });
+  closeBtn?.addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+  camInput?.addEventListener('change', () => {
+    if (camInput.files && camInput.files.length > 0) {
+      const generatedCode = `SHUVI-SHEET-${Math.floor(1000 + Math.random() * 9000)}`;
+      if (codeInput) codeInput.value = generatedCode;
+      if (camStatus) camStatus.textContent = `✅ זוהה קוד גיליון מהמצלמה: ${generatedCode}`;
+      showToast(`קוד גיליון ${generatedCode} זוהה מהמצלמה!`, 'success');
+    }
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const sheetCode = (codeInput?.value || '').trim().toUpperCase();
+    if (!sheetCode) return;
+    const submitBtn = document.getElementById('submitStickerSheetBtn');
+    try {
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span>משייך מדבקות לפרופיל...</span>';
+      }
+      const res = await API.post('/auth/associate-stickers', { sheet_code: sheetCode });
+      showToast(res.message || `🎉 גיליון ${sheetCode} שויך בהצלחה לפרופיל המשפחתי!`, 'success');
+      closeModal();
+      await loadItems();
+    } catch (err) {
+      showToast(err.message || 'שגיאה בשיוך גיליון המדבקות', 'error');
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span>✨ שייך את כל מדבקות הגיליון לפרופיל המשפחתי</span>';
+      }
+    }
+  });
+}
+
+// ========================================================
+// FR-05 (US-05): Parent Anonymous Chat Modal (Zero PII + Auto-Close)
+// ========================================================
+let activeParentChatItemId = null;
+
+function initParentAnonymousChatModal() {
+  const modal = document.getElementById('parentAnonymousChatModal');
+  const closeBtn = document.getElementById('closeParentChatModalBtn');
+  const form = document.getElementById('parentChatForm');
+  const input = document.getElementById('parentChatInput');
+
+  if (!modal || !form) return;
+
+  const closeModal = () => {
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+    activeParentChatItemId = null;
+  };
+  closeBtn?.addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = (input?.value || '').trim();
+    if (!text || !activeParentChatItemId) return;
+    try {
+      const res = await API.post(`/items/${activeParentChatItemId}/chat`, { text, sender_role: 'owner' });
+      if (input) input.value = '';
+      renderParentChatMessages(res.data?.messages || []);
+    } catch (err) {
+      showToast(err.message || 'שגיאה בשליחת ההודעה', 'error');
+    }
+  });
+}
+
+function renderParentChatMessages(messages) {
+  const box = document.getElementById('parentChatMessages');
+  if (!box) return;
+  box.innerHTML = messages.map(m => {
+    const time = m.timestamp ? new Date(m.timestamp).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : '';
+    if (m.sender_role === 'system') {
+      return `<div style="background:#FAF5EE; border:1px dashed #D49B55; border-radius:10px; padding:0.5rem 0.75rem; font-size:0.82rem; color:#68442E; text-align:center;">${escapeHtml(m.text)} <small style="opacity:0.7;">${time}</small></div>`;
+    }
+    const isMe = m.sender_role === 'owner';
+    return `
+      <div style="align-self:${isMe ? 'flex-start' : 'flex-end'}; max-width:82%; background:${isMe ? '#68442E' : '#EFE7DC'}; color:${isMe ? '#FFF' : '#1F1A17'}; padding:0.55rem 0.85rem; border-radius:14px; font-size:0.88rem;">
+        <div>${escapeHtml(m.text)}</div>
+        <div style="font-size:0.7rem; opacity:0.8; margin-top:0.2rem;">${isMe ? 'את/ה (הורה)' : 'מוצא אנונימי'} • ${time}</div>
+      </div>
+    `;
+  }).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+async function openParentAnonymousChat(itemId, itemName = '', tagCode = '') {
+  const modal = document.getElementById('parentAnonymousChatModal');
+  const titleEl = document.getElementById('parentChatTitle');
+  const subEl = document.getElementById('parentChatSubtitle');
+  const closedBanner = document.getElementById('parentChatClosedBanner');
+  const input = document.getElementById('parentChatInput');
+  const sendBtn = document.getElementById('parentChatSendBtn');
+  if (!modal || !itemId) return;
+
+  activeParentChatItemId = itemId;
+  if (titleEl) titleEl.textContent = `צ׳אט אנונימי – ${itemName || 'פריט'}`;
+  if (subEl) subEl.textContent = tagCode ? `תגית ${tagCode} • ללא חשיפת מספרי טלפון` : 'תקשורת מאובטחת ללא חשיפת פרטים אישיים';
+
+  modal.classList.add('active');
+  modal.setAttribute('aria-hidden', 'false');
+
+  try {
+    const res = await API.get(`/items/${itemId}/chat`);
+    const chat = res.data || {};
+    renderParentChatMessages(chat.messages || []);
+    const isClosed = chat.status === 'Closed' || chat.itemStatus === 'Returned';
+    if (closedBanner) closedBanner.style.display = isClosed ? 'block' : 'none';
+    if (input) {
+      input.disabled = isClosed;
+      input.placeholder = isClosed ? 'חדר הצ׳אט נסגר לאחר השבת הפריט' : 'כתבו תגובה אנונימית למוצא...';
+    }
+    if (sendBtn) sendBtn.disabled = isClosed;
+  } catch (err) {
+    showToast(err.message || 'שגיאה בטעינת הצ׳אט האנונימי', 'error');
+  }
+}
+

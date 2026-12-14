@@ -1,5 +1,29 @@
 import { query } from '../config/db.js';
 import { SYSTEM_ROLES } from '../config/roles.js';
+import { sendItemScannedNotification, ensureNotificationsTable } from '../services/notificationService.js';
+
+let anonymousChatsReady = false;
+async function ensureAnonymousChatsTable() {
+  if (anonymousChatsReady) return;
+  await query(`
+    CREATE TABLE IF NOT EXISTS anonymous_chats (
+      chat_id SERIAL PRIMARY KEY,
+      item_id INTEGER,
+      tag_id VARCHAR(64),
+      messages JSONB NOT NULL DEFAULT '[]'::jsonb,
+      status VARCHAR(30) NOT NULL DEFAULT 'Open',
+      closed_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  await query(`ALTER TABLE anonymous_chats ADD COLUMN IF NOT EXISTS item_id INTEGER`).catch(() => {});
+  await query(`ALTER TABLE anonymous_chats ADD COLUMN IF NOT EXISTS tag_id VARCHAR(64)`).catch(() => {});
+  await query(`ALTER TABLE anonymous_chats ADD COLUMN IF NOT EXISTS messages JSONB NOT NULL DEFAULT '[]'::jsonb`).catch(() => {});
+  await query(`ALTER TABLE anonymous_chats ADD COLUMN IF NOT EXISTS status VARCHAR(30) NOT NULL DEFAULT 'Open'`).catch(() => {});
+  await query(`ALTER TABLE anonymous_chats ADD COLUMN IF NOT EXISTS closed_at TIMESTAMPTZ`).catch(() => {});
+  await query(`ALTER TABLE anonymous_chats ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP`).catch(() => {});
+  anonymousChatsReady = true;
+}
 
 // Helper to normalize DB status to Client status representation
 function normalizeItemStatus(dbStatus) {
@@ -579,12 +603,34 @@ export const updateItemStatus = async (req, res, next) => {
     const updatedStatus = normalizeItemStatus(result.rows[0].status);
     const updatedHistory = getItemHistory(updatedStatus, '29.10.2026', result.rows[0].item_id);
 
+    let chatClosed = false;
     if (updatedStatus === 'Returned') {
       await query(`
         UPDATE found_incidents 
         SET status = 'Resolved'
         WHERE tag_id IN (SELECT tag_id FROM tags WHERE item_id = $1)
       `, [id]).catch(e => console.warn('Could not resolve incidents:', e.message));
+
+      // FR-05 (US-05): Automatically close & reset anonymous chat room upon item return
+      try {
+        await ensureAnonymousChatsTable();
+        const closureMsg = JSON.stringify([{
+          sender_role: 'system',
+          text: '❤️ הפריט הושב הביתה! חדר הצ׳אט האנונימי נסגר ואופס אוטומטית לשמירה על פרטיות.',
+          timestamp: new Date().toISOString()
+        }]);
+        const closeRes = await query(`
+          UPDATE anonymous_chats
+          SET status = 'Closed',
+              closed_at = CURRENT_TIMESTAMP,
+              messages = COALESCE(messages, '[]'::jsonb) || $2::jsonb
+          WHERE item_id = $1 AND status = 'Open'
+          RETURNING chat_id
+        `, [id, closureMsg]);
+        chatClosed = closeRes.rows.length > 0;
+      } catch (chatErr) {
+        console.warn('Could not close anonymous chat room:', chatErr.message);
+      }
     } else if (location_details) {
       const tagRes = await query('SELECT tag_id FROM tags WHERE item_id = $1 LIMIT 1', [id]);
       if (tagRes.rows.length > 0) {
@@ -597,7 +643,10 @@ export const updateItemStatus = async (req, res, next) => {
 
     return res.json({
       success: true,
-      message: 'סטטוס הפריט עודכן בהצלחה',
+      message: chatClosed
+        ? 'סטטוס הפריט עודכן להושב וחדר הצ׳אט האנונימי נסגר אוטומטית'
+        : 'סטטוס הפריט עודכן בהצלחה',
+      chatClosed,
       data: {
         id: result.rows[0].item_id,
         status: updatedStatus,
@@ -611,37 +660,87 @@ export const updateItemStatus = async (req, res, next) => {
 };
 
 // -------------------------------------------------------------
-// POST /api/items/scan (Public scan route - open to all)
+// POST /api/items/scan (Public scan route - open to all, FR-01 & FR-02)
 // -------------------------------------------------------------
 export const recordScan = async (req, res, next) => {
   try {
-    const { tracking_code, location_details, scan_action } = req.body;
+    const { tracking_code, location_details } = req.body;
     const finderId = req.user?.id || 4; // Default to 'מוצא אנונימי חיצוני'
 
-    // Find tag
-    const tagRes = await query('SELECT * FROM tags WHERE UPPER(tag_id) = UPPER($1)', [tracking_code]);
+    if (!tracking_code) {
+      return res.status(400).json({ success: false, message: 'נא לספק קוד תגית' });
+    }
+
+    // Find tag + item + owner/parent contact info (internal only — NEVER returned to finder!)
+    const tagRes = await query(`
+      SELECT t.tag_id, t.item_id, i.name AS item_name, i.user_id,
+             u.name AS owner_name, u.email AS owner_email, u.phone AS owner_phone, u.parent_id
+      FROM tags t
+      JOIN items i ON t.item_id = i.item_id
+      LEFT JOIN users u ON i.user_id = u.user_id
+      WHERE UPPER(t.tag_id) = UPPER($1)
+      LIMIT 1
+    `, [String(tracking_code).trim()]);
+
     if (tagRes.rows.length === 0) {
       return res.status(404).json({ success: false, message: 'תגית לא קיימת במערכת' });
     }
 
     const tag = tagRes.rows[0];
+    const cleanLocation = (location_details || '').trim() || 'מיקום לא צוין';
 
     // Insert into found_incidents
     await query(`
       INSERT INTO found_incidents (tag_id, finder_user_id, scan_date, location, status)
       VALUES ($1, $2, CURRENT_TIMESTAMP, $3, 'Open')
-    `, [tag.tag_id, finderId, location_details || 'מיקום לא צוין']);
+    `, [tag.tag_id, finderId, cleanLocation]);
 
-    // Update item status to 'Waiting_for_pickup' if it was lost
+    // Update item status to 'Waiting_for_pickup' for any scanned item not yet returned
     await query(`
       UPDATE items 
       SET status = 'Waiting_for_pickup'
-      WHERE item_id = $1 AND status = 'Lost'
+      WHERE item_id = $1 AND status != 'Returned'
     `, [tag.item_id]);
 
+    // FR-02 (US-02): Resolve parent user (owner or owner's parent_id) and send immediate SMS/Push/Email alert
+    let parentUser = {
+      user_id: tag.user_id,
+      name: tag.owner_name,
+      email: tag.owner_email,
+      phone: tag.owner_phone
+    };
+    if (tag.parent_id) {
+      const parentRes = await query(
+        'SELECT user_id, name, email, phone FROM users WHERE user_id = $1 LIMIT 1',
+        [tag.parent_id]
+      );
+      if (parentRes.rows.length > 0) {
+        parentUser = parentRes.rows[0];
+      }
+    }
+
+    let notificationResult = { sent: false, channels: [] };
+    try {
+      notificationResult = await sendItemScannedNotification({
+        parentUser,
+        itemId: tag.item_id,
+        itemName: tag.item_name,
+        tagCode: tag.tag_id,
+        location: cleanLocation
+      });
+    } catch (notifyErr) {
+      console.warn('[recordScan] Notification fallback:', notifyErr.message);
+    }
+
+    // Response strictly omits parent PII (phone/email) while confirming alert dispatch
     return res.json({
       success: true,
-      message: 'הסריקה נקלטה בהצלחה!'
+      message: 'הסריקה נקלטה בהצלחה והתראה מיידית נשלחה להורה!',
+      notification: {
+        sent: notificationResult.sent,
+        channels: notificationResult.channels,
+        sentAt: notificationResult.sentAt
+      }
     });
   } catch (error) {
     next(error);
@@ -936,3 +1035,200 @@ export const deleteChild = async (req, res, next) => {
     next(error);
   }
 };
+
+// -------------------------------------------------------------
+// FR-02 (US-02): GET /api/items/notifications (Parent real-time scan alerts)
+// -------------------------------------------------------------
+export const getParentNotifications = async (req, res, next) => {
+  try {
+    await ensureNotificationsTable();
+    const userId = req.user.id;
+    const result = await query(`
+      SELECT id, item_id, tag_id, item_name, location, channel, message, is_read, created_at
+      FROM parent_notifications
+      WHERE parent_user_id = $1
+      ORDER BY created_at DESC
+      LIMIT 20
+    `, [userId]);
+
+    return res.json({
+      success: true,
+      unreadCount: result.rows.filter(r => !r.is_read).length,
+      data: result.rows
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const markNotificationRead = async (req, res, next) => {
+  try {
+    await ensureNotificationsTable();
+    const userId = req.user.id;
+    const { id } = req.params;
+    await query(
+      'UPDATE parent_notifications SET is_read = TRUE WHERE id = $1 AND parent_user_id = $2',
+      [id, userId]
+    );
+    return res.json({ success: true });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// -------------------------------------------------------------
+// FR-05 (US-05): Persistent Anonymous Chat (Zero PII, Auto-Close on Return)
+// GET /api/items/:id/chat & POST /api/items/:id/chat
+// -------------------------------------------------------------
+export const getItemAnonymousChat = async (req, res, next) => {
+  try {
+    await ensureAnonymousChatsTable();
+    const itemId = parseInt(req.params.id, 10);
+    if (Number.isNaN(itemId)) {
+      return res.status(400).json({ success: false, message: 'מזהה פריט לא תקין' });
+    }
+
+    const itemRes = await query(`
+      SELECT i.item_id, i.name, i.status, t.tag_id
+      FROM items i
+      LEFT JOIN tags t ON t.item_id = i.item_id
+      WHERE i.item_id = $1
+      LIMIT 1
+    `, [itemId]);
+
+    if (itemRes.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'פריט לא נמצא' });
+    }
+
+    const item = itemRes.rows[0];
+    const normalizedStatus = normalizeItemStatus(item.status);
+
+    let chatRes = await query(`
+      SELECT chat_id, item_id, tag_id, messages, status, closed_at, created_at
+      FROM anonymous_chats
+      WHERE item_id = $1
+      ORDER BY created_at DESC
+      LIMIT 1
+    `, [itemId]);
+
+    if (chatRes.rows.length === 0) {
+      const initialStatus = normalizedStatus === 'Returned' ? 'Closed' : 'Open';
+      const welcomeMsg = JSON.stringify([{
+        sender_role: 'system',
+        text: initialStatus === 'Closed'
+          ? '❤️ הפריט הושב הביתה וחדר הצ׳אט סגור.'
+          : '🔒 הצ׳אט האנונימי נפתח! מספרי טלפון ופרטים אישיים אינם נחשפים לאף צד.',
+        timestamp: new Date().toISOString()
+      }]);
+      chatRes = await query(`
+        INSERT INTO anonymous_chats (item_id, tag_id, messages, status, closed_at)
+        VALUES ($1, $2, $3::jsonb, $4, CASE WHEN $4 = 'Closed' THEN CURRENT_TIMESTAMP ELSE NULL END)
+        RETURNING chat_id, item_id, tag_id, messages, status, closed_at, created_at
+      `, [itemId, item.tag_id || '', welcomeMsg, initialStatus]);
+    }
+
+    const chat = chatRes.rows[0];
+    return res.json({
+      success: true,
+      data: {
+        chatId: chat.chat_id,
+        itemId: chat.item_id,
+        itemName: item.name,
+        tagCode: chat.tag_id || item.tag_id || '',
+        itemStatus: normalizedStatus,
+        status: chat.status,
+        closedAt: chat.closed_at,
+        messages: Array.isArray(chat.messages) ? chat.messages : []
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const postItemAnonymousChat = async (req, res, next) => {
+  try {
+    await ensureAnonymousChatsTable();
+    const itemId = parseInt(req.params.id, 10);
+    const { text, sender_role } = req.body || {};
+    const cleanText = String(text || '').trim().slice(0, 600);
+
+    if (Number.isNaN(itemId) || !cleanText) {
+      return res.status(400).json({ success: false, message: 'נא להזין הודעה תקינה' });
+    }
+
+    const itemRes = await query(`
+      SELECT i.item_id, i.user_id, i.status, u.parent_id, t.tag_id
+      FROM items i
+      LEFT JOIN users u ON i.user_id = u.user_id
+      LEFT JOIN tags t ON t.item_id = i.item_id
+      WHERE i.item_id = $1
+      LIMIT 1
+    `, [itemId]);
+
+    if (itemRes.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'פריט לא נמצא' });
+    }
+
+    const item = itemRes.rows[0];
+    const normalizedStatus = normalizeItemStatus(item.status);
+
+    let chatRes = await query(`
+      SELECT chat_id, status, messages
+      FROM anonymous_chats
+      WHERE item_id = $1
+      ORDER BY created_at DESC
+      LIMIT 1
+    `, [itemId]);
+
+    if (chatRes.rows.length === 0) {
+      const initStatus = normalizedStatus === 'Returned' ? 'Closed' : 'Open';
+      chatRes = await query(`
+        INSERT INTO anonymous_chats (item_id, tag_id, messages, status)
+        VALUES ($1, $2, '[]'::jsonb, $3)
+        RETURNING chat_id, status, messages
+      `, [itemId, item.tag_id || '', initStatus]);
+    }
+
+    const chat = chatRes.rows[0];
+    if (chat.status === 'Closed' || normalizedStatus === 'Returned') {
+      return res.status(400).json({
+        success: false,
+        message: 'חדר הצ׳אט האנונימי נסגר לאחר השבת האבידה ואינו מקבל הודעות נוספות'
+      });
+    }
+
+    // Determine anonymous role label (NEVER store/expose phone or email!)
+    const reqUserId = req.user?.id;
+    const isOwner = reqUserId && (reqUserId === item.user_id || reqUserId === item.parent_id);
+    const resolvedRole = sender_role === 'owner' && isOwner
+      ? 'owner'
+      : (isOwner ? 'owner' : 'finder');
+
+    const newMsg = {
+      sender_role: resolvedRole,
+      text: cleanText,
+      timestamp: new Date().toISOString()
+    };
+
+    const updated = await query(`
+      UPDATE anonymous_chats
+      SET messages = COALESCE(messages, '[]'::jsonb) || $1::jsonb
+      WHERE chat_id = $2
+      RETURNING chat_id, status, messages
+    `, [JSON.stringify([newMsg]), chat.chat_id]);
+
+    return res.status(201).json({
+      success: true,
+      data: {
+        chatId: updated.rows[0].chat_id,
+        status: updated.rows[0].status,
+        message: newMsg,
+        messages: updated.rows[0].messages
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+

@@ -61,6 +61,63 @@
           </button>
         </div>
       </div>
+
+      <!-- UC-04 & UC-08: Institutional Batch Scan Mode & Offline Sync Queue (Visible to Staff / Admin) -->
+      <div id="secretaryBatchScanSection" style="display:none; margin-top:1.5rem; background:#FFFDF9; border:2px solid #D49B55; border-radius:20px; padding:1.35rem 1.5rem; box-shadow:0 6px 20px rgba(104,68,46,0.08);">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+          <div>
+            <h3 style="margin:0; font-size:1.12rem; font-weight:900; color:#68442E; display:flex; align-items:center; gap:0.45rem;">
+              <span>📦 סריקה מרוכזת במחסן האבדות (מזכירות / אב בית)</span>
+            </h3>
+            <p style="margin:0.25rem 0 0; font-size:0.84rem; color:var(--text-muted);">
+              סריקה רציפה של ערימת אבדות לעדכון סטטוס "ממתין במזכירות" — כולל <strong>שרידות מקומית (Local Storage) וסנכרון אוטומטי (Bulk Sync)</strong> בעת נפילת Wi-Fi
+            </p>
+          </div>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+            <span id="batchNetworkStatusBadge" style="font-size:0.78rem; font-weight:800; padding:0.28rem 0.75rem; border-radius:999px; background:#E8F6F0; color:#1B5E3F; border:1px solid #2E7D5B;">
+              🟢 מחובר לענן
+            </span>
+            <button type="button" id="toggleSimulateOfflineBtn" class="btn btn-secondary btn-sm" style="font-size:0.78rem; padding:0.32rem 0.7rem;" title="מדמה נפילת רשת Wi-Fi מוסדית להדגמת UC-08">
+              🧪 הדמיית נפילת Wi-Fi
+            </button>
+          </div>
+        </div>
+
+        <!-- Offline Queue Banner (Shown when items are queued locally) -->
+        <div id="offlineQueueBanner" style="display:none; background:#FFF3CD; border:1.5px solid #D49B55; border-radius:12px; padding:0.7rem 1rem; margin-bottom:1rem; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap;">
+          <div style="font-size:0.86rem; font-weight:800; color:#68442E;">
+            📡 <span id="offlineQueueBannerText">סריקות שמורות מקומית – ממתין לסנכרון</span>
+          </div>
+          <button type="button" id="manualBulkSyncBtn" class="btn btn-primary btn-sm" style="background:#2E7D5B; border-color:#2E7D5B; font-size:0.8rem; padding:0.35rem 0.85rem;">
+            🔄 סנכרן עכשיו לענן (Bulk Sync)
+          </button>
+        </div>
+
+        <!-- Rapid Continuous Input Row -->
+        <div style="display:grid; grid-template-columns:1fr auto auto; gap:0.65rem; align-items:center; margin-bottom:1rem;">
+          <input type="text" id="batchTagCodeInput" class="form-input" placeholder="סרוק או הקלד קוד תגית ברצף (למשל: SHUVI-001) ולחץ Enter..." dir="ltr" style="text-transform:uppercase;">
+          <select id="batchLocationSelect" class="form-input" style="font-size:0.85rem; padding:0.55rem 0.75rem;">
+            <option value="מזכירות בית הספר">מזכירות בית הספר</option>
+            <option value="עמדת השומר בכניסה">עמדת השומר בכניסה</option>
+            <option value="מחסן אבדות (חדר אב בית)">מחסן אבדות (חדר אב בית)</option>
+          </select>
+          <button type="button" id="addBatchScanBtn" class="btn btn-primary btn-sm" style="white-space:nowrap;">
+            ➕ קלוט לסריקה
+          </button>
+        </div>
+
+        <!-- FR-06: Quick filter for the scanned lost-and-found pile -->
+        <div style="margin-bottom:0.65rem;">
+          <input type="text" id="batchFilterInput" class="form-input" placeholder="🔍 סינון ערימת האבדות לפי קוד תגית, מיקום או סטטוס..." style="font-size:0.84rem; padding:0.45rem 0.75rem;">
+        </div>
+
+        <!-- Batch Scan Log List -->
+        <div id="batchScanList" style="max-height:190px; overflow-y:auto; display:flex; flex-direction:column; gap:0.45rem; font-size:0.84rem;">
+          <div style="text-align:center; color:var(--text-muted); padding:0.65rem; background:#FAF5EE; border-radius:10px;">
+            טרם נסרקו פריטים בסשן הנוכחי — הקלד או סרוק קוד תגית ברצף
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- Scan History Section -->

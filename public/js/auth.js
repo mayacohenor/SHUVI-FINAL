@@ -39,8 +39,9 @@ document.addEventListener('DOMContentLoaded', () => {
   setupPasswordToggle(document.getElementById('toggleNewPasswordBtn'), document.getElementById('newPasswordInput'));
   setupPasswordToggle(document.getElementById('toggleConfirmPasswordBtn'), document.getElementById('confirmPasswordInput'));
 
-  // Initialize Forgot Password flow
+  // Initialize Forgot Password & Family Profile Registration flows
   initForgotPasswordFlow();
+  initFamilyRegisterFlow();
 
   // Handle standard login
   loginForm?.addEventListener('submit', async (e) => {
@@ -410,3 +411,89 @@ function initForgotPasswordFlow() {
     }, 500);
   });
 }
+
+// FR-03 (US-03): Parent Family Profile Self-Registration Modal Flow
+function initFamilyRegisterFlow() {
+  const modal = document.getElementById('familyRegisterModal');
+  const openBtn = document.getElementById('openFamilyRegisterModalBtn');
+  const closeBtn = document.getElementById('closeFamilyRegisterModalBtn');
+  const form = document.getElementById('familyRegisterForm');
+  const passInput = document.getElementById('regPassword');
+  const checklistEl = document.getElementById('regPasswordChecklist');
+  const submitBtn = document.getElementById('submitFamilyRegisterBtn');
+
+  if (!modal || !form) return;
+
+  const openModal = () => {
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+    document.getElementById('regFirstName')?.focus();
+  };
+
+  const closeModal = () => {
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+  };
+
+  openBtn?.addEventListener('click', openModal);
+  closeBtn?.addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeModal();
+  });
+
+  passInput?.addEventListener('input', () => {
+    updatePasswordChecklistUI(passInput.value, checklistEl);
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const first_name = document.getElementById('regFirstName')?.value.trim();
+    const last_name = document.getElementById('regLastName')?.value.trim();
+    const username = document.getElementById('regUsername')?.value.trim();
+    const phone = document.getElementById('regPhone')?.value.trim();
+    const email = document.getElementById('regEmail')?.value.trim();
+    const password = passInput?.value || '';
+    const child_name = document.getElementById('regChildName')?.value.trim();
+    const child_class = document.getElementById('regChildClass')?.value.trim();
+
+    const policy = checkPasswordPolicy(password);
+    if (!policy.isValid) {
+      showToast('הסיסמה חייבת להכיל לפחות 8 תווים, אותיות ומספרים', 'error');
+      passInput?.focus();
+      return;
+    }
+
+    try {
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span>יוצר פרופיל משפחתי...</span>';
+      }
+
+      const data = await API.post('/auth/register-family', {
+        first_name,
+        last_name,
+        username,
+        phone,
+        email,
+        password,
+        child_name,
+        child_class
+      });
+
+      AuthState.setToken(data.token);
+      AuthState.setUser(data.user);
+      showToast(data.message || 'הפרופיל המשפחתי נוצר בהצלחה!', 'success');
+
+      setTimeout(() => {
+        window.location.href = '/scans.html';
+      }, 450);
+    } catch (err) {
+      showToast(err.message || 'שגיאה בפתיחת הפרופיל המשפחתי', 'error');
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span>צור פרופיל משפחתי והתחבר 🚀</span>';
+      }
+    }
+  });
+}
+
