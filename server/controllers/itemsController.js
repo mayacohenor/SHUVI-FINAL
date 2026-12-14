@@ -1113,6 +1113,7 @@ export const getItemAnonymousChat = async (req, res, next) => {
 
     if (chatRes.rows.length === 0) {
       const initialStatus = normalizedStatus === 'Returned' ? 'Closed' : 'Open';
+      const closedAt = initialStatus === 'Closed' ? new Date() : null;
       const welcomeMsg = JSON.stringify([{
         sender_role: 'system',
         text: initialStatus === 'Closed'
@@ -1122,9 +1123,9 @@ export const getItemAnonymousChat = async (req, res, next) => {
       }]);
       chatRes = await query(`
         INSERT INTO anonymous_chats (item_id, tag_id, messages, status, closed_at)
-        VALUES ($1, $2, $3::jsonb, $4, CASE WHEN $4 = 'Closed' THEN CURRENT_TIMESTAMP ELSE NULL END)
+        VALUES ($1, $2, $3::jsonb, $4, $5)
         RETURNING chat_id, item_id, tag_id, messages, status, closed_at, created_at
-      `, [itemId, item.tag_id || '', welcomeMsg, initialStatus]);
+      `, [itemId, item.tag_id || '', welcomeMsg, initialStatus, closedAt]);
     }
 
     const chat = chatRes.rows[0];
