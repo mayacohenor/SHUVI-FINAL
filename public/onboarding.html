@@ -211,11 +211,20 @@
     <!-- Main Card -->
     <main class="onboarding-card">
 
-      <!-- Stepper Nodes -->
-      <nav class="stepper-bar">
-        <div class="step-node active" id="nodeStep1">1</div>
-        <div class="step-node" id="nodeStep2">2</div>
-        <div class="step-node" id="nodeStep3">3</div>
+      <!-- Stepper Nodes with Hebrew Labels -->
+      <nav class="stepper-bar" aria-label="שלבי ההצטרפות">
+        <div style="display:flex; flex-direction:column; align-items:center; gap:0.35rem; z-index:2;">
+          <div class="step-node active" id="nodeStep1">1</div>
+          <span style="font-size:0.74rem; font-weight:700; color:var(--primary);">אימות פרטים</span>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:center; gap:0.35rem; z-index:2;">
+          <div class="step-node" id="nodeStep2">2</div>
+          <span style="font-size:0.74rem; font-weight:700; color:var(--text-muted);">סריקת גיליון</span>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:center; gap:0.35rem; z-index:2;">
+          <div class="step-node" id="nodeStep3">3</div>
+          <span style="font-size:0.74rem; font-weight:700; color:var(--text-muted);">הציוד מוגן!</span>
+        </div>
       </nav>
 
       <!-- Loading / Verification State -->
@@ -232,9 +241,10 @@
         <p style="color:var(--text-muted); font-size:0.92rem; margin-bottom:1.5rem;">
           אל דאגה! תוכלו להזין כתובת אימייל או להתחבר רגיל כדי להמשיך בשיוך המדבקות:
         </p>
-        <div style="display:flex; flex-direction:column; gap:0.75rem; max-width:320px; margin:0 auto;">
-          <a href="login.html" class="btn btn-primary" style="justify-content:center;">מעבר למסך ההתחברות</a>
-          <button type="button" class="btn btn-secondary" id="retryDemoMagicBtn">כניסה מהירה לחשבון לדוגמה (Demo)</button>
+        <!-- Token Error / Direct Entry State -->
+        <div style="display:flex; flex-direction:column; gap:0.75rem; max-width:360px; margin:0 auto;">
+          <button type="button" class="btn-magic-primary" id="retryDemoMagicBtn">✨ הדמיית קישור קסם להורה (שירה כהן)</button>
+          <a href="login.html" class="btn btn-secondary" style="justify-content:center;">מעבר למסך ההתחברות הרגיל</a>
         </div>
       </section>
 
@@ -352,20 +362,23 @@
         </p>
 
         <!-- Activated Stickers Visual Badges -->
-        <div style="background:#FAF6F0; border:1.5px solid #E6D7C3; border-radius:18px; padding:1.25rem; margin-bottom:1.5rem; text-align:right;">
-          <h4 style="margin:0 0 0.75rem 0; color:var(--primary); font-size:0.95rem; font-weight:800; display:flex; align-items:center; gap:0.4rem;">
+        <div style="background:#FAF6F0; border:1.5px solid #E6D7C3; border-radius:18px; padding:1.25rem; margin-bottom:1.25rem; text-align:right;">
+          <h4 style="margin:0 0 0.45rem 0; color:var(--primary); font-size:0.98rem; font-weight:800; display:flex; align-items:center; gap:0.4rem;">
             <span>🏷️</span>
-            <span>10 המדבקות החכמות הפעילות בציוד:</span>
+            <span>10 המדבקות החכמות הפעילות במשפחה ("שגר ושכח"):</span>
           </h4>
+          <p style="font-size:0.82rem; color:#5A3C2F; background:#FFF8E6; border:1px solid #FAD390; border-radius:10px; padding:0.55rem 0.75rem; margin:0 0 0.9rem 0; line-height:1.45;">
+            <strong>איך המערכת יודעת מה כל פריט?</strong> לכל גיליון קוד-אב אחד המשוייך אוטומטית ל-10 מדבקות סדרתיות עם תוויות ברירת מחדל (בקבוק, מעיל, קלמר...). ניתן להדביק מיד בלי למלא דבר — או <strong>לערוך שם לכל מדבקה כאן למטה (אופציונלי)</strong>.
+          </p>
           <div class="stickers-grid" id="stickersBadgesGrid">
             <!-- Injected via JavaScript -->
           </div>
-          <p style="font-size:0.82rem; color:var(--text-muted); margin:0.5rem 0 0 0; text-align:center;">
+          <p style="font-size:0.82rem; color:var(--text-muted); margin:0.65rem 0 0 0; text-align:center;">
             💡 מהיום, בכל פעם שחפץ עם מדבקה זו ייסרק, תקבלו התראה מיידית וייפתח צ'אט אנונימי ובטוח להשבתו!
           </p>
         </div>
 
-        <a href="dashboard.html" class="btn-magic-primary" style="text-decoration:none;">
+        <a href="scans.html" class="btn-magic-primary" style="text-decoration:none;">
           <span>מעבר לאזור האישי שלי ("הפריטים שלי") 🧸</span>
         </a>
       </section>
@@ -379,7 +392,6 @@
 
   </div>
 
-  <script src="js/api.js"></script>
-  <script src="js/onboarding.js"></script>
+  <script type="module" src="js/onboarding.js"></script>
 </body>
 </html>

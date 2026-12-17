@@ -451,6 +451,26 @@ export const associateStickers = async (req, res, next) => {
       const defaultName = stickerNames[i - 1] || `חפץ אישי ${i}`;
 
       try {
+        // Idempotent check: if this sheet tag already exists for this user, reuse it instead of duplicating
+        const existingTag = await query(
+          `SELECT t.item_id, i.name, i.status, i.user_id
+           FROM tags t
+           JOIN items i ON t.item_id = i.item_id
+           WHERE t.tag_id = $1
+           LIMIT 1`,
+          [trackingCode]
+        );
+
+        if (existingTag.rows.length > 0 && Number(existingTag.rows[0].user_id) === Number(userId)) {
+          associatedItems.push({
+            id: existingTag.rows[0].item_id,
+            tracking_code: trackingCode,
+            name: existingTag.rows[0].name,
+            status: existingTag.rows[0].status
+          });
+          continue;
+        }
+
         const itemRes = await query(`
           INSERT INTO items (user_id, name, category, status, picture_url)
           VALUES ($1, $2, 'ציוד בית ספר', 'In possession', 'https://images.unsplash.com/photo-1544816155-12df9643f363?w=200')

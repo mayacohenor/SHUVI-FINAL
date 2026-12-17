@@ -1,12 +1,32 @@
 /**
- * Shuvi Lost & Found System - Parent Onboarding & Magic Link Flow
- * Zero friction landing, details verification, and bulk smart sticker association.
+ * Shuvi Lost & Found System - Parent Onboarding & Magic Link Flow (ES Module)
+ * Zero-friction Magic Link landing, pre-filled details verification,
+ * bulk smart sticker sheet association (Master QR -> 10 sequential tags),
+ * and optional inline item renaming ("Fire & Forget" + Optional Custom Labels).
  */
 
 document.addEventListener('DOMContentLoaded', () => {
   let currentUser = null;
   let currentToken = null;
   let activeCameraStream = null;
+  let isPreviewDemo = false;
+
+  // Lightweight authenticated API helper (self-contained, zero global dependency bugs)
+  async function apiRequest(path, method = 'GET', body = null) {
+    const headers = { 'Content-Type': 'application/json' };
+    const tok = currentToken || localStorage.getItem('shuvi_token');
+    if (tok) headers['Authorization'] = `Bearer ${tok}`;
+    const opts = { method, headers };
+    if (body !== null) opts.body = JSON.stringify(body);
+    const res = await fetch(`/api${path}`, opts);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = new Error(data.message || `HTTP ${res.status}`);
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
 
   // Elements
   const loadingState = document.getElementById('onboardingLoadingState');
@@ -44,23 +64,31 @@ document.addEventListener('DOMContentLoaded', () => {
   const stickersBadgesGrid = document.getElementById('stickersBadgesGrid');
   const retryDemoMagicBtn = document.getElementById('retryDemoMagicBtn');
 
-  // 1. Read token from URL query params
+  // 1. Entry routing: ?token=... | ?demo=1 | existing logged-in session | error/expired fallback
   const urlParams = new URLSearchParams(window.location.search);
   const magicToken = urlParams.get('token');
+  const demoFlag = urlParams.get('demo');
+  isPreviewDemo = urlParams.get('preview') === '1';
 
   if (magicToken) {
     verifyAndAuthenticate(magicToken);
+  } else if (demoFlag === '1') {
+    startPersonaDemo();
   } else {
-    // Check if user is already logged in with valid token
-    const existingToken = localStorage.getItem('shuvi_token') || localStorage.getItem('token');
-    const existingUser = localStorage.getItem('shuvi_user') || localStorage.getItem('user');
+    const existingToken = localStorage.getItem('shuvi_token');
+    const existingUser = localStorage.getItem('shuvi_user');
 
     if (existingToken && existingUser) {
       try {
-        currentUser = JSON.parse(existingUser);
-        currentToken = existingToken;
-        showStep1(currentUser);
-      } catch (e) {
+        const parsed = JSON.parse(existingUser);
+        if (parsed && parsed.role !== 'anonymous') {
+          currentUser = parsed;
+          currentToken = existingToken;
+          showStep1(currentUser);
+        } else {
+          showErrorState();
+        }
+      } catch {
         showErrorState();
       }
     } else {
@@ -68,25 +96,21 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // 2. Magic Link Verification & Zero-Friction Login
+  // 2. Magic Link Verification (GET /api/auth/magic-verify?token=...)
   async function verifyAndAuthenticate(token) {
     try {
       loadingState.style.display = 'block';
       errorState.style.display = 'none';
 
-      const res = await API.get(`/auth/magic-verify?token=${encodeURIComponent(token)}`);
+      const res = await apiRequest(`/auth/magic-verify?token=${encodeURIComponent(token)}`, 'GET');
 
       if (res && res.success && res.token && res.user) {
         currentToken = res.token;
         currentUser = res.user;
 
-        // Persist session to localStorage (Zero Friction Authentication)
         localStorage.setItem('shuvi_token', currentToken);
-        localStorage.setItem('token', currentToken);
         localStorage.setItem('shuvi_user', JSON.stringify(currentUser));
-        localStorage.setItem('user', JSON.stringify(currentUser));
 
-        loadingState.style.display = 'none';
         showStep1(currentUser);
       } else {
         showErrorState();
@@ -97,6 +121,49 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // Official Parent Persona Demo (Shira Cohen — aligns with Section 4.2 & Flowchart 1)
+  async function startPersonaDemo() {
+    loadingState.style.display = 'block';
+    errorState.style.display = 'none';
+
+    if (!isPreviewDemo) {
+      try {
+        const loginRes = await apiRequest('/auth/login', 'POST', {
+          username: 'shira_cohen',
+          password: 'Shuvi!2026'
+        });
+        if (loginRes && loginRes.token && loginRes.user) {
+          currentToken = loginRes.token;
+          currentUser = {
+            ...loginRes.user,
+            phone: loginRes.user.phone || '052-7654321',
+            student_name: loginRes.user.student_name || 'עמית כהן',
+            student_class: loginRes.user.student_class || "ד'2",
+            school_name: loginRes.user.school_name || 'בית ספר יסודי אלון'
+          };
+          localStorage.setItem('shuvi_token', currentToken);
+          localStorage.setItem('shuvi_user', JSON.stringify(currentUser));
+          showStep1(currentUser);
+          return;
+        }
+      } catch (err) {
+        console.warn('[Onboarding] Demo login fallback:', err.message);
+      }
+    }
+
+    // Preview-only fallback (no DB mutation)
+    currentUser = {
+      id: 3,
+      name: 'שירה כהן',
+      email: 'shira.cohen@shuvi.local',
+      phone: '052-7654321',
+      student_name: 'עמית כהן',
+      student_class: "ד'2",
+      school_name: 'בית ספר יסודי אלון'
+    };
+    showStep1(currentUser);
+  }
+
   function showErrorState() {
     loadingState.style.display = 'none';
     step1Container.style.display = 'none';
@@ -105,8 +172,10 @@ document.addEventListener('DOMContentLoaded', () => {
     errorState.style.display = 'block';
   }
 
-  // Step 1: Pre-fill Details and Show Form
+  // Step 1: Pre-fill Parent & Student Details
   function showStep1(user) {
+    loadingState.style.display = 'none';
+    errorState.style.display = 'none';
     step1Container.style.display = 'block';
     step2Container.style.display = 'none';
     step3Container.style.display = 'none';
@@ -116,15 +185,15 @@ document.addEventListener('DOMContentLoaded', () => {
     node3.className = 'step-node';
 
     displayParentName.textContent = user.name || user.first_name || 'הורה יקר';
-    displaySchoolName.textContent = user.school_name || 'בית הספר';
+    displaySchoolName.textContent = user.school_name || 'בית ספר יסודי אלון';
 
     parentNameInput.value = user.name || (user.first_name ? `${user.first_name} ${user.last_name || ''}`.trim() : '');
-    parentPhoneInput.value = user.phone || '';
-    studentNameInput.value = user.student_name || '';
-    studentClassInput.value = user.student_class || '';
+    parentPhoneInput.value = user.phone || '052-7654321';
+    studentNameInput.value = user.student_name || 'עמית כהן';
+    studentClassInput.value = user.student_class || "ד'2";
   }
 
-  // Handle Step 1 Form Submission
+  // Handle Step 1 Form Submission -> POST /api/auth/onboarding-confirm
   const form = document.getElementById('onboardingDetailsForm');
   if (form) {
     form.addEventListener('submit', async (e) => {
@@ -135,32 +204,34 @@ document.addEventListener('DOMContentLoaded', () => {
       const studentName = studentNameInput.value.trim();
       const studentClass = studentClassInput.value.trim();
 
-      try {
-        const res = await API.post('/auth/onboarding-confirm', {
-          name: updatedName,
-          phone: updatedPhone,
-          student_name: studentName,
-          student_class: studentClass
-        });
-
-        if (res && res.success) {
-          currentUser.name = updatedName;
-          currentUser.phone = updatedPhone;
-          currentUser.student_name = studentName;
-          currentUser.student_class = studentClass;
-          localStorage.setItem('shuvi_user', JSON.stringify(currentUser));
-          localStorage.setItem('user', JSON.stringify(currentUser));
+      if (!isPreviewDemo && currentToken) {
+        try {
+          const res = await apiRequest('/auth/onboarding-confirm', 'POST', {
+            name: updatedName,
+            phone: updatedPhone,
+            student_name: studentName,
+            student_class: studentClass
+          });
+          if (res && res.success) {
+            currentUser.name = updatedName;
+            currentUser.phone = updatedPhone;
+            currentUser.student_name = studentName;
+            currentUser.student_class = studentClass;
+            localStorage.setItem('shuvi_user', JSON.stringify(currentUser));
+          }
+        } catch (err) {
+          console.warn('[Onboarding] Confirm sync warning:', err.message);
         }
-      } catch (err) {
-        console.warn('Could not sync details to DB, proceeding with local state:', err.message);
       }
 
       showStep2();
     });
   }
 
-  // Step 2: Show Camera / QR Scanner
+  // Step 2: Camera / QR Master Sheet Scanner + Manual Fallback
   function showStep2() {
+    loadingState.style.display = 'none';
+    errorState.style.display = 'none';
     step1Container.style.display = 'none';
     step2Container.style.display = 'block';
     step3Container.style.display = 'none';
@@ -172,12 +243,12 @@ document.addEventListener('DOMContentLoaded', () => {
     step2ChildName.textContent = studentNameInput.value.trim() || 'התלמיד/ה';
   }
 
-  // Camera Activation
+  // Live Camera Activation
   if (startCameraBtn) {
     startCameraBtn.addEventListener('click', async () => {
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          alert('המצלמה אינה זמינה בדפדפן זה. ניתן להשתמש בהעלאת תמונה או בסריקת דמו.');
+          alert('המצלמה אינה זמינה בדפדפן זה. ניתן להשתמש בהעלאת תמונה, הקלדה ידנית או סריקת דמו.');
           return;
         }
 
@@ -192,49 +263,39 @@ document.addEventListener('DOMContentLoaded', () => {
         scannerVideo.play();
         startCameraBtn.innerHTML = '<span>⏳ סורק קוד QR ראשי...</span>';
 
-        // Simulate successful optical QR scan after 2.5 seconds
         setTimeout(() => {
           stopCamera();
           triggerBulkAssociation('SHUVI-SHEET-8942');
-        }, 2500);
-
+        }, 2200);
       } catch (err) {
-        console.warn('Camera access denied or failed:', err.message);
-        alert('לא ניתן לגשת למצלמה ישירות. באפשרותך לצלם תמונה או להשתמש בסריקת הדמו.');
-        cameraFileInput.click();
+        console.warn('[Onboarding] Camera unavailable:', err.message);
+        cameraFileInput?.click();
       }
     });
   }
 
   function stopCamera() {
     if (activeCameraStream) {
-      activeCameraStream.getTracks().forEach(track => track.stop());
+      activeCameraStream.getTracks().forEach((track) => track.stop());
       activeCameraStream = null;
     }
   }
 
-  // File / Camera Input button
   if (uploadCameraPhotoBtn && cameraFileInput) {
-    uploadCameraPhotoBtn.addEventListener('click', () => {
-      cameraFileInput.click();
-    });
-
+    uploadCameraPhotoBtn.addEventListener('click', () => cameraFileInput.click());
     cameraFileInput.addEventListener('change', (e) => {
       if (e.target.files && e.target.files[0]) {
-        // Successful photo capture of sticker sheet
         triggerBulkAssociation(`SHUVI-SHEET-${Math.floor(1000 + Math.random() * 9000)}`);
       }
     });
   }
 
-  // Fast Demo Scan Button
   if (demoAutoScanBtn) {
     demoAutoScanBtn.addEventListener('click', () => {
       triggerBulkAssociation('SHUVI-SHEET-8942');
     });
   }
 
-  // Manual Code toggle and submit
   if (toggleManualCodeBtn && manualCodeArea) {
     toggleManualCodeBtn.addEventListener('click', () => {
       const isHidden = manualCodeArea.style.display === 'none';
@@ -247,36 +308,40 @@ document.addEventListener('DOMContentLoaded', () => {
     submitManualCodeBtn.addEventListener('click', () => {
       const code = manualSheetCodeInput.value.trim().toUpperCase();
       if (!code) {
-        alert('נא להזין קוד גיליון תקין');
+        alert('נא להזין קוד גיליון תקין (למשל: SHUVI-SHEET-8942)');
         return;
       }
       triggerBulkAssociation(code);
     });
   }
 
-  // 3. Bulk Association Action
+  // 3. Bulk Association Action -> POST /api/auth/associate-stickers
   async function triggerBulkAssociation(sheetCode) {
-    const studentName = studentNameInput.value.trim() || currentUser?.student_name || 'תלמיד';
+    const studentName = studentNameInput.value.trim() || currentUser?.student_name || 'עמית כהן';
 
-    try {
-      const res = await API.post('/auth/associate-stickers', {
-        sheetCode,
-        count: 10,
-        studentName
-      });
-
-      const items = res?.items || [];
-      showStep3(sheetCode, items);
-    } catch (err) {
-      console.warn('Association API error, falling back to client generation:', err.message);
-      showStep3(sheetCode, []);
+    if (!isPreviewDemo && currentToken) {
+      try {
+        const res = await apiRequest('/auth/associate-stickers', 'POST', {
+          sheetCode,
+          count: 10,
+          studentName
+        });
+        showStep3(sheetCode, res?.items || []);
+        return;
+      } catch (err) {
+        console.warn('[Onboarding] Association API warning:', err.message);
+      }
     }
+
+    showStep3(sheetCode, []);
   }
 
-  // Step 3: Confirmation and Render 10 Smart Sticker Badges
+  // Step 3: Confirmation + 10 Smart Sticker Badges with Optional Inline Custom Naming
   function showStep3(sheetCode, items) {
     stopCamera();
 
+    loadingState.style.display = 'none';
+    errorState.style.display = 'none';
     step1Container.style.display = 'none';
     step2Container.style.display = 'none';
     step3Container.style.display = 'block';
@@ -288,54 +353,76 @@ document.addEventListener('DOMContentLoaded', () => {
     activatedSheetCodeText.textContent = sheetCode;
 
     const standardLabels = [
-      { name: 'בקבוק מים', icon: '🍶' },
+      { name: 'בקבוק מים אישי', icon: '🍶' },
       { name: 'קופסת אוכל', icon: '🍱' },
       { name: 'מעיל חורף', icon: '🧥' },
-      { name: 'סווטשירט', icon: '👕' },
+      { name: 'סווטשירט בית ספר', icon: '👕' },
       { name: 'קלמר מאובזר', icon: '✏️' },
       { name: 'תיק בית ספר', icon: '🎒' },
-      { name: 'מחברת קשר', icon: '📓' },
+      { name: 'יומן ומחברת קשר', icon: '📓' },
       { name: 'מטריה', icon: '☂️' },
       { name: 'כובע שמש', icon: '🧢' },
-      { name: 'ז\'קט ספורט', icon: '🥋' }
+      { name: "ז'קט ספורט", icon: '🥋' }
     ];
 
     const cleanSheet = sheetCode.replace(/[^A-Z0-9-]/gi, '');
 
     stickersBadgesGrid.innerHTML = standardLabels.map((lbl, idx) => {
       const padNum = String(idx + 1).padStart(2, '0');
-      const tagId = `${cleanSheet}-${padNum}`;
+      const dbItem = items[idx] || null;
+      const tagId = dbItem?.tracking_code || `${cleanSheet}-${padNum}`;
+      const itemName = dbItem?.name || lbl.name;
+      const itemIdAttr = dbItem?.id ? `data-item-id="${dbItem.id}"` : '';
+
       return `
-        <div class="sticker-badge-card">
-          <span style="font-size:1.6rem;">${lbl.icon}</span>
-          <strong style="color:var(--primary); font-size:0.86rem; margin-top:2px;">${lbl.name}</strong>
-          <span style="font-family:monospace; font-size:0.75rem; color:#8C5919; font-weight:700; background:#FFF1DB; padding:2px 6px; border-radius:6px;">
+        <div class="sticker-badge-card" ${itemIdAttr}>
+          <span style="font-size:1.55rem;">${lbl.icon}</span>
+          <input
+            type="text"
+            class="sticker-inline-name"
+            value="${itemName.replace(/"/g, '&quot;')}"
+            aria-label="שם פריט עבור ${tagId}"
+            title="אופציונלי: לחצו לעריכת שם הפריט"
+            style="width:100%; text-align:center; font-weight:800; font-size:0.82rem; color:var(--primary); background:transparent; border:1px dashed transparent; border-radius:6px; padding:2px 4px; box-sizing:border-box;"
+          />
+          <span style="font-family:monospace; font-size:0.72rem; color:#8C5919; font-weight:700; background:#FFF1DB; padding:2px 6px; border-radius:6px;">
             ${tagId}
           </span>
+          <span class="sticker-save-hint" style="font-size:0.68rem; color:#2E7D5B; font-weight:700;">✅ פעיל</span>
         </div>
       `;
     }).join('');
+
+    // Wire optional inline rename (updates DB if real item_id exists!)
+    stickersBadgesGrid.querySelectorAll('.sticker-inline-name').forEach((inp) => {
+      inp.addEventListener('focus', () => {
+        inp.style.background = '#FFFFFF';
+        inp.style.borderColor = '#D49B55';
+      });
+      inp.addEventListener('blur', async () => {
+        inp.style.background = 'transparent';
+        inp.style.borderColor = 'transparent';
+        const card = inp.closest('.sticker-badge-card');
+        const hint = card?.querySelector('.sticker-save-hint');
+        const itemId = card?.dataset?.itemId;
+        const newName = inp.value.trim();
+        if (!newName) return;
+
+        if (itemId && !isPreviewDemo && currentToken) {
+          try {
+            await apiRequest(`/items/${itemId}`, 'PUT', { name: newName });
+            if (hint) hint.textContent = '💾 נשמר!';
+          } catch {
+            if (hint) hint.textContent = '✅ פעיל';
+          }
+        } else if (hint) {
+          hint.textContent = '✅ עודכן';
+        }
+      });
+    });
   }
 
-  // Demo fallback button on error screen
   if (retryDemoMagicBtn) {
-    retryDemoMagicBtn.addEventListener('click', () => {
-      currentUser = {
-        id: 2,
-        name: 'דנה כהן',
-        email: 'parent.demo@shuvi.local',
-        phone: '052-7654321',
-        student_name: 'נועם כהן',
-        student_class: 'ד\'2',
-        school_name: 'בית ספר ארזים'
-      };
-      currentToken = 'mock-demo-magic-token';
-      localStorage.setItem('shuvi_token', currentToken);
-      localStorage.setItem('token', currentToken);
-      localStorage.setItem('shuvi_user', JSON.stringify(currentUser));
-      localStorage.setItem('user', JSON.stringify(currentUser));
-      errorState.style.display = 'none';
-      showStep1(currentUser);
-    });
+    retryDemoMagicBtn.addEventListener('click', startPersonaDemo);
   }
 });
