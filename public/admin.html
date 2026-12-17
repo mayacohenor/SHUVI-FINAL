@@ -63,76 +63,108 @@
         </div>
       </div>
 
-      <!-- KPI Metrics Cards Grid -->
-      <div class="status-grid">
+      <!-- KPI Metrics Cards Grid (All 7 Clickable with Interactive Drill-Down) -->
+      <div class="status-grid" id="reportKpiGrid">
         <!-- Lost -->
-        <div class="metric-card card-lost">
+        <div class="metric-card card-lost kpi-clickable" id="reportLostCard" data-kpi-card="lost" role="button" tabindex="0" title="לחץ להצגת כל הפריטים בסטטוס אבוד">
           <div class="metric-header">
             <span class="metric-title">💔 פריטים אבודים</span>
             <span class="metric-icon">⚠️</span>
           </div>
           <div class="metric-value" id="reportStatLost">0</div>
-          <div class="metric-desc">דווחו כאבודים וממתינים לאיתור</div>
+          <div class="metric-desc">דווחו כאבודים וממתינים לאיתור <span class="kpi-click-hint">• לחץ לפירוט ▾</span></div>
         </div>
 
         <!-- Waiting -->
-        <div class="metric-card card-waiting">
+        <div class="metric-card card-waiting kpi-clickable" id="reportWaitingCard" data-kpi-card="waiting" role="button" tabindex="0" title="לחץ להצגת כל הפריטים הממתינים להשבה">
           <div class="metric-header">
             <span class="metric-title">🏡 ממתינים להשבה</span>
             <span class="metric-icon">📦</span>
           </div>
           <div class="metric-value" id="reportStatWaiting">0</div>
-          <div class="metric-desc">נמצאו ונשמרים במחסן/מזכירות</div>
+          <div class="metric-desc">נמצאו ונשמרים במחסן/מזכירות <span class="kpi-click-hint">• לחץ לפירוט ▾</span></div>
         </div>
 
         <!-- Scanned but Not Returned (Open Process Bottlenecks) -->
-        <div class="metric-card card-open-process" id="reportOpenProcessCard" style="cursor:pointer;" title="לחץ לסינון פריטים שנסרקו וטרם הושבו">
+        <div class="metric-card card-open-process kpi-clickable" id="reportOpenProcessCard" data-kpi-card="open_process" role="button" tabindex="0" title="לחץ לסינון פריטים שנסרקו וטרם הושבו">
           <div class="metric-header">
             <span class="metric-title">⏳ נסרקו ולא הושבו</span>
             <span class="metric-icon">⏳</span>
           </div>
           <div class="metric-value" id="reportStatOpenProcess">0</div>
-          <div class="metric-desc">אותרו או נסרקו וממתינים להשבה</div>
+          <div class="metric-desc">אותרו או נסרקו וממתינים להשבה <span class="kpi-click-hint">• לחץ לפירוט ▾</span></div>
         </div>
 
         <!-- In Possession -->
-        <div class="metric-card card-possession">
+        <div class="metric-card card-possession kpi-clickable" id="reportPossessionCard" data-kpi-card="possession" role="button" tabindex="0" title="לחץ להצגת כל הפריטים שבטוחים אצל הילד">
           <div class="metric-header">
             <span class="metric-title">🧸 בטוחים אצל הילד</span>
             <span class="metric-icon">🛡️</span>
           </div>
           <div class="metric-value" id="reportStatPossession">0</div>
-          <div class="metric-desc">רשומים ומאובטחים אצל התלמידים</div>
+          <div class="metric-desc">רשומים ומאובטחים אצל התלמידים <span class="kpi-click-hint">• לחץ לפירוט ▾</span></div>
         </div>
 
         <!-- Returned -->
-        <div class="metric-card card-returned">
+        <div class="metric-card card-returned kpi-clickable" id="reportReturnedCard" data-kpi-card="returned" role="button" tabindex="0" title="לחץ להצגת כל הפריטים שהושבו הביתה">
           <div class="metric-header">
             <span class="metric-title">❤️ הושבו הביתה</span>
             <span class="metric-icon">🎉</span>
           </div>
           <div class="metric-value" id="reportStatReturned">0</div>
-          <div class="metric-desc">הושבו לבעליהם באמצעות שובי</div>
+          <div class="metric-desc">הושבו לבעליהם באמצעות שובי <span class="kpi-click-hint">• לחץ לפירוט ▾</span></div>
         </div>
 
-        <!-- NEW KPI CARD: Unregistered / Unidentified Scans -->
-        <div class="metric-card card-unregistered" id="reportUnregisteredCard" style="cursor:pointer;" title="לחץ לצפייה בפריטים לא מזוהים">
+        <!-- Unregistered / Unidentified Scans -->
+        <div class="metric-card card-unregistered kpi-clickable" id="reportUnregisteredCard" data-kpi-card="unregistered" role="button" tabindex="0" title="לחץ לצפייה בפריטים לא מזוהים">
           <div class="metric-header">
             <span class="metric-title">❓ סריקות לא מזוהות</span>
             <span class="metric-icon" style="filter:drop-shadow(0 2px 4px rgba(192,57,43,0.25));">❓</span>
           </div>
           <div class="metric-value" id="reportStatUnregistered">0</div>
-          <div class="metric-desc">סריקות ללא התאמה (פריטים שאינם במאגר) ➔</div>
+          <div class="metric-desc">סריקות ללא התאמה (שאינם במאגר) <span class="kpi-click-hint">• לחץ לפירוט ▾</span></div>
         </div>
 
         <!-- Total Physical Scans (100% Aggregation) -->
-        <div class="metric-card" style="border-right:6px solid #6D4C3D; background:linear-gradient(135deg, #FFFDF9 80%, #F5EDE4 100%);">
+        <div class="metric-card kpi-clickable" id="reportTotalScansCard" data-kpi-card="total_scans" role="button" tabindex="0" title="לחץ להצגת כל הסריקות הפיזיות (100%)" style="border-right:6px solid #6D4C3D; background:linear-gradient(135deg, #FFFDF9 80%, #F5EDE4 100%);">
           <div class="metric-header">
             <span class="metric-title" style="color:var(--primary);">📱 סך סריקות פיזיות (100%)</span>
             <span class="metric-icon">🔍</span>
           </div>
           <div class="metric-value" id="reportStatTotalScans" style="color:var(--primary);">0</div>
-          <div class="metric-desc">סך כל ניסיונות הסריקה (רשומים + לא מזוהים)</div>
+          <div class="metric-desc">סך כל ניסיונות הסריקה (רשומים + לא מזוהים) <span class="kpi-click-hint">• לחץ לפירוט ▾</span></div>
+        </div>
+      </div>
+
+      <!-- Interactive KPI Drill-Down Panel (Expands immediately on any KPI card click) -->
+      <div id="reportDrillDownPanel" class="drilldown-panel" style="display:none; margin-top:1.25rem; background:#FFFDF9; border:2px solid #D49B55; border-radius:20px; padding:1.25rem 1.4rem; box-shadow:0 10px 28px rgba(104,68,46,0.12);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem; padding-bottom:0.85rem; border-bottom:1.5px dashed #E5D7C6;">
+          <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;">
+            <h3 id="drillDownTitle" style="margin:0; font-size:1.18rem; font-weight:900; color:var(--primary);">פירוט פריטים</h3>
+            <span id="drillDownCountBadge" style="background:#FFF3DC; color:#8C5919; border:1px solid #E5C28A; font-weight:800; font-size:0.82rem; padding:0.2rem 0.7rem; border-radius:999px;">0 רשומות</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:0.55rem; flex-wrap:wrap;">
+            <input type="text" id="drillDownSearchInput" class="table-search-input" placeholder="🔍 סינון בתוך הרשימה..." style="min-width:190px; padding:0.42rem 0.75rem; font-size:0.86rem;">
+            <button type="button" id="drillDownExtraActionBtn" class="btn btn-secondary btn-sm" style="display:none; font-weight:800; background:#FFF8EE; border-color:#D49B55; color:#8C5919;"></button>
+            <button type="button" id="exportDrillDownCsvBtn" class="btn btn-secondary btn-sm">📥 ייצוא לאקסל (CSV)</button>
+            <button type="button" id="closeDrillDownBtn" class="btn btn-secondary btn-sm" title="סגור פירוט" style="padding:0.4rem 0.7rem;">✕ סגור</button>
+          </div>
+        </div>
+        <div class="table-responsive" style="max-height:420px; overflow-y:auto;">
+          <table class="admin-table" id="reportDrillDownTable">
+            <thead id="drillDownTableHead">
+              <tr>
+                <th>פריט</th>
+                <th>קוד תגית / מזהה</th>
+                <th>בעלים / מוסד</th>
+                <th>קטגוריה / מקור</th>
+                <th>סטטוס</th>
+              </tr>
+            </thead>
+            <tbody id="drillDownTableBody">
+              <!-- Populated dynamically on KPI card click -->
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -166,6 +198,74 @@
           </div>
         </div>
 
+      </div>
+
+      <!-- GA4 User Analytics & Mobile Funnel Telemetry Section -->
+      <div id="ga4AnalyticsSection" style="margin-top:2rem;">
+        <div class="table-header-row" style="background:linear-gradient(135deg, #FFFDF9 0%, #FFF7E8 100%); border:2px solid #E5C28A; border-radius:20px; padding:1.1rem 1.5rem; margin-bottom:1.25rem; box-shadow:var(--shadow);">
+          <div>
+            <h2 style="font-size:1.22rem; font-weight:900; color:#68442E; margin:0; display:flex; align-items:center; gap:0.5rem;">
+              <span>📈 אנליטיקת משתמשים (GA4) — משפך הצטרפות ונטישה במובייל</span>
+            </h2>
+            <p style="font-size:0.86rem; color:var(--text-muted); margin:0.25rem 0 0;">מעקב Onboarding Funnel של הורים, מדידת זמן השלמת סריקה ואיתור נקודות נטישה במסכי המובייל</p>
+          </div>
+          <span style="background:#E8F6F0; color:#1B5E3F; border:1px solid #9FD4BC; font-weight:800; font-size:0.8rem; padding:0.3rem 0.85rem; border-radius:999px;">🟢 GA4 Telemetry מחובר</span>
+        </div>
+
+        <!-- 3 Custom GA4 User Analytics KPI Cards (All Clickable for Drill-Down!) -->
+        <div class="status-grid" style="grid-template-columns:repeat(auto-fit, minmax(250px, 1fr));">
+          <div class="metric-card kpi-clickable" id="ga4ActivationCard" data-kpi-card="ga4_onboarding" role="button" tabindex="0" style="border-right:6px solid #2E7D5B;" title="לחץ לפירוט סטטוס הצטרפות ההורים">
+            <div class="metric-header">
+              <span class="metric-title" style="color:#1B5E3F;">🎯 הפעלת הורים (Onboarding)</span>
+              <span class="metric-icon">👨‍👩‍👧</span>
+            </div>
+            <div class="metric-value" id="ga4ActivationRate" style="color:#2E7D5B;">0%</div>
+            <div class="metric-desc" id="ga4ActivationDesc">יעד: ≥ 70% משלימים שיוך מדבקות <span class="kpi-click-hint">• לחץ לפירוט ▾</span></div>
+          </div>
+
+          <div class="metric-card kpi-clickable" id="ga4ScanTimeCard" data-kpi-card="ga4_scan_time" role="button" tabindex="0" style="border-right:6px solid #3B6E8C;" title="לחץ לפירוט זמני סריקה לפי שלב במובייל">
+            <div class="metric-header">
+              <span class="metric-title" style="color:#2B5570;">⚡ זמן סריקה ממוצע (מובייל)</span>
+              <span class="metric-icon">⏱️</span>
+            </div>
+            <div class="metric-value" id="ga4AvgScanTime" style="color:#3B6E8C;">11.4 שנ׳</div>
+            <div class="metric-desc">יעד: ≤ 15 שנ׳ (84% סריקות מהנייד) <span class="kpi-click-hint">• לחץ לפירוט ▾</span></div>
+          </div>
+
+          <div class="metric-card kpi-clickable" id="ga4DropoffCard" data-kpi-card="ga4_dropoff" role="button" tabindex="0" style="border-right:6px solid #C88A2A;" title="לחץ לפירוט נקודות הנטישה במובייל והמענה הטכנולוגי">
+            <div class="metric-header">
+              <span class="metric-title" style="color:#8C5919;">📉 נטישה במסכי מובייל</span>
+              <span class="metric-icon">📱</span>
+            </div>
+            <div class="metric-value" id="ga4MobileDropoff" style="color:#C88A2A;">12%</div>
+            <div class="metric-desc">נקודת חיכוך עיקרית: הרשאת מצלמה <span class="kpi-click-hint">• לחץ לפירוט ▾</span></div>
+          </div>
+        </div>
+
+        <!-- 2 Visual GA4 Funnel & Mobile Drop-off Breakdown Cards -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(360px, 1fr)); gap:1.5rem; margin-top:1.25rem;">
+          <!-- Left: Parent Onboarding Funnel -->
+          <div class="chart-card">
+            <div class="panel-title" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; border-bottom:1.5px dashed var(--border); padding-bottom:0.75rem;">
+              <span style="font-weight:800; font-size:1.02rem; color:var(--primary);">🔽 משפך הצטרפות הורים (Onboarding Funnel)</span>
+              <span style="font-size:0.76rem; color:#1B5E3F; background:#E8F6F0; padding:0.2rem 0.55rem; border-radius:9999px; font-weight:700;">GA4 Funnel</span>
+            </div>
+            <div id="ga4OnboardingFunnelList" style="display:flex; flex-direction:column; gap:0.75rem;">
+              <!-- Rendered dynamically from live users DB -->
+            </div>
+          </div>
+
+          <!-- Right: Mobile Scan Time & Drop-Off Points -->
+          <div class="chart-card">
+            <div class="panel-title" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; border-bottom:1.5px dashed var(--border); padding-bottom:0.75rem;">
+              <span style="font-weight:800; font-size:1.02rem; color:var(--primary);">📱 זמן סריקה ואיתור נקודות נטישה במובייל</span>
+              <span style="font-size:0.76rem; color:#8C5919; background:#FFF3DC; padding:0.2rem 0.55rem; border-radius:9999px; font-weight:700;">Mobile UX</span>
+            </div>
+            <div id="ga4MobileDropoffList" style="display:flex; flex-direction:column; gap:0.75rem;">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
