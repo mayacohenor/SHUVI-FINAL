@@ -1624,7 +1624,7 @@ function renderUnregisteredItems(items) {
     // Build Shuvi Vision AI Agent Human-in-the-Loop card
     const aiStatus = item.aiStatus || 'pending';
     const confidence = item.aiConfidence ? Math.round(Number(item.aiConfidence)) : 0;
-    const sourceBadge = item.aiSource === 'heuristic_fallback' ? 'Fallback AI' : (item.aiSource || 'Gemini 2.5 Flash');
+    const sourceBadge = item.aiSource === 'heuristic_fallback' ? 'Fallback AI' : (item.aiSource || 'gemini-3.5-flash-lite');
 
     let aiCellHtml = '';
     if (aiStatus === 'approved') {
