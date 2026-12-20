@@ -2,8 +2,8 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-const AI_TIMEOUT_MS = parseInt(process.env.AI_TIMEOUT_MS || '4000', 10);
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+const AI_TIMEOUT_MS = parseInt(process.env.AI_TIMEOUT_MS || '10000', 10);
 const CONFIDENCE_THRESHOLD = 0.75;
 
 const ALLOWED_CATEGORIES = [
