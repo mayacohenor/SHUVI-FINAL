@@ -199,20 +199,20 @@
 
     <!-- Primary Mode Switcher -->
     <div class="mode-tabs" role="tablist">
-      <button type="button" class="mode-tab active" id="tabBtnDemo" data-view="demo" role="tab" aria-selected="true">
-        <span>🎯 הדגמה חיה של רכיבי המערכת</span>
-        <span class="tab-badge">8 יכולות ליבה</span>
-      </button>
-      <button type="button" class="mode-tab" id="tabBtnGallery" data-view="gallery" role="tab" aria-selected="false">
+      <button type="button" class="mode-tab active" id="tabBtnGallery" data-view="gallery" role="tab" aria-selected="true">
         <span>🖼️ גלריית איורים, תרשימים ודוחות</span>
         <span class="tab-badge">28 תוצרים</span>
+      </button>
+      <button type="button" class="mode-tab" id="tabBtnDemo" data-view="demo" role="tab" aria-selected="false">
+        <span>🎯 הדגמה חיה של רכיבי המערכת</span>
+        <span class="tab-badge">8 יכולות ליבה</span>
       </button>
     </div>
 
     <!-- ============================================================ -->
     <!-- PANEL 1: EXECUTIVE LIVE SYSTEM SHOWCASE (AUDIENCE-FACING)    -->
     <!-- ============================================================ -->
-    <section id="viewDemo" class="view-panel active" aria-label="פורטל הדגמה חיה של המערכת">
+    <section id="viewDemo" class="view-panel" aria-label="פורטל הדגמה חיה של המערכת">
       <div class="demo-toolbar">
         <div class="demo-toolbar-top">
           <div>
@@ -432,7 +432,7 @@
     <!-- ============================================================ -->
     <!-- PANEL 2: FULL CLOUD MEDIA GALLERY (ALL 27 DELIVERABLES)      -->
     <!-- ============================================================ -->
-    <section id="viewGallery" class="view-panel" aria-label="גלריית איורים ותרשימים">
+    <section id="viewGallery" class="view-panel active" aria-label="גלריית איורים ותרשימים">
       <div class="grid">
         <a class="card" href="./Fig_4.1_Parent_Onboarding_Flow.png" target="_blank" rel="noopener">
           <div class="thumb-wrap"><img src="./Fig_4.1_Parent_Onboarding_Flow.png" alt="תרשים זרימה – הצטרפות הורה ללא חיכוך ושיוך מדבקות" loading="lazy"/></div>
@@ -735,7 +735,9 @@
         });
       });
 
-      if (window.location.hash === '#gallery') {
+      if (window.location.hash === '#demo') {
+        activateView('demo');
+      } else {
         activateView('gallery');
       }
 
