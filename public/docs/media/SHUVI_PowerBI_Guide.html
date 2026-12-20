@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHUVI — דוח Power BI, קובץ נתונים ומדריך חיבור</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: 'Segoe UI', Arial, sans-serif;
+      background: #FAF6F0; color: #3B281B; line-height: 1.65; padding: 24px 16px 60px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    .hero {
+      background: linear-gradient(135deg, #4A3222 0%, #68442E 100%);
+      color: #FFF; border-radius: 18px; padding: 28px 32px; margin-bottom: 24px;
+      box-shadow: 0 8px 24px rgba(74,50,34,0.16);
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 1.8rem; }
+    .hero p { margin: 0; color: #F5E6D3; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px;
+      border-radius: 10px; text-decoration: none; font-weight: 800; font-size: 0.95rem;
+    }
+    .btn-gold { background: #F2C811; color: #1B1A19; }
+    .btn-light { background: #FFF; color: #4A3222; }
+    .btn-outline { background: rgba(255,255,255,0.14); color: #FFF; border: 1px solid rgba(255,255,255,0.35); }
+    .card {
+      background: #FFF; border: 1px solid #E5D9CC; border-radius: 16px;
+      padding: 22px 26px; margin-bottom: 22px; box-shadow: 0 3px 12px rgba(74,50,34,0.06);
+    }
+    h2 { color: #4A3222; margin-top: 0; border-bottom: 2px solid #F2E7D9; padding-bottom: 8px; }
+    .report-img { width: 100%; border-radius: 12px; border: 1px solid #DDD0C2; display: block; }
+    pre {
+      background: #1E1E1E; color: #F8F8F2; padding: 16px; border-radius: 10px;
+      overflow-x: auto; direction: ltr; text-align: left; font-size: 0.88rem; line-height: 1.5;
+    }
+    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .step-box { background: #FAF6F0; border-radius: 12px; padding: 16px; border-right: 4px solid #D98A2B; }
+    .step-box h3 { margin: 0 0 6px; font-size: 1.05rem; color: #4A3222; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1>📊 דוח Power BI ובינה עסקית — מערכת שובי (SHUVI)</h1>
+      <p>חבילת BI מלאה להגשת פרויקט הגמר בטכניון: דוח ניהולי ויזואלי מנתוני אמת ב-Neon PostgreSQL, קובץ Dataset מוכן לטעינה ב-Power BI Desktop ונוסחאות DAX.</p>
+      <div class="btn-row">
+        <a class="btn btn-gold" href="SHUVI_PowerBI_Dataset.xlsx" download>📥 הורדת קובץ הנתונים ל-Power BI (.xlsx)</a>
+        <a class="btn btn-light" href="Fig_11.4_PowerBI_Executive_Report.png" target="_blank">🖼️ פתיחת דוח Power BI ברזולוציה מלאה</a>
+        <a class="btn btn-outline" href="index.html">← חזרה לגלריית הפרויקט</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>1. תצוגת דוח Power BI הניהולי (נתונים חיים מהענן)</h2>
+      <p>הדוח מבוסס על <strong>6 טבלאות מובנות</strong> שנשלפו ישירות ממסד הנתונים הפעיל ב-Neon PostgreSQL (כולל הפרוצדורה השמורה <code>sp_get_dashboard_kpis()</code>), ללא חשיפת פרטים אישיים מזהים (0 PII):</p>
+      <img class="report-img" src="Fig_11.4_PowerBI_Executive_Report.png" alt="SHUVI Power BI Executive Report" />
+    </div>
+
+    <div class="card">
+      <h2>2. שתי דרכים לפתיחה והצגה ב-Power BI Desktop (במעמד ההגשה)</h2>
+      <div class="steps">
+        <div class="step-box">
+          <h3>אפשרות א׳ (הכי מהירה — 2 קליקים): טעינת Excel</h3>
+          <p>1. הורידו את <strong>SHUVI_PowerBI_Dataset.xlsx</strong> מהכפתור הצהוב למעלה.<br/>
+          2. פתחו Power BI Desktop ➔ <strong>Get Data ➔ Excel Workbook</strong>.<br/>
+          3. סמנו את 6 הטבלאות (<code>tbl_items</code>, <code>tbl_found_incidents</code>, <code>tbl_unregistered_ai</code>, <code>tbl_schools</code>, <code>tbl_categories</code>, <code>tbl_kpi_summary</code>) ולחצו <strong>Load</strong>.</p>
+        </div>
+        <div class="step-box">
+          <h3>אפשרות ב׳ (חיבור ישיר לענן): Neon PostgreSQL</h3>
+          <p>1. ב-Power BI Desktop לחצו <strong>Get Data ➔ PostgreSQL database</strong>.<br/>
+          2. הזינו Server: <code>&lt;NEON_HOST&gt;</code>, Database: <code>neondb</code>, ובחרו מצב <strong>Import</strong> עם חיבור SSL.<br/>
+          3. טענו את הטבלאות <code>items</code>, <code>tags</code>, <code>found_incidents</code>, <code>unregistered_items</code>, <code>schools</code>.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. נוסחאות DAX מוכנות להעתקה ל-Power BI</h2>
+      <pre>Total Physical Scans =
+    COUNTROWS(tbl_found_incidents) + COUNTROWS(tbl_unregistered_ai)
+
+Unregistered Share % =
+    DIVIDE(COUNTROWS(tbl_unregistered_ai), [Total Physical Scans], 0)
+
+Open Bottleneck Items =
+    CALCULATE(COUNTROWS(tbl_items), tbl_items[סטטוס מערכת] IN {"Lost", "Waiting_for_pickup"})
+
+Recovery Rate % =
+    DIVIDE(
+        CALCULATE(COUNTROWS(tbl_items), tbl_items[סטטוס מערכת] = "Returned"),
+        CALCULATE(COUNTROWS(tbl_items), tbl_items[סטטוס מערכת] IN {"Lost", "Waiting_for_pickup", "Returned"}),
+        0
+    )
+
+AI High Confidence Matches =
+    CALCULATE(COUNTROWS(tbl_unregistered_ai), tbl_unregistered_ai[ביטחון AI (%)] >= 70)</pre>
+    </div>
+  </div>
+</body>
+</html>

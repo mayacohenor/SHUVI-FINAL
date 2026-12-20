@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHUVI — דוח תוצאות בדיקות אוטומטיות (Playwright E2E)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: 'Segoe UI', Arial, sans-serif;
+      background: #FAF6F0; color: #3B281B; padding: 26px 18px 60px; line-height: 1.55;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    .hero {
+      background: linear-gradient(135deg, #214E3A 0%, #2E7D5B 100%);
+      color: #FFF; border-radius: 18px; padding: 26px 30px; margin-bottom: 22px;
+      box-shadow: 0 8px 24px rgba(33,78,58,0.18);
+    }
+    .hero h1 { margin: 0 0 6px; font-size: 1.75rem; }
+    .hero p { margin: 0; color: #E2F5EC; }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; font-size: 0.9rem; }
+    .meta-pill { background: rgba(255,255,255,0.16); padding: 5px 12px; border-radius: 8px; }
+    .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .stat {
+      background: #FFF; border: 1px solid #E5D9CC; border-radius: 14px; padding: 16px 20px;
+      box-shadow: 0 2px 8px rgba(74,50,34,0.05);
+    }
+    .stat-label { font-size: 0.85rem; color: #7C614D; font-weight: 700; }
+    .stat-val { font-size: 2rem; font-weight: 800; color: #2D1E14; margin-top: 4px; }
+    .stat-val.ok { color: #2E7D5B; }
+    .stat-val.err { color: #C62828; }
+    .table-card {
+      background: #FFF; border: 1px solid #E5D9CC; border-radius: 16px;
+      padding: 20px 22px; box-shadow: 0 3px 12px rgba(74,50,34,0.06); overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    th { background: #4A3222; color: #FFF; padding: 12px 14px; text-align: right; font-size: 0.9rem; }
+    td { padding: 12px 14px; border-bottom: 1px solid #EFE6DC; font-size: 0.9rem; vertical-align: top; }
+    tr:nth-child(even) { background: #FCF9F5; }
+    .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-weight: 800; font-size: 0.82rem; white-space: nowrap; }
+    .badge.pass { background: #E3F6EC; color: #1E6B47; }
+    .badge.fail { background: #FDECEA; color: #C62828; }
+    .req-pill { background: #F5ECE2; color: #5E3C26; padding: 3px 9px; border-radius: 6px; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+    .back-btn {
+      display: inline-block; margin-top: 20px; background: #4A3222; color: #FFF;
+      padding: 10px 20px; border-radius: 10px; text-decoration: none; font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1>🧪 דוח בדיקות אוטומטיות מקצה לקצה — Playwright E2E (ללא Mocks)</h1>
+      <p>הרצה חיה ואמיתית מול שרת הענן Render ומסד הנתונים Neon PostgreSQL בדפדפן Chromium אמיתי.</p>
+      <div class="meta-row">
+        <span class="meta-pill">🌐 סביבת יעד: https://shuvi-1.onrender.com</span>
+        <span class="meta-pill">🕒 תאריך הרצה: 20/12/2026 21:22:06</span>
+        <span class="meta-pill">⚙️ מנוע: Playwright Python (Chromium)</span>
+      </div>
+    </div>
+
+    <div class="summary">
+      <div class="stat"><div class="stat-label">סה״כ תרחישי E2E</div><div class="stat-val">6</div></div>
+      <div class="stat"><div class="stat-label">עברו בהצלחה (PASS)</div><div class="stat-val ok">6 / 6 (100%)</div></div>
+      <div class="stat"><div class="stat-label">כשלונות (FAIL)</div><div class="stat-val ok">0</div></div>
+      <div class="stat"><div class="stat-label">זמן ריצה כולל</div><div class="stat-val">12.94s</div></div>
+    </div>
+
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>מזהה</th>
+            <th>תרחיש בדיקה</th>
+            <th>דרישה מאומתת</th>
+            <th>פירוט תוצאות בזמן אמת</th>
+            <th>זמן</th>
+            <th>סטטוס</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+        <tr>
+          <td><strong>TC-01</strong></td>
+          <td>טעינת מסך כניסה וולידציית קלט בצד הלקוח</td>
+          <td><span class="req-pill">FR-01 / ולידציה</span></td>
+          <td>login.html נטען תקין + ולידציית צד-לקוח ב-scan.html חסמה קלט פגום לפני פנייה לשרת (0 בקשות שרת)</td>
+          <td>1.46s</td>
+          <td><span class="badge pass">✅ PASS</span></td>
+        </tr>
+        <tr>
+          <td><strong>TC-02</strong></td>
+          <td>כניסה אנונימית (JWT) ואכיפת הרשאות RBAC</td>
+          <td><span class="req-pill">FR-01 / NFR-02 / JWT</span></td>
+          <td>הנפקת Guest JWT תקינה + חסימת RBAC אמיתית (403 לאורח, 401 ללא טוקן)</td>
+          <td>0.24s</td>
+          <td><span class="badge pass">✅ PASS</span></td>
+        </tr>
+        <tr>
+          <td><strong>TC-03</strong></td>
+          <td>התחברות הורה אמיתית ושליפת 'הפריטים שלי' (Output SP)</td>
+          <td><span class="req-pill">FR-03 / Output SP</span></td>
+          <td>התחברות אמיתית של שירה כהן (JWT) + שליפה באמצעות sp_get_items_by_scope (23 כרטיסי פריטים)</td>
+          <td>1.98s</td>
+          <td><span class="badge pass">✅ PASS</span></td>
+        </tr>
+        <tr>
+          <td><strong>TC-04</strong></td>
+          <td>אימות REST CRUD מלא ופרוצדורות קלט (Create/Read/Update/Delete)</td>
+          <td><span class="req-pill">REST CRUD / Input SP</span></td>
+          <td>CRUD מלא מאומת (POST→GET→PUT→PATCH→DELETE) + תגית SHUVI-108 נוצרה ונמחקה נקי</td>
+          <td>0.42s</td>
+          <td><span class="badge pass">✅ PASS</span></td>
+        </tr>
+        <tr>
+          <td><strong>TC-05</strong></td>
+          <td>סריקת תג ציבורית ללא חשיפת פרטים אישיים (0 PII)</td>
+          <td><span class="req-pill">FR-01 / FR-05 / NFR-02</span></td>
+          <td>סריקת SHUVI-001 הציגה 'מעיל שחור מידה 10' בממשק עם 0 חשיפת טלפון/מייל (Privacy-by-Design)</td>
+          <td>0.68s</td>
+          <td><span class="badge pass">✅ PASS</span></td>
+        </tr>
+        <tr>
+          <td><strong>TC-06</strong></td>
+          <td>דשבורד KPI (Output SP), Drill-Down אינטראקטיבי ואנליטיקת GA4</td>
+          <td><span class="req-pill">FR-07 / Output SP / BI</span></td>
+          <td>דשבורד מנהלים מאומת (sp_get_dashboard_kpis): 89 סריקות, Drill-Down מדויק (13/13 אבודים) + GA4 פעיל</td>
+          <td>8.16s</td>
+          <td><span class="badge pass">✅ PASS</span></td>
+        </tr>
+        </tbody>
+      </table>
+      <a class="back-btn" href="index.html">← חזרה לגלריית הפרויקט</a>
+    </div>
+  </div>
+</body>
+</html>
