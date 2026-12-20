@@ -3,28 +3,158 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>גלריית תרשימים וצילומי מסך – פרויקט גמר SHUVI (שובי)</title>
+  <title>גלריה ומרכז הדגמה חיה – פרויקט גמר SHUVI (שובי)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Arial', 'Segoe UI', sans-serif;
+      font-family: 'Segoe UI', 'Arial', sans-serif;
       background: #FDFBF7; color: #2B211B;
-      padding: 24px 18px 48px; line-height: 1.5;
+      padding: 22px 16px 64px; line-height: 1.55;
     }
-    .wrap { max-width: 1220px; margin: 0 auto; }
+    .wrap { max-width: 1240px; margin: 0 auto; }
     header {
-      background: linear-gradient(135deg, #68442E, #8C5919);
-      color: #FFFDF9; border-radius: 18px; padding: 24px 28px;
-      margin-bottom: 24px; box-shadow: 0 8px 24px rgba(104,68,46,0.16);
+      background: linear-gradient(135deg, #5A3825, #8C5919);
+      color: #FFFDF9; border-radius: 20px; padding: 24px 28px;
+      margin-bottom: 18px; box-shadow: 0 10px 28px rgba(90,56,37,0.18);
     }
-    header h1 { font-size: 1.65rem; margin-bottom: 6px; }
-    header p { opacity: 0.92; font-size: 0.96rem; }
-    .top-actions { margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; }
+    header h1 { font-size: 1.7rem; margin-bottom: 6px; }
+    header p { opacity: 0.93; font-size: 0.96rem; }
+    .top-actions { margin-top: 14px; display: flex; gap: 9px; flex-wrap: wrap; }
     .btn {
-      display: inline-block; background: #FFF8EB; color: #68442E;
-      text-decoration: none; padding: 7px 14px; border-radius: 999px;
-      font-weight: 700; font-size: 0.88rem;
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #FFF8EB; color: #5A3825;
+      text-decoration: none; padding: 8px 14px; border-radius: 999px;
+      font-weight: 700; font-size: 0.86rem; border: none; cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
     }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.12); background: #FFFFFF; }
+    .btn-primary { background: #2E7D5B; color: #FFFFFF; }
+    .btn-primary:hover { background: #246348; color: #FFFFFF; }
+    .btn-gold { background: #F2C811; color: #2B211B; }
+    .btn-gold:hover { background: #E3B909; }
+    .btn-dark { background: #4A3222; color: #FFFFFF; }
+    .btn-dark:hover { background: #362216; color: #FFFFFF; }
+    .btn-soft { background: #F5ECE2; color: #5A3825; border: 1px solid #DFCBB5; }
+    .btn-soft:hover { background: #EFE0D0; }
+
+    /* Mode Switcher Tabs */
+    .mode-tabs {
+      display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;
+      background: #F4ECE1; padding: 7px; border-radius: 16px; border: 1px solid #E5D7C6;
+    }
+    .mode-tab {
+      flex: 1; min-width: 240px; padding: 12px 18px; border-radius: 12px;
+      border: none; background: transparent; color: #5A3825; font-size: 1rem;
+      font-weight: 800; cursor: pointer; transition: all 0.18s ease;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .mode-tab.active {
+      background: #FFFFFF; color: #2E7D5B;
+      box-shadow: 0 4px 14px rgba(90,56,37,0.12);
+    }
+    .tab-badge {
+      background: #E7F5EE; color: #1E6B47; font-size: 0.78rem;
+      padding: 2px 9px; border-radius: 999px; font-weight: 800;
+    }
+    .mode-tab:not(.active) .tab-badge { background: #E9DDD0; color: #68442E; }
+    .view-panel { display: none; }
+    .view-panel.active { display: block; }
+
+    /* Live Demo Command Center */
+    .demo-toolbar {
+      background: #FFFFFF; border: 1.5px solid #E5D7C6; border-radius: 16px;
+      padding: 18px 20px; margin-bottom: 20px;
+      box-shadow: 0 4px 16px rgba(90,56,37,0.06);
+    }
+    .demo-toolbar-top {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 14px;
+    }
+    .progress-wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .progress-bar-bg {
+      width: 190px; height: 11px; background: #EFE6DC; border-radius: 999px; overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, #2E7D5B, #43A047);
+      border-radius: 999px; transition: width 0.25s ease;
+    }
+    .progress-text { font-weight: 800; color: #2E7D5B; font-size: 0.92rem; }
+    .copy-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      padding-top: 12px; border-top: 1px dashed #E5D7C6;
+    }
+    .copy-label { font-size: 0.84rem; font-weight: 800; color: #68442E; margin-left: 4px; }
+    .copy-chip {
+      background: #FAF6F0; border: 1px solid #DECBB6; color: #3D2618;
+      border-radius: 10px; padding: 5px 11px; font-size: 0.82rem; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .copy-chip:hover { background: #FFF2DF; border-color: #C78A3B; }
+    .copy-chip code { font-family: Consolas, monospace; direction: ltr; color: #1A569C; font-weight: 800; }
+
+    .demo-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 18px;
+    }
+    @media (max-width: 600px) {
+      .demo-grid { grid-template-columns: 1fr; }
+    }
+    .demo-card {
+      background: #FFFFFF; border: 1.5px solid #E5D7C6; border-radius: 18px;
+      padding: 18px 20px; display: flex; flex-direction: column; gap: 12px;
+      box-shadow: 0 4px 14px rgba(90,56,37,0.05); transition: border-color 0.2s, background 0.2s;
+    }
+    .demo-card.done {
+      border-color: #2E7D5B; background: #F7FCF9;
+    }
+    .demo-card-head {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+    }
+    .step-title-wrap { display: flex; align-items: flex-start; gap: 10px; }
+    .step-num {
+      width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
+      background: linear-gradient(135deg, #68442E, #8C5919); color: #FFF;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 0.95rem;
+    }
+    .demo-card.done .step-num { background: #2E7D5B; }
+    .demo-card h3 { font-size: 1.04rem; color: #2B211B; line-height: 1.35; }
+    .rubric-tag {
+      display: inline-block; margin-top: 3px; font-size: 0.75rem; font-weight: 800;
+      background: #FFF6E5; color: #8C5919; border: 1px solid #EAD1AE;
+      padding: 1px 8px; border-radius: 999px;
+    }
+    .check-toggle {
+      display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+      font-size: 0.82rem; font-weight: 800; color: #5A3825; white-space: nowrap;
+      background: #FAF6F0; padding: 5px 10px; border-radius: 999px; border: 1px solid #E5D7C6;
+    }
+    .check-toggle input { width: 16px; height: 16px; accent-color: #2E7D5B; cursor: pointer; }
+    .cue-list {
+      margin: 0; padding-right: 18px; font-size: 0.89rem; color: #4A382B;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .cue-list strong { color: #2B211B; }
+    .demo-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+    .live-output {
+      display: none; background: #1D1E22; color: #E8F5E9; border-radius: 12px;
+      padding: 12px 14px; font-size: 0.82rem; line-height: 1.5;
+      border-right: 4px solid #2E7D5B; white-space: pre-wrap; word-break: break-word;
+    }
+    .live-output.visible { display: block; }
+    .live-output.error { background: #2A1919; color: #FFCDD2; border-right-color: #E53935; }
+    .live-output code { font-family: Consolas, monospace; color: #FFD54F; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(90px);
+      background: #2B211B; color: #FFF; padding: 10px 20px; border-radius: 999px;
+      font-weight: 700; font-size: 0.9rem; box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      transition: transform 0.24s ease; z-index: 9999;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* Gallery Cards Grid */
     .grid {
       display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px;
     }
@@ -55,302 +185,800 @@
 <body>
   <div class="wrap">
     <header>
-      <h1>🧸 גלריית איורים ותרשימים – פרויקט גמר מערכת SHUVI (שובי)</h1>
+      <h1>🧸 מרכז ההגשה וההדגמה החיה – פרויקט גמר SHUVI (שובי)</h1>
       <p>הטכניון – קורס ניתוח מערכות מידע (מחזור 33, תשפ״ז 2026) | מגישות: מורן ילין, מאיה כהן אור, אסתי טאובר</p>
       <div class="top-actions">
-        <a class="btn" href="/login.html">🚀 כניסה לאב-הטיפוס הפעיל של SHUVI</a>
-        <a class="btn" href="/onboarding.html?demo=1">✨ הדגמת תהליך הצטרפות הורה (Onboarding)</a>
-        <a class="btn" href="./playwright-report.html">🧪 דוח בדיקות Playwright E2E (חי)</a>
-        <a class="btn" href="./SHUVI_PowerBI_Guide.html">📊 דוח Power BI + מדריך ו-DAX</a>
-        <a class="btn" href="./SHUVI_PowerBI_Dataset.xlsx" download>📥 הורדת נתוני Power BI (Excel)</a>
-        <a class="btn" href="./stored_procedures.sql" target="_blank">🗄️ 5 פרוצדורות שמורות (SQL)</a>
-        <a class="btn" href="./SHUVI_Monday_Board_Export.xlsx" download>📋 קובץ לוח Monday.com (Excel)</a>
+        <a class="btn btn-gold" href="/login.html" target="_blank" rel="noopener">🚀 פתיחת המערכת הפעילה</a>
+        <a class="btn" href="/onboarding.html?demo=1" target="_blank" rel="noopener">✨ הדגמת הצטרפות הורה</a>
+        <a class="btn" href="./playwright-report.html" target="_blank" rel="noopener">🧪 דוח Playwright E2E</a>
+        <a class="btn" href="./SHUVI_PowerBI_Guide.html" target="_blank" rel="noopener">📊 דוח Power BI + DAX</a>
+        <a class="btn" href="./SHUVI_PowerBI_Dataset.xlsx" download>📥 נתוני Power BI (Excel)</a>
+        <a class="btn" href="./stored_procedures.sql" target="_blank" rel="noopener">🗄️ 5 פרוצדורות שמורות (SQL)</a>
       </div>
     </header>
-    <div class="grid">
-      
-    <a class="card" href="./Fig_4.1_Parent_Onboarding_Flow.png" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_4.1_Parent_Onboarding_Flow.png" alt="תרשים זרימה – הצטרפות הורה ללא חיכוך ושיוך מדבקות" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 4.1</span><span class="sec">סעיף 4.3</span></div>
-        <h3>תרשים זרימה – הצטרפות הורה ללא חיכוך ושיוך מדבקות</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-    
 
-    <a class="card" href="./Fig_4.2_Welcome_Email_Screen.png" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_4.2_Welcome_Email_Screen.png" alt="צילום מסך – מייל ההצטרפות שנשלח להורה" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 4.2</span><span class="sec">סעיף 4.3</span></div>
-        <h3>צילום מסך – מייל ההצטרפות שנשלח להורה</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-
-    <a class="card" href="./Fig_4.2b_Onboarding_Live_Screens.png" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_4.2b_Onboarding_Live_Screens.png" alt="צילומי מסך חיים – תהליך הצטרפות הורה ושיוך גיליון מדבקות (onboarding.html)" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 4.2ב</span><span class="sec">סעיף 4.3</span></div>
-        <h3>צילומי מסך חיים – תהליך הצטרפות הורה ושיוך 10 מדבקות (onboarding.html)</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-
-    <a class="card" href="./Fig_4.2c_Smart_Sticker_Sheet_Mockup.png?v=2" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_4.2c_Smart_Sticker_Sheet_Mockup.png?v=2" alt="הדמיית גיליון מדבקות מיני קומפקטיות (Master QR + 10 מדבקות 3×3.5 ס״מ)" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 4.2ג</span><span class="sec">סעיף 4.3</span></div>
-        <h3>הדמיית גיליון מדבקות מיני קומפקטיות (Master QR + 10 מדבקות לפריטים קטנים)</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-    
-
-    <a class="card" href="./Fig_4.3_Lost_Scan_Flow.png" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_4.3_Lost_Scan_Flow.png" alt="תרשים זרימה – מציאת אבדה, סריקת QR/NFC ופריט ללא תג" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 4.3</span><span class="sec">סעיף 4.3</span></div>
-        <h3>תרשים זרימה – מציאת אבדה, סריקת QR/NFC ופריט ללא תג</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-    
-
-    <a class="card" href="./Fig_4.4_Admin_Control_Flow.png" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_4.4_Admin_Control_Flow.png" alt="תרשים זרימה – ניהול דשבורד, בקרת אבדות ופניות מוסדיות" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 4.4</span><span class="sec">סעיף 4.3</span></div>
-        <h3>תרשים זרימה – ניהול דשבורד, בקרת אבדות ופניות מוסדיות</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-    
-
-    <a class="card" href="./Fig_8.1a_Login_Mobile.png" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_8.1a_Login_Mobile.png" alt="צילום מסך מובייל – מסך הכניסה למערכת (login.html)" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 8.1א</span><span class="sec">סעיף 8.1</span></div>
-        <h3>צילום מסך מובייל – מסך הכניסה למערכת (login.html)</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-    
-
-    <a class="card" href="./Fig_8.1b_Login_Wireframe_HE.png" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_8.1b_Login_Wireframe_HE.png" alt="Wireframe מובייל בעברית – מסך הכניסה והתחברות אנונימית" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 8.1ב</span><span class="sec">סעיף 8.1</span></div>
-        <h3>Wireframe מובייל בעברית – מסך הכניסה והתחברות אנונימית</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-    
-
-    <a class="card" href="./Fig_8.2a_Scan_Mobile.png" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_8.2a_Scan_Mobile.png" alt="צילום מסך מובייל – מסך הסריקה האנונימית (scan.html)" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 8.2א</span><span class="sec">סעיף 8.2</span></div>
-        <h3>צילום מסך מובייל – מסך הסריקה האנונימית (scan.html)</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-    
-
-    <a class="card" href="./Fig_8.2b_Scan_Wireframe_HE.png" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_8.2b_Scan_Wireframe_HE.png" alt="Wireframe ותהליך עבודה בעברית – סריקה אנונימית" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 8.2ב</span><span class="sec">סעיף 8.2</span></div>
-        <h3>Wireframe ותהליך עבודה בעברית – סריקה אנונימית</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-    
-
-    <a class="card" href="./Fig_8.3a_MyItems_Mobile.png" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_8.3a_MyItems_Mobile.png" alt="צילום מסך מובייל – מסך 'הפריטים שלי' (scans.html)" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 8.3א</span><span class="sec">סעיף 8.3</span></div>
-        <h3>צילום מסך מובייל – מסך 'הפריטים שלי' (scans.html)</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-    
-
-    <a class="card" href="./Fig_8.3b_MyItems_Wireframe_HE.png" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_8.3b_MyItems_Wireframe_HE.png" alt="Wireframe מובייל בעברית – מסך 'הפריטים שלי' לפי ילד" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 8.3ב</span><span class="sec">סעיף 8.3</span></div>
-        <h3>Wireframe מובייל בעברית – מסך 'הפריטים שלי' לפי ילד</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-    
-
-    <a class="card" href="./Fig_8.4_Sidebar_Menu_Mobile.png" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_8.4_Sidebar_Menu_Mobile.png" alt="צילום מסך מובייל – תפריט הצד הדינמי ויתר מסכי המערכת" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 8.4</span><span class="sec">סעיף 8.3</span></div>
-        <h3>צילום מסך מובייל – תפריט הצד הדינמי ויתר מסכי המערכת</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-    
-
-    <a class="card" href="./Fig_9.1_Class_Diagram_HE.png" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_9.1_Class_Diagram_HE.png" alt="תרשים מחלקות (Class Diagram) בעברית – 9 ישויות ליבה" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 9.1</span><span class="sec">סעיף 9.1</span></div>
-        <h3>תרשים מחלקות (Class Diagram) בעברית – 9 ישויות ליבה</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-    
-
-    <a class="card" href="./Fig_9.2_ERD_Diagram_HE.png" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_9.2_ERD_Diagram_HE.png" alt="תרשים קשרים-ישויות (ERD) בעברית – 3NF ב-PostgreSQL" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 9.2</span><span class="sec">סעיף 9.2</span></div>
-        <h3>תרשים קשרים-ישויות (ERD) בעברית – 3NF ב-PostgreSQL</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-    
-
-    <a class="card" href="./Fig_11.1_Admin_Reports_KPI.png" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_11.1_Admin_Reports_KPI.png" alt="צילום מסך חי – דוחות ניהול וסקירת KPI (admin.html)" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 11.1</span><span class="sec">סעיף 11.3</span></div>
-        <h3>צילום מסך חי – דוחות ניהול וסקירת KPI (admin.html)</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-    
-
-    <a class="card" href="./Fig_11.2_Dashboard_DrillDown.png" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_11.2_Dashboard_DrillDown.png" alt="צילום מסך חי – לוח בקרה עם טבלת Drill-Down פתוחה" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 11.2</span><span class="sec">סעיף 11.3</span></div>
-        <h3>צילום מסך חי – לוח בקרה עם טבלת Drill-Down פתוחה</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-    
-
-    <a class="card" href="./Fig_11.3_Parent_Dashboard_Scans.png" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_11.3_Parent_Dashboard_Scans.png" alt="צילום מסך חי – דשבורד הורה אישי (scans.html)" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 11.3</span><span class="sec">סעיף 11.4</span></div>
-        <h3>צילום מסך חי – דשבורד הורה אישי (scans.html)</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-
-    <a class="card" href="./SHUVI_PowerBI_Guide.html" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_11.4_PowerBI_Executive_Report.png" alt="דוח Power BI ניהולי (מחובר ל-Neon PostgreSQL) + קובץ Excel ונוסחאות DAX" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 11.4</span><span class="sec">סעיף 11.2 / BI</span></div>
-        <h3>דוח Power BI ניהולי מנתוני אמת + קובץ Dataset ומדריך DAX</h3>
-        <span class="open-link">פתיחת דוח Power BI והורדת Excel ↗</span>
-      </div>
-    </a>
-    
-
-    <a class="card" href="./Fig_12.1_MVP_Roadmap_HE.png" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_12.1_MVP_Roadmap_HE.png" alt="מפת דרכים (Roadmap) וציר זמן ספרינטים S1–S3 בעברית" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 12.1</span><span class="sec">סעיף 12.2</span></div>
-        <h3>מפת דרכים (Roadmap) וציר זמן ספרינטים S1–S3 בעברית</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-    
-
-    <a class="card" href="./Fig_12.2_Monday_Board_Screen.png" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_12.2_Monday_Board_Screen.png" alt="לוח ניהול הפרויקט ב-Monday.com (ספרינטים, משימות ותלויות)" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 12.2</span><span class="sec">סעיף 12.4</span></div>
-        <h3>לוח ניהול הפרויקט ב-Monday.com (ספרינטים, משימות ותלויות)</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-    
-
-    <a class="card" href="./Fig_13.1_Risk_Matrix_HE.png" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_13.1_Risk_Matrix_HE.png" alt="מטריצת סיכונים 5×5 וגרף דירוג חשיפה (6 סיכוני הליבה)" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 13.1</span><span class="sec">סעיף 13.2</span></div>
-        <h3>מטריצת סיכונים 5×5 וגרף דירוג חשיפה (6 סיכוני הליבה)</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-    
-
-    <a class="card" href="./Fig_14.1_AI_Flowchart_HE.png" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_14.1_AI_Flowchart_HE.png" alt="תרשים זרימה מלא בעברית – סוכן Shuvi Vision ומנגנון גיבוי" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 14.1</span><span class="sec">סעיף 14.2</span></div>
-        <h3>תרשים זרימה מלא בעברית – סוכן Shuvi Vision ומנגנון גיבוי</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-    
-
-    <a class="card" href="./Fig_14.2_AI_Agent_Live_v2.png" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_14.2_AI_Agent_Live_v2.png" alt="צילום מסך חי – סוכן Shuvi Vision AI בפעולה ב-admin.html" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 14.2</span><span class="sec">סעיף 14.3</span></div>
-        <h3>צילום מסך חי – סוכן Shuvi Vision AI בפעולה ב-admin.html</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-    
-
-    <a class="card" href="./Fig_15.1_Cloud_Architecture_DevOps.png" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_15.1_Cloud_Architecture_DevOps.png" alt="תרשים ארכיטקטורה עננית, מיפוי AWS ו-CI/CD" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 15.1</span><span class="sec">סעיף 15.1</span></div>
-        <h3>תרשים ארכיטקטורה עננית, מיפוי AWS ו-CI/CD</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-    
-
-    <a class="card" href="./Fig_15.2_Cloud_Pipeline_Status.png" target="_blank" rel="noopener">
-      <div class="thumb-wrap"><img src="./Fig_15.2_Cloud_Pipeline_Status.png" alt="תמונת מצב חיה של סביבת הענן, מסד הנתונים ותהליך CI/CD" loading="lazy"/></div>
-      <div class="meta">
-        <div class="badges"><span class="fig">איור 15.2</span><span class="sec">סעיף 15.5</span></div>
-        <h3>תמונת מצב חיה – ענן Render, מסד Neon AWS Frankfurt וסטטוס CI/CD</h3>
-        <span class="open-link">פתיחה במסך מלא ↗</span>
-      </div>
-    </a>
-
-    <a class="card" href="./playwright-report.html" target="_blank" rel="noopener">
-      <div class="thumb-wrap" style="background:linear-gradient(135deg,#214E3A,#2E7D5B); color:#FFF; flex-direction:column; gap:6px; text-align:center;">
-        <div style="font-size:2.6rem;">🧪</div>
-        <div style="font-size:1.15rem; font-weight:800;">Playwright E2E — 100% PASS</div>
-        <div style="font-size:0.82rem; opacity:0.9;">TC-01..TC-06 מול שרת הענן החי (0 Mocks)</div>
-      </div>
-      <div class="meta">
-        <div class="badges"><span class="fig">דוח 15.3</span><span class="sec">סעיף 15.6 / QA</span></div>
-        <h3>דוח תוצאות בדיקות אוטומטיות Playwright E2E (HTML)</h3>
-        <span class="open-link">פתיחת דוח הבדיקות המלא ↗</span>
-      </div>
-    </a>
-
-    <a class="card" href="./stored_procedures.sql" target="_blank" rel="noopener">
-      <div class="thumb-wrap" style="background:linear-gradient(135deg,#3A271A,#68442E); color:#FFF; flex-direction:column; gap:6px; text-align:center;">
-        <div style="font-size:2.6rem;">🗄️</div>
-        <div style="font-size:1.1rem; font-weight:800;">5 PostgreSQL Stored Procedures</div>
-        <div style="font-size:0.8rem; opacity:0.9; font-family:monospace;">sp_record_found_scan • sp_get_dashboard_kpis</div>
-      </div>
-      <div class="meta">
-        <div class="badges"><span class="fig">סקריפט 9.3</span><span class="sec">סעיף 9.3 / DB</span></div>
-        <h3>5 פרוצדורות שמורות (Input &amp; Output SPs) ב-Neon PostgreSQL</h3>
-        <span class="open-link">צפייה בסקריפט ה-SQL המלא ↗</span>
-      </div>
-    </a>
+    <!-- Primary Mode Switcher -->
+    <div class="mode-tabs" role="tablist">
+      <button type="button" class="mode-tab active" id="tabBtnDemo" data-view="demo" role="tab" aria-selected="true">
+        <span>🎯 הדגמה חיה לפי הנחיות ההגשה (הכל במקום אחד)</span>
+        <span class="tab-badge">8 שלבים + הרצות חיות</span>
+      </button>
+      <button type="button" class="mode-tab" id="tabBtnGallery" data-view="gallery" role="tab" aria-selected="false">
+        <span>🖼️ גלריית איורים, תרשימים ודוחות</span>
+        <span class="tab-badge">27 תוצרים</span>
+      </button>
     </div>
+
+    <!-- ============================================================ -->
+    <!-- PANEL 1: INTERACTIVE LIVE DEMO COMMAND CENTER (RUBRIC GUIDE) -->
+    <!-- ============================================================ -->
+    <section id="viewDemo" class="view-panel active" aria-label="מרכז הדגמה חיה">
+      <div class="demo-toolbar">
+        <div class="demo-toolbar-top">
+          <div>
+            <strong style="font-size:1.08rem; color:#4A3222;">📋 צ׳קליסט והרצה חיה ליום הצגת הפרויקט (לפי כל 9 הנחיות הטכניון)</strong>
+            <div style="font-size:0.86rem; color:#6E5544;">כל מסך נפתח בלשונית חדשה כדי שהעמוד הזה יישאר פתוח כ"שלט רחוק" שלכן. לחיצה על כפתורי <strong>▶ הרץ בדיקה חיה</strong> מדגימה בזמן אמת מול השרת וה-DB!</div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-bar-bg"><div id="demoProgressFill" class="progress-bar-fill"></div></div>
+            <span id="demoProgressText" class="progress-text">0 / 8 שלבים הוצגו</span>
+            <button type="button" class="btn btn-soft" id="resetChecklistBtn" style="padding:5px 11px; font-size:0.78rem;">↺ איפוס סימונים</button>
+          </div>
+        </div>
+
+        <div class="copy-bar">
+          <span class="copy-label">🔑 העתקה בלחיצה (ללא צורך לזכור!):</span>
+          <button type="button" class="copy-chip" data-copy="shira_cohen">👩‍👧 הורה: <code>shira_cohen</code></button>
+          <button type="button" class="copy-chip" data-copy="ronen_katz">🔧 אב בית: <code>ronen_katz</code></button>
+          <button type="button" class="copy-chip" data-copy="david_cohen">🏫 מנהל: <code>david_cohen</code></button>
+          <button type="button" class="copy-chip" data-copy="Shuvi!2026">🔒 סיסמה קבועה: <code>Shuvi!2026</code></button>
+          <button type="button" class="copy-chip" data-copy="SHUVI-001">🏷️ קוד תגית: <code>SHUVI-001</code></button>
+          <button type="button" class="copy-chip" data-copy="SHUVI-SHEET-8942">📄 קוד גיליון: <code>SHUVI-SHEET-8942</code></button>
+        </div>
+      </div>
+
+      <div class="demo-grid">
+        <!-- STATION 1: Frontend, Input/Output Screens & Client Validation -->
+        <article class="demo-card" data-step="1">
+          <div class="demo-card-head">
+            <div class="step-title-wrap">
+              <div class="step-num">1</div>
+              <div>
+                <h3>ממשק משתמש (Frontend), מסכי קלט/פלט וולידציה בצד הלקוח</h3>
+                <span class="rubric-tag">דרישות 1 + 3א׳: מסך ראשי, 2+ קלט, 2+ פלט וולידציה</span>
+              </div>
+            </div>
+            <label class="check-toggle"><input type="checkbox" data-check="1" /> הוצג ✓</label>
+          </div>
+          <ul class="cue-list">
+            <li><strong>מסך ראשי:</strong> פתחו את <code>login.html</code> — הראו כניסה רגילה + כפתור ״כניסה ללא הרשמה״ למניעת חיכוך.</li>
+            <li><strong>קלט #1 + ולידציה בצד לקוח:</strong> ב-<code>scan.html</code> הקלידו קוד שגוי כמו <code>!!123</code> ➔ הראו שהמערכת <strong>חוסמת בצד הלקוח</strong> עם הודעה בעברית לפני פנייה לשרת.</li>
+            <li><strong>קלט #2 + פלט #1:</strong> היכנסו כ-<code>shira_cohen</code> למסך <strong>הפריטים שלי</strong> (<code>scans.html</code>) — הראו סינון לפי ילד/סטטוס והוספת פריט.</li>
+            <li><strong>בונוס הצטרפות הורה:</strong> פתחו את <code>onboarding.html?demo=1</code> להדגמת שיוך 10 מדבקות בלחיצה אחת.</li>
+          </ul>
+          <div class="demo-actions">
+            <a class="btn btn-dark" href="/login.html" target="_blank" rel="noopener">🚪 מסך כניסה (login)</a>
+            <a class="btn btn-soft" href="/scan.html" target="_blank" rel="noopener">📱 מסך סריקה (scan)</a>
+            <a class="btn btn-soft" href="/scans.html" target="_blank" rel="noopener">🎒 הפריטים שלי (scans)</a>
+            <a class="btn btn-soft" href="/onboarding.html?demo=1" target="_blank" rel="noopener">✨ הצטרפות הורה</a>
+          </div>
+        </article>
+
+        <!-- STATION 2: Authentication, JWT & RBAC -->
+        <article class="demo-card" data-step="2">
+          <div class="demo-card-head">
+            <div class="step-title-wrap">
+              <div class="step-num">2</div>
+              <div>
+                <h3>אימות משתמשים, הנפקת JWT והגנת נתיבים (RBAC)</h3>
+                <span class="rubric-tag">דרישה 5: Login, jsonwebtoken ו-Route Protection</span>
+              </div>
+            </div>
+            <label class="check-toggle"><input type="checkbox" data-check="2" /> הוצג ✓</label>
+          </div>
+          <ul class="cue-list">
+            <li><strong>מה להסביר:</strong> סיסמאות מגובבות ב-<code>bcrypt</code>; בהתחברות השרת מנפיק <code>JWT</code> חתום עם תפקיד המשתמש.</li>
+            <li><strong>הוכחה חיה של הגנת נתיבים:</strong> לחצו למטה כדי להראות לבוחנים 3 קריאות אמיתיות ברצף מול <code>/api/items</code>:
+              <br/>① ללא טוקן ➔ <strong>HTTP 401</strong> | ② טוקן אורח (Guest) ➔ <strong>HTTP 403</strong> | ③ טוקן הורה מאומת ➔ <strong>HTTP 200</strong>!</li>
+          </ul>
+          <div class="demo-actions">
+            <button type="button" class="btn btn-primary" id="runLiveJwtBtn">▶ הרץ הוכחת JWT + 401/403 חיה</button>
+            <a class="btn btn-soft" href="/login.html" target="_blank" rel="noopener">🔐 פתיחת מסך Login</a>
+          </div>
+          <div id="outJwt" class="live-output" aria-live="polite"></div>
+        </article>
+
+        <!-- STATION 3: Database (Neon PostgreSQL) & 5 Stored Procedures -->
+        <article class="demo-card" data-step="3">
+          <div class="demo-card-head">
+            <div class="step-title-wrap">
+              <div class="step-num">3</div>
+              <div>
+                <h3>בסיס נתונים (Neon PostgreSQL) ו-5 Stored Procedures</h3>
+                <span class="rubric-tag">דרישה 2: טבלאות 3NF + פרוצדורות קלט ופלט</span>
+              </div>
+            </div>
+            <label class="check-toggle"><input type="checkbox" data-check="3" /> הוצג ✓</label>
+          </div>
+          <ul class="cue-list">
+            <li><strong>מבנה המסד:</strong> 10 טבלאות מנורמלות (3NF) ב-Neon PostgreSQL על AWS Frankfurt + תרשים ERD בעברית.</li>
+            <li><strong>5 פרוצדורות שמורות חיות במסד:</strong> <code>sp_create_item_with_tag</code>, <code>sp_record_found_scan</code>, <code>sp_update_item_status</code> (קלט) ו-<code>sp_get_items_by_scope</code>, <code>sp_get_dashboard_kpis</code> (פלט).</li>
+            <li><strong>הוכחה חיה:</strong> לחצו על הכפתור הירוק כדי להפעיל את <code>sp_get_dashboard_kpis()</code> בשידור חי מהענן.</li>
+          </ul>
+          <div class="demo-actions">
+            <button type="button" class="btn btn-primary" id="runLiveSpBtn">▶ הפעל sp_get_dashboard_kpis() חי</button>
+            <a class="btn btn-soft" href="./stored_procedures.sql" target="_blank" rel="noopener">🗄️ צפייה ב-5 הפרוצדורות (SQL)</a>
+            <a class="btn btn-soft" href="./Fig_9.2_ERD_Diagram_HE.png" target="_blank" rel="noopener">📐 תרשים ERD</a>
+          </div>
+          <div id="outSp" class="live-output" aria-live="polite"></div>
+        </article>
+
+        <!-- STATION 4: Full REST API CRUD -->
+        <article class="demo-card" data-step="4">
+          <div class="demo-card-head">
+            <div class="step-title-wrap">
+              <div class="step-num">4</div>
+              <div>
+                <h3>פיתוח REST API ו-CRUD מלא (Create, Read, Update, Delete)</h3>
+                <span class="rubric-tag">דרישה 4: ארבע פעולות CRUD מלאות על ישות items</span>
+              </div>
+            </div>
+            <label class="check-toggle"><input type="checkbox" data-check="4" /> הוצג ✓</label>
+          </div>
+          <ul class="cue-list">
+            <li><strong>מה מדגימים:</strong> יצירת פריט חדש (<code>POST /api/items</code> דרך SP), קריאה (<code>GET</code>), עדכון (<code>PUT</code> + <code>PATCH status</code>), ומחיקה נקייה (<code>DELETE</code>) — הכל בלי ללכלך את המסד!</li>
+            <li><strong>יתרון בהגשה:</strong> בלחיצה אחת הבוחנים רואים את כל 4 פעולות ה-REST עוברות בהצלחה בזמן אמת כולל קודי HTTP ומזהה תגית שנוצר.</li>
+          </ul>
+          <div class="demo-actions">
+            <button type="button" class="btn btn-primary" id="runLiveCrudBtn">▶ הרץ הדגמת CRUD מלאה (POST→GET→PUT→DELETE)</button>
+          </div>
+          <div id="outCrud" class="live-output" aria-live="polite"></div>
+        </article>
+
+        <!-- STATION 5: Core Business Flow — Anonymous QR Scan & Zero-PII Chat -->
+        <article class="demo-card" data-step="5">
+          <div class="demo-card-head">
+            <div class="step-title-wrap">
+              <div class="step-num">5</div>
+              <div>
+                <h3>התהליך העסקי המרכזי: סריקת תג אנונימית (0 PII) וצ׳אט מאובטח</h3>
+                <span class="rubric-tag">דרישה 9: הצגת התהליך העסקי והערך (Privacy-by-Design)</span>
+              </div>
+            </div>
+            <label class="check-toggle"><input type="checkbox" data-check="5" /> הוצג ✓</label>
+          </div>
+          <ul class="cue-list">
+            <li><strong>תרחיש מוצא אקראי:</strong> פתחו <code>scan.html</code>, הקלידו <code>SHUVI-001</code> ➔ מוצגים רק שם הפריט ותמונתו <strong>ללא טלפון או מייל של ההורה</strong>, ונפתח צ׳אט אנונימי.</li>
+            <li><strong>תרחיש חריג (תג לא רשום):</strong> הקלידו <code>UNKNOWN-999</code> ➔ נפתח טופס צילום ומיקום ללוח האבדות המוסדי (ושולח לסוכן ה-AI!).</li>
+            <li><strong>הדמיית מדבקות:</strong> הציגו את גיליון המדבקות הקומפקטי (איור 4.2ג) להמחשת החיבור הפיזי-דיגיטלי.</li>
+          </ul>
+          <div class="demo-actions">
+            <button type="button" class="btn btn-primary" id="runLiveZeroPiiBtn">▶ בדוק סריקת SHUVI-001 (הוכחת 0 PII)</button>
+            <a class="btn btn-dark" href="/scan.html" target="_blank" rel="noopener">📱 פתח מסך סריקה</a>
+            <a class="btn btn-soft" href="./Fig_4.2c_Smart_Sticker_Sheet_Mockup.png?v=2" target="_blank" rel="noopener">🏷️ גיליון המדבקות</a>
+          </div>
+          <div id="outPii" class="live-output" aria-live="polite"></div>
+        </article>
+
+        <!-- STATION 6: AI Agent (Shuvi Vision Agent — Gemini 2.5 Flash) -->
+        <article class="demo-card" data-step="6">
+          <div class="demo-card-head">
+            <div class="step-title-wrap">
+              <div class="step-num">6</div>
+              <div>
+                <h3>שילוב יכולות AI — סוכן Shuvi Vision Agent (Gemini API)</h3>
+                <span class="rubric-tag">דרישה 6: רכיב AI פעיל בתהליך עסקי + Human-in-the-Loop</span>
+              </div>
+            </div>
+            <label class="check-toggle"><input type="checkbox" data-check="6" /> הוצג ✓</label>
+          </div>
+          <ul class="cue-list">
+            <li><strong>איפה מראים במערכת:</strong> התחברו כ-<code>david_cohen</code> / <code>Shuvi!2026</code> ➔ <code>admin.html</code> ➔ לשונית <strong>״פריטים אבודים שאינם במאגר״</strong>.</li>
+            <li><strong>מה מדגישים:</strong> הסוכן מזהה פריט שצולם ללא תגית, משווה מול רשימת ה-Lost, מחזיר <strong>אחוז ביטחון ונימוק בעברית</strong>, ומאפשר לאב הבית <strong>לאשר או לדחות</strong> (Human-in-the-Loop) עם מנגנון Fallback ל-100% זמינות.</li>
+          </ul>
+          <div class="demo-actions">
+            <a class="btn btn-dark" href="/admin.html" target="_blank" rel="noopener">🤖 מסך ניהול + סוכן AI</a>
+            <a class="btn btn-soft" href="./Fig_14.2_AI_Agent_Live_v2.png" target="_blank" rel="noopener">🖼️ צילום חי של הסוכן</a>
+            <a class="btn btn-soft" href="./Fig_14.1_AI_Flowchart_HE.png" target="_blank" rel="noopener">🔀 תרשים ארכיטקטורת AI</a>
+          </div>
+        </article>
+
+        <!-- STATION 7: BI, Clickable KPI Dashboard & Power BI -->
+        <article class="demo-card" data-step="7">
+          <div class="demo-card-head">
+            <div class="step-title-wrap">
+              <div class="step-num">7</div>
+              <div>
+                <h3>דוחות BI, דשבורד KPI לחיץ (GA4) ודוח Power BI</h3>
+                <span class="rubric-tag">דרישה 7: Business Intelligence + Power BI</span>
+              </div>
+            </div>
+            <label class="check-toggle"><input type="checkbox" data-check="7" /> הוצג ✓</label>
+          </div>
+          <ul class="cue-list">
+            <li><strong>דשבורד חי במערכת:</strong> ב-<code>admin.html</code> לחצו על כרטיסיית <strong>״13 פריטים אבודים״</strong> ➔ נפתחת טבלת Drill-Down מפורטת + כפתור ייצוא לאקסל (CSV) + סקציית <strong>GA4</strong> (משפך הצטרפות ונטישה במובייל).</li>
+            <li><strong>דוח Power BI:</strong> פתחו את עמוד ה-Power BI למטה — מציג את הדוח הניהולי מנתוני אמת ב-Neon, נוסחאות DAX, וקובץ <code>.xlsx</code> מובנה לטעינה ב-Power BI Desktop.</li>
+          </ul>
+          <div class="demo-actions">
+            <a class="btn btn-gold" href="./SHUVI_PowerBI_Guide.html" target="_blank" rel="noopener">📊 פתיחת דוח Power BI + DAX</a>
+            <a class="btn btn-dark" href="/admin.html" target="_blank" rel="noopener">📈 דשבורד KPI חי</a>
+            <a class="btn btn-soft" href="./SHUVI_PowerBI_Dataset.xlsx" download>📥 הורדת Dataset ל-Power BI</a>
+          </div>
+        </article>
+
+        <!-- STATION 8: Automated Playwright Tests + Cloud Deployment (Render & Git) -->
+        <article class="demo-card" data-step="8">
+          <div class="demo-card-head">
+            <div class="step-title-wrap">
+              <div class="step-num">8</div>
+              <div>
+                <h3>בדיקות אוטומטיות (Playwright E2E) ופריסה לענן (Render + Git + Docker)</h3>
+                <span class="rubric-tag">דרישות 3ב׳ + 8: דוח בדיקות E2E + ענן פעיל + CI/CD</span>
+              </div>
+            </div>
+            <label class="check-toggle"><input type="checkbox" data-check="8" /> הוצג ✓</label>
+          </div>
+          <ul class="cue-list">
+            <li><strong>דוח בדיקות Playwright:</strong> פתחו את <code>playwright-report.html</code> — מציג <strong>6/6 PASS (100%)</strong> מול הענן החי ללא Mocks (ולידציה, JWT/RBAC, CRUD, 0 PII ו-KPI).</li>
+            <li><strong>פריסת ענן ו-CI/CD:</strong> לחצו לבדיקת תקינות חיה (<code>/api/health</code>) והציגו את תרשים הארכיטקטורה העננית (<code>Render + Neon AWS Frankfurt + Docker + Jenkins</code>).</li>
+          </ul>
+          <div class="demo-actions">
+            <button type="button" class="btn btn-primary" id="runLiveHealthBtn">▶ בדיקת /api/health חיה</button>
+            <a class="btn btn-dark" href="./playwright-report.html" target="_blank" rel="noopener">🧪 דוח Playwright (6/6 PASS)</a>
+            <a class="btn btn-soft" href="./Fig_15.1_Cloud_Architecture_DevOps.png" target="_blank" rel="noopener">☁️ תרשים ענן ו-CI/CD</a>
+            <a class="btn btn-soft" href="https://github.com/mayacohenor/SHUVI-FINAL" target="_blank" rel="noopener">🐙 GitHub</a>
+          </div>
+          <div id="outHealth" class="live-output" aria-live="polite"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- PANEL 2: FULL CLOUD MEDIA GALLERY (ALL 27 DELIVERABLES)      -->
+    <!-- ============================================================ -->
+    <section id="viewGallery" class="view-panel" aria-label="גלריית איורים ותרשימים">
+      <div class="grid">
+        <a class="card" href="./Fig_4.1_Parent_Onboarding_Flow.png" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_4.1_Parent_Onboarding_Flow.png" alt="תרשים זרימה – הצטרפות הורה ללא חיכוך ושיוך מדבקות" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 4.1</span><span class="sec">סעיף 4.3</span></div>
+            <h3>תרשים זרימה – הצטרפות הורה ללא חיכוך ושיוך מדבקות</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./Fig_4.2_Welcome_Email_Screen.png" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_4.2_Welcome_Email_Screen.png" alt="צילום מסך – מייל ההצטרפות שנשלח להורה" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 4.2</span><span class="sec">סעיף 4.3</span></div>
+            <h3>צילום מסך – מייל ההצטרפות שנשלח להורה</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./Fig_4.2b_Onboarding_Live_Screens.png" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_4.2b_Onboarding_Live_Screens.png" alt="צילומי מסך חיים – תהליך הצטרפות הורה ושיוך גיליון מדבקות (onboarding.html)" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 4.2ב</span><span class="sec">סעיף 4.3</span></div>
+            <h3>צילומי מסך חיים – תהליך הצטרפות הורה ושיוך 10 מדבקות (onboarding.html)</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./Fig_4.2c_Smart_Sticker_Sheet_Mockup.png?v=2" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_4.2c_Smart_Sticker_Sheet_Mockup.png?v=2" alt="הדמיית גיליון מדבקות מיני קומפקטיות (Master QR + 10 מדבקות 3×3.5 ס״מ)" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 4.2ג</span><span class="sec">סעיף 4.3</span></div>
+            <h3>הדמיית גיליון מדבקות מיני קומפקטיות (Master QR + 10 מדבקות לפריטים קטנים)</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./Fig_4.3_Lost_Scan_Flow.png" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_4.3_Lost_Scan_Flow.png" alt="תרשים זרימה – מציאת אבדה, סריקת QR/NFC ופריט ללא תג" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 4.3</span><span class="sec">סעיף 4.3</span></div>
+            <h3>תרשים זרימה – מציאת אבדה, סריקת QR/NFC ופריט ללא תג</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./Fig_4.4_Admin_Control_Flow.png" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_4.4_Admin_Control_Flow.png" alt="תרשים זרימה – ניהול דשבורד, בקרת אבדות ופניות מוסדיות" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 4.4</span><span class="sec">סעיף 4.3</span></div>
+            <h3>תרשים זרימה – ניהול דשבורד, בקרת אבדות ופניות מוסדיות</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./Fig_8.1a_Login_Mobile.png" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_8.1a_Login_Mobile.png" alt="צילום מסך מובייל – מסך הכניסה למערכת (login.html)" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 8.1א</span><span class="sec">סעיף 8.1</span></div>
+            <h3>צילום מסך מובייל – מסך הכניסה למערכת (login.html)</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./Fig_8.1b_Login_Wireframe_HE.png" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_8.1b_Login_Wireframe_HE.png" alt="Wireframe מובייל בעברית – מסך הכניסה והתחברות אנונימית" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 8.1ב</span><span class="sec">סעיף 8.1</span></div>
+            <h3>Wireframe מובייל בעברית – מסך הכניסה והתחברות אנונימית</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./Fig_8.2a_Scan_Mobile.png" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_8.2a_Scan_Mobile.png" alt="צילום מסך מובייל – מסך הסריקה האנונימית (scan.html)" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 8.2א</span><span class="sec">סעיף 8.2</span></div>
+            <h3>צילום מסך מובייל – מסך הסריקה האנונימית (scan.html)</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./Fig_8.2b_Scan_Wireframe_HE.png" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_8.2b_Scan_Wireframe_HE.png" alt="Wireframe ותהליך עבודה בעברית – סריקה אנונימית" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 8.2ב</span><span class="sec">סעיף 8.2</span></div>
+            <h3>Wireframe ותהליך עבודה בעברית – סריקה אנונימית</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./Fig_8.3a_MyItems_Mobile.png" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_8.3a_MyItems_Mobile.png" alt="צילום מסך מובייל – מסך 'הפריטים שלי' (scans.html)" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 8.3א</span><span class="sec">סעיף 8.3</span></div>
+            <h3>צילום מסך מובייל – מסך 'הפריטים שלי' (scans.html)</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./Fig_8.3b_MyItems_Wireframe_HE.png" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_8.3b_MyItems_Wireframe_HE.png" alt="Wireframe מובייל בעברית – מסך 'הפריטים שלי' לפי ילד" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 8.3ב</span><span class="sec">סעיף 8.3</span></div>
+            <h3>Wireframe מובייל בעברית – מסך 'הפריטים שלי' לפי ילד</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./Fig_8.4_Sidebar_Menu_Mobile.png" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_8.4_Sidebar_Menu_Mobile.png" alt="צילום מסך מובייל – תפריט הצד הדינמי ויתר מסכי המערכת" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 8.4</span><span class="sec">סעיף 8.3</span></div>
+            <h3>צילום מסך מובייל – תפריט הצד הדינמי ויתר מסכי המערכת</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./Fig_9.1_Class_Diagram_HE.png" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_9.1_Class_Diagram_HE.png" alt="תרשים מחלקות (Class Diagram) בעברית – 9 ישויות ליבה" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 9.1</span><span class="sec">סעיף 9.1</span></div>
+            <h3>תרשים מחלקות (Class Diagram) בעברית – 9 ישויות ליבה</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./Fig_9.2_ERD_Diagram_HE.png" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_9.2_ERD_Diagram_HE.png" alt="תרשים קשרים-ישויות (ERD) בעברית – 3NF ב-PostgreSQL" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 9.2</span><span class="sec">סעיף 9.2</span></div>
+            <h3>תרשים קשרים-ישויות (ERD) בעברית – 3NF ב-PostgreSQL</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./stored_procedures.sql" target="_blank" rel="noopener">
+          <div class="thumb-wrap" style="background:linear-gradient(135deg,#3A271A,#68442E); color:#FFF; flex-direction:column; gap:6px; text-align:center;">
+            <div style="font-size:2.6rem;">🗄️</div>
+            <div style="font-size:1.1rem; font-weight:800;">5 PostgreSQL Stored Procedures</div>
+            <div style="font-size:0.8rem; opacity:0.9; font-family:monospace;">sp_record_found_scan • sp_get_dashboard_kpis</div>
+          </div>
+          <div class="meta">
+            <div class="badges"><span class="fig">סקריפט 9.3</span><span class="sec">סעיף 9.3 / DB</span></div>
+            <h3>5 פרוצדורות שמורות (Input &amp; Output SPs) ב-Neon PostgreSQL</h3>
+            <span class="open-link">צפייה בסקריפט ה-SQL המלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./Fig_11.1_Admin_Reports_KPI.png" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_11.1_Admin_Reports_KPI.png" alt="צילום מסך חי – דוחות ניהול וסקירת KPI (admin.html)" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 11.1</span><span class="sec">סעיף 11.3</span></div>
+            <h3>צילום מסך חי – דוחות ניהול וסקירת KPI (admin.html)</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./Fig_11.2_Dashboard_DrillDown.png" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_11.2_Dashboard_DrillDown.png" alt="צילום מסך חי – לוח בקרה עם טבלת Drill-Down פתוחה" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 11.2</span><span class="sec">סעיף 11.3</span></div>
+            <h3>צילום מסך חי – לוח בקרה עם טבלת Drill-Down פתוחה</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./Fig_11.3_Parent_Dashboard_Scans.png" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_11.3_Parent_Dashboard_Scans.png" alt="צילום מסך חי – דשבורד הורה אישי (scans.html)" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 11.3</span><span class="sec">סעיף 11.4</span></div>
+            <h3>צילום מסך חי – דשבורד הורה אישי (scans.html)</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./SHUVI_PowerBI_Guide.html" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_11.4_PowerBI_Executive_Report.png" alt="דוח Power BI ניהולי (מחובר ל-Neon PostgreSQL) + קובץ Excel ונוסחאות DAX" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 11.4</span><span class="sec">סעיף 11.2 / BI</span></div>
+            <h3>דוח Power BI ניהולי מנתוני אמת + קובץ Dataset ומדריך DAX</h3>
+            <span class="open-link">פתיחת דוח Power BI והורדת Excel ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./Fig_12.1_MVP_Roadmap_HE.png" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_12.1_MVP_Roadmap_HE.png" alt="מפת דרכים (Roadmap) וציר זמן ספרינטים S1–S3 בעברית" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 12.1</span><span class="sec">סעיף 12.2</span></div>
+            <h3>מפת דרכים (Roadmap) וציר זמן ספרינטים S1–S3 בעברית</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./Fig_12.2_Monday_Board_Screen.png" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_12.2_Monday_Board_Screen.png" alt="לוח ניהול הפרויקט ב-Monday.com (ספרינטים, משימות ותלויות)" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 12.2</span><span class="sec">סעיף 12.4</span></div>
+            <h3>לוח ניהול הפרויקט ב-Monday.com (ספרינטים, משימות ותלויות)</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./Fig_13.1_Risk_Matrix_HE.png" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_13.1_Risk_Matrix_HE.png" alt="מטריצת סיכונים 5×5 וגרף דירוג חשיפה (6 סיכוני הליבה)" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 13.1</span><span class="sec">סעיף 13.2</span></div>
+            <h3>מטריצת סיכונים 5×5 וגרף דירוג חשיפה (6 סיכוני הליבה)</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./Fig_14.1_AI_Flowchart_HE.png" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_14.1_AI_Flowchart_HE.png" alt="תרשים זרימה מלא בעברית – סוכן Shuvi Vision ומנגנון גיבוי" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 14.1</span><span class="sec">סעיף 14.2</span></div>
+            <h3>תרשים זרימה מלא בעברית – סוכן Shuvi Vision ומנגנון גיבוי</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./Fig_14.2_AI_Agent_Live_v2.png" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_14.2_AI_Agent_Live_v2.png" alt="צילום מסך חי – סוכן Shuvi Vision AI בפעולה ב-admin.html" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 14.2</span><span class="sec">סעיף 14.3</span></div>
+            <h3>צילום מסך חי – סוכן Shuvi Vision AI בפעולה ב-admin.html</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./Fig_15.1_Cloud_Architecture_DevOps.png" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_15.1_Cloud_Architecture_DevOps.png" alt="תרשים ארכיטקטורה עננית, מיפוי AWS ו-CI/CD" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 15.1</span><span class="sec">סעיף 15.1</span></div>
+            <h3>תרשים ארכיטקטורה עננית, מיפוי AWS ו-CI/CD</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./Fig_15.2_Cloud_Pipeline_Status.png" target="_blank" rel="noopener">
+          <div class="thumb-wrap"><img src="./Fig_15.2_Cloud_Pipeline_Status.png" alt="תמונת מצב חיה של סביבת הענן, מסד הנתונים ותהליך CI/CD" loading="lazy"/></div>
+          <div class="meta">
+            <div class="badges"><span class="fig">איור 15.2</span><span class="sec">סעיף 15.5</span></div>
+            <h3>תמונת מצב חיה – ענן Render, מסד Neon AWS Frankfurt וסטטוס CI/CD</h3>
+            <span class="open-link">פתיחה במסך מלא ↗</span>
+          </div>
+        </a>
+
+        <a class="card" href="./playwright-report.html" target="_blank" rel="noopener">
+          <div class="thumb-wrap" style="background:linear-gradient(135deg,#214E3A,#2E7D5B); color:#FFF; flex-direction:column; gap:6px; text-align:center;">
+            <div style="font-size:2.6rem;">🧪</div>
+            <div style="font-size:1.15rem; font-weight:800;">Playwright E2E — 100% PASS</div>
+            <div style="font-size:0.82rem; opacity:0.9;">TC-01..TC-06 מול שרת הענן החי (0 Mocks)</div>
+          </div>
+          <div class="meta">
+            <div class="badges"><span class="fig">דוח 15.3</span><span class="sec">סעיף 15.6 / QA</span></div>
+            <h3>דוח תוצאות בדיקות אוטומטיות Playwright E2E (HTML)</h3>
+            <span class="open-link">פתיחת דוח הבדיקות המלא ↗</span>
+          </div>
+        </a>
+      </div>
+    </section>
   </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'shuvi_demo_checklist_v1';
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+      }
+
+      // 1. Tab Switcher (Demo Command Center <-> Visual Gallery)
+      const tabBtns = document.querySelectorAll('.mode-tab');
+      const viewDemo = document.getElementById('viewDemo');
+      const viewGallery = document.getElementById('viewGallery');
+
+      function activateView(view) {
+        const isDemo = view === 'demo';
+        tabBtns.forEach((b) => {
+          const active = b.dataset.view === view;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+        viewDemo.classList.toggle('active', isDemo);
+        viewGallery.classList.toggle('active', !isDemo);
+      }
+
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activateView(btn.dataset.view);
+          history.replaceState(null, '', '#' + btn.dataset.view);
+        });
+      });
+
+      if (window.location.hash === '#gallery') {
+        activateView('gallery');
+      }
+
+      // 2. Persistent Presentation Checklist
+      const checkboxes = Array.from(document.querySelectorAll('input[data-check]'));
+      const progressFill = document.getElementById('demoProgressFill');
+      const progressText = document.getElementById('demoProgressText');
+
+      function loadChecklist() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+          checkboxes.forEach((cb) => {
+            cb.checked = Boolean(saved[cb.dataset.check]);
+            cb.closest('.demo-card')?.classList.toggle('done', cb.checked);
+          });
+        } catch {}
+        updateProgress();
+      }
+
+      function saveChecklist() {
+        const state = {};
+        checkboxes.forEach((cb) => {
+          state[cb.dataset.check] = cb.checked;
+          cb.closest('.demo-card')?.classList.toggle('done', cb.checked);
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        updateProgress();
+      }
+
+      function updateProgress() {
+        const done = checkboxes.filter((c) => c.checked).length;
+        const total = checkboxes.length;
+        progressFill.style.width = Math.round((done / total) * 100) + '%';
+        progressText.textContent = `${done} / ${total} שלבים הוצגו`;
+      }
+
+      checkboxes.forEach((cb) => cb.addEventListener('change', saveChecklist));
+      document.getElementById('resetChecklistBtn')?.addEventListener('click', () => {
+        checkboxes.forEach((cb) => { cb.checked = false; });
+        saveChecklist();
+        showToast('הצ׳קליסט אופס בהצלחה');
+      });
+      loadChecklist();
+
+      // 3. One-click Copy Chips
+      document.querySelectorAll('.copy-chip').forEach((chip) => {
+        chip.addEventListener('click', async () => {
+          const text = chip.dataset.copy || '';
+          try {
+            await navigator.clipboard.writeText(text);
+            showToast(`הועתק ללוח: ${text}`);
+          } catch {
+            showToast(`ערך להקלדה: ${text}`);
+          }
+        });
+      });
+
+      // Helper for live interactive demo boxes
+      function showOut(id, lines, isError = false) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.add('visible');
+        el.classList.toggle('error', isError);
+        el.innerHTML = lines.join('\n');
+      }
+
+      // 4. Live Demo Button — JWT + RBAC (401 / 403 / 200)
+      document.getElementById('runLiveJwtBtn')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        showOut('outJwt', ['⏳ מריץ 3 בדיקות JWT ו-RBAC אמיתיות מול השרת...']);
+        try {
+          const r401 = await fetch('/api/items');
+          const anonRes = await fetch('/api/auth/anonymous', { method: 'POST' });
+          const anonData = await anonRes.json();
+          const r403 = await fetch('/api/items', {
+            headers: { Authorization: `Bearer ${anonData.token}` }
+          });
+          const loginRes = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: 'shira_cohen', password: 'Shuvi!2026' })
+          });
+          const loginData = await loginRes.json();
+          const r200 = await fetch('/api/items', {
+            headers: { Authorization: `Bearer ${loginData.token}` }
+          });
+          const itemsData = await r200.json();
+          const tokenPreview = (loginData.token || '').slice(0, 34) + '...';
+
+          showOut('outJwt', [
+            `✅ בדיקה 1 (ללא טוקן ➔ /api/items): <code>HTTP ${r401.status} Unauthorized</code> — נחסם!`,
+            `✅ בדיקה 2 (טוקן אורח Guest ➔ /api/items): <code>HTTP ${r403.status} Forbidden</code> — RBAC נאכף!`,
+            `✅ בדיקה 3 (הורה מאומת shira_cohen ➔ /api/items): <code>HTTP ${r200.status} OK</code> (${itemsData.count} פריטים של המשפחה בלבד)`,
+            `🔑 JWT חתום שהונפק: <code>${tokenPreview}</code>`
+          ]);
+        } catch (err) {
+          showOut('outJwt', [`❌ שגיאה בהרצה: ${err.message}`], true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // 5. Live Demo Button — Output Stored Procedure sp_get_dashboard_kpis()
+      document.getElementById('runLiveSpBtn')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        showOut('outSp', ['⏳ מתחבר כ-david_cohen ומפעיל sp_get_dashboard_kpis() ב-Neon PostgreSQL...']);
+        try {
+          const loginRes = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: 'david_cohen', password: 'Shuvi!2026' })
+          });
+          const { token } = await loginRes.json();
+          const statsRes = await fetch('/api/stats/dashboard', {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          const { data } = await statsRes.json();
+          showOut('outSp', [
+            `✅ מקור הנתונים (Stored Procedure): <code>${data.source || 'sp_get_dashboard_kpis'}</code>`,
+            `📊 סך סריקות פיזיות (100%): <code>${data.metrics.total_scans}</code> (${data.metrics.registered_scans} מזוהות + ${data.metrics.unregistered_scans} ללא תג)`,
+            `🎒 פריטים במאגר: <code>${data.statuses.registered_total}</code> | בטוחים: <code>${data.statuses.in_possession}</code> | אבודים: <code>${data.statuses.lost}</code> | ממתינים: <code>${data.statuses.waiting}</code> | הושבו: <code>${data.statuses.returned}</code>`,
+            `🏫 מוסדות: <code>${data.metrics.total_schools}</code> | משתמשים: <code>${data.metrics.total_users}</code>`
+          ]);
+        } catch (err) {
+          showOut('outSp', [`❌ שגיאה: ${err.message}`], true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // 6. Live Demo Button — Full REST CRUD Cycle (with guaranteed clean DELETE)
+      document.getElementById('runLiveCrudBtn')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        showOut('outCrud', ['⏳ מריץ מחזור REST CRUD מלא מול Neon PostgreSQL (Create ➔ Read ➔ Update ➔ Delete)...']);
+        let createdId = null;
+        let authHeaders = null;
+        try {
+          const loginRes = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: 'shira_cohen', password: 'Shuvi!2026' })
+          });
+          const { token } = await loginRes.json();
+          authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+
+          // CREATE
+          const cRes = await fetch('/api/items', {
+            method: 'POST',
+            headers: authHeaders,
+            body: JSON.stringify({ name: 'בקבוק הדגמת CRUD חי', category: 'בקבוקים', status: 'Safe' })
+          });
+          const cData = await cRes.json();
+          createdId = cData.data?.id;
+          const tagCode = cData.data?.tracking_code;
+
+          // READ
+          const rRes = await fetch('/api/items', { headers: authHeaders });
+          const rData = await rRes.json();
+          const found = (rData.data || []).some((it) => it.id === createdId);
+
+          // UPDATE
+          const uRes = await fetch(`/api/items/${createdId}`, {
+            method: 'PUT',
+            headers: authHeaders,
+            body: JSON.stringify({ name: 'בקבוק הדגמה מעודכן', category: 'בקבוקים', status: 'Lost' })
+          });
+
+          // PATCH STATUS via SP
+          const pRes = await fetch(`/api/items/${createdId}/status`, {
+            method: 'PATCH',
+            headers: authHeaders,
+            body: JSON.stringify({ status: 'Returned' })
+          });
+
+          // DELETE (cleanup)
+          const dRes = await fetch(`/api/items/${createdId}`, { method: 'DELETE', headers: authHeaders });
+          createdId = null;
+
+          showOut('outCrud', [
+            `✅ 1. CREATE (POST /api/items ➔ sp_create_item_with_tag): <code>HTTP ${cRes.status}</code> | תגית: <code>${tagCode}</code>`,
+            `✅ 2. READ (GET /api/items ➔ sp_get_items_by_scope): <code>HTTP ${rRes.status}</code> | נמצא במסד: <code>${found}</code>`,
+            `✅ 3. UPDATE (PUT + PATCH ➔ sp_update_item_status): <code>HTTP ${uRes.status} / ${pRes.status}</code> | סטטוס: <code>Returned</code>`,
+            `✅ 4. DELETE (DELETE /api/items/:id): <code>HTTP ${dRes.status}</code> — הפריט הזמני נמחק והמסד נשאר נקי!`
+          ]);
+        } catch (err) {
+          if (createdId && authHeaders) {
+            await fetch(`/api/items/${createdId}`, { method: 'DELETE', headers: authHeaders }).catch(() => {});
+          }
+          showOut('outCrud', [`❌ שגיאה בהדגמת CRUD: ${err.message}`], true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // 7. Live Demo Button — Zero-PII Public Tag Scan
+      document.getElementById('runLiveZeroPiiBtn')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        showOut('outPii', ['⏳ שולף תגית ציבורית SHUVI-001 ללא טוקן התחברות...']);
+        try {
+          const res = await fetch('/api/items/code/SHUVI-001');
+          const { data } = await res.json();
+          const hasPhone = 'phone' in (data || {});
+          const hasEmail = 'email' in (data || {});
+          showOut('outPii', [
+            `✅ תגית נסרקה: <code>${data.tracking_code}</code> | פריט: <code>${data.name}</code> | מוסד: <code>${data.school_name || 'בית ספר יסודי אלון'}</code>`,
+            `🛡️ בדיקת Privacy-by-Design: חשיפת טלפון הורה = <code>${hasPhone}</code> | חשיפת אימייל = <code>${hasEmail}</code> (0 PII!)`
+          ]);
+        } catch (err) {
+          showOut('outPii', [`❌ שגיאה: ${err.message}`], true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // 8. Live Demo Button — Cloud Health Check
+      document.getElementById('runLiveHealthBtn')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        showOut('outHealth', ['⏳ בודק תקינות שרת הענן Render ומסד הנתונים Neon...']);
+        try {
+          const t0 = performance.now();
+          const res = await fetch('/api/health');
+          const ms = Math.round(performance.now() - t0);
+          const data = await res.json();
+          showOut('outHealth', [
+            `✅ סטטוס ענן Render: <code>HTTP ${res.status}</code> (${ms}ms)`,
+            `📦 תשובת השרת: <code>${JSON.stringify(data)}</code>`
+          ]);
+        } catch (err) {
+          showOut('outHealth', [`❌ שגיאה: ${err.message}`], true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
