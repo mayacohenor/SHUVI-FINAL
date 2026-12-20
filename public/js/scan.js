@@ -38,14 +38,31 @@ function setupScanEventListeners() {
   // NFC Tap Handler
   document.getElementById('tapNfcBtn')?.addEventListener('click', handleNfcScan);
 
+  // Client-side Tag Code Validation helper (prevents invalid/empty server calls)
+  function validateTagCodeClient(rawCode) {
+    const code = (rawCode || '').trim();
+    if (!code) {
+      return { valid: false, message: 'נא להקליד קוד תגית (למשל: SHUVI-001)' };
+    }
+    if (code.length < 3 || code.length > 40) {
+      return { valid: false, message: 'קוד התגית חייב להכיל בין 3 ל-40 תווים' };
+    }
+    if (!/^[A-Za-z0-9_-]+$/.test(code)) {
+      return { valid: false, message: 'פורמט קוד לא תקין — יש להזין אותיות באנגלית, ספרות ומקף בלבד (למשל SHUVI-001)' };
+    }
+    return { valid: true, code: code.toUpperCase() };
+  }
+
   // Manual Code Lookup (Page input)
   document.getElementById('submitManualCodeBtn')?.addEventListener('click', () => {
-    const code = document.getElementById('manualCodeInput').value.trim();
-    if (code) {
-      handleScannedCode(code, 'manual');
-    } else {
-      showToast('נא להקליד קוד תגית (למשל: SHUVI-001)', 'error');
+    const inputEl = document.getElementById('manualCodeInput');
+    const check = validateTagCodeClient(inputEl?.value);
+    if (!check.valid) {
+      inputEl?.focus();
+      showToast(check.message, 'error');
+      return;
     }
+    handleScannedCode(check.code, 'manual');
   });
 
   // Manual Code Lookup (Modal input)
@@ -71,13 +88,14 @@ function setupScanEventListeners() {
   });
 
   modalManualSubmitBtn?.addEventListener('click', () => {
-    const code = modalManualInput.value.trim();
-    if (code) {
-      stopCamera();
-      handleScannedCode(code, 'camera');
-    } else {
-      showToast('נא להקליד קוד תגית', 'error');
+    const check = validateTagCodeClient(modalManualInput?.value);
+    if (!check.valid) {
+      modalManualInput?.focus();
+      showToast(check.message, 'error');
+      return;
     }
+    stopCamera();
+    handleScannedCode(check.code, 'camera');
   });
 
   // Enter key support for inputs

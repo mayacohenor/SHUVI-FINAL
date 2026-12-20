@@ -528,6 +528,21 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast('נא למלא את כל שדות החובה בטופס', 'error');
       return;
     }
+    if (name.length < 2 || name.length > 80) {
+      showToast('שם הפונה חייב להכיל בין 2 ל-80 תווים', 'error');
+      nameInput.focus();
+      return;
+    }
+    if (subject.length < 3 || subject.length > 150) {
+      showToast('נושא הפנייה חייב להכיל בין 3 ל-150 תווים', 'error');
+      subjectInput.focus();
+      return;
+    }
+    if (message.length < 10 || message.length > 2000) {
+      showToast('תוכן הפנייה חייב להכיל לפחות 10 תווים לתיאור ברור', 'error');
+      messageInput.focus();
+      return;
+    }
 
     try {
       submitBtn.disabled = true;

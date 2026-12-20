@@ -188,67 +188,23 @@ export const getItems = async (req, res, next) => {
       });
     }
 
-    let queryText = `
-      SELECT 
-        i.item_id as id,
-        i.name,
-        i.category,
-        i.picture_url,
-        i.status as db_status,
-        i.user_id,
-        t.tag_id as tracking_code,
-        u.name as owner_name,
-        u.role as owner_role,
-        u.school_id,
-        s.name as school_name,
-        loc.location as last_location,
-        CURRENT_DATE as created_at
-      FROM items i
-      LEFT JOIN tags t ON i.item_id = t.item_id
-      LEFT JOIN users u ON i.user_id = u.user_id
-      LEFT JOIN schools s ON u.school_id = s.school_id
-      LEFT JOIN LATERAL (
-        SELECT location
-        FROM found_incidents fi
-        WHERE UPPER(fi.tag_id) = UPPER(t.tag_id) AND fi.location IS NOT NULL AND fi.location != ''
-        ORDER BY fi.scan_date DESC LIMIT 1
-      ) loc ON true
-      WHERE 1=1
-    `;
-    const params = [];
-
-    // Ownership & Authorization Scoping
-    if (userRole === SYSTEM_ROLES.STAFF) {
-      // Scope staff strictly to their own school_id
-      params.push(userSchoolId);
-      queryText += ` AND u.school_id = $${params.length}`;
-    } else if (userRole === SYSTEM_ROLES.PARENT || userRole === SYSTEM_ROLES.STUDENT) {
-      // Scope parents strictly to their own items or their children's items
-      params.push(userId);
-      queryText += ` AND (i.user_id = $${params.length} OR i.user_id IN (SELECT user_id FROM users WHERE parent_id = $${params.length}))`;
-    }
-    // Admin sees all items
-
+    // Output Stored Procedure #1: sp_get_items_by_scope
     const { childId, status, search } = req.query;
-    if (childId) {
-      params.push(parseInt(childId, 10));
-      queryText += ` AND i.user_id = $${params.length}`;
-    }
+    const childIdInt = childId ? parseInt(childId, 10) : null;
+    const dbStatusFilter = status ? toDbStatus(status) : null;
+    const searchFilter = search ? search.trim() : null;
 
-    if (status) {
-      const dbStatus = toDbStatus(status);
-      params.push(dbStatus);
-      queryText += ` AND LOWER(i.status) = LOWER($${params.length})`;
-    }
-
-    if (search) {
-      params.push(`%${search.trim()}%`);
-      queryText += ` AND (i.name ILIKE $${params.length} OR t.tag_id ILIKE $${params.length})`;
-    }
-
-    queryText += ' ORDER BY i.item_id DESC LIMIT 100';
-
-    const result = await query(queryText, params);
+    const result = await query(
+      'SELECT * FROM sp_get_items_by_scope($1, $2, $3, $4, $5, $6)',
+      [
+        userRole || '',
+        userId || null,
+        userSchoolId || null,
+        Number.isNaN(childIdInt) ? null : childIdInt,
+        dbStatusFilter,
+        searchFilter
+      ]
+    );
     const items = result.rows.map(item => {
       const primaryImg = item.picture_url || getSmartFallbackImage(item.name, item.category);
       const normalizedStatus = normalizeItemStatus(item.db_status);
@@ -391,21 +347,14 @@ export const createItem = async (req, res, next) => {
     const dbStatus = toDbStatus(status || 'Safe');
     const finalImageUrl = image_url || getSmartFallbackImage(name, category);
 
-    const itemResult = await query(`
-      INSERT INTO items (user_id, name, category, picture_url, status)
-      VALUES ($1, $2, $3, $4, $5)
-      RETURNING *
-    `, [targetUserId, name.trim(), category || 'כללי', finalImageUrl, dbStatus]);
+    // Input Stored Procedure #1: sp_create_item_with_tag (atomic item + tag creation)
+    const spRes = await query(
+      'SELECT * FROM sp_create_item_with_tag($1, $2, $3, $4, $5)',
+      [targetUserId, name.trim(), category || 'כללי', finalImageUrl, dbStatus]
+    );
 
-    const newItem = itemResult.rows[0];
-    const tagCode = `SHUVI-${String(newItem.item_id).padStart(3, '0')}`;
-
-    // Insert tag
-    await query(`
-      INSERT INTO tags (tag_id, item_id, status)
-      VALUES ($1, $2, 'Active')
-      ON CONFLICT (tag_id) DO NOTHING
-    `, [tagCode, newItem.item_id]);
+    const newItem = spRes.rows[0];
+    const tagCode = newItem.tracking_code;
 
     return res.status(201).json({
       success: true,
@@ -593,24 +542,17 @@ export const updateItemStatus = async (req, res, next) => {
 
     const dbStatus = toDbStatus(status);
 
-    const result = await query(`
-      UPDATE items 
-      SET status = $1
-      WHERE item_id = $2
-      RETURNING *
-    `, [dbStatus, id]);
+    // Input Stored Procedure #3: sp_update_item_status (updates status + resolves/logs incidents atomically)
+    const result = await query(
+      'SELECT * FROM sp_update_item_status($1, $2, $3, $4)',
+      [parseInt(id, 10), dbStatus, location_details || null, userId || 4]
+    );
 
     const updatedStatus = normalizeItemStatus(result.rows[0].status);
     const updatedHistory = getItemHistory(updatedStatus, '29.10.2026', result.rows[0].item_id);
 
     let chatClosed = false;
     if (updatedStatus === 'Returned') {
-      await query(`
-        UPDATE found_incidents 
-        SET status = 'Resolved'
-        WHERE tag_id IN (SELECT tag_id FROM tags WHERE item_id = $1)
-      `, [id]).catch(e => console.warn('Could not resolve incidents:', e.message));
-
       // FR-05 (US-05): Automatically close & reset anonymous chat room upon item return
       try {
         await ensureAnonymousChatsTable();
@@ -630,14 +572,6 @@ export const updateItemStatus = async (req, res, next) => {
         chatClosed = closeRes.rows.length > 0;
       } catch (chatErr) {
         console.warn('Could not close anonymous chat room:', chatErr.message);
-      }
-    } else if (location_details) {
-      const tagRes = await query('SELECT tag_id FROM tags WHERE item_id = $1 LIMIT 1', [id]);
-      if (tagRes.rows.length > 0) {
-        await query(`
-          INSERT INTO found_incidents (tag_id, finder_user_id, scan_date, location, status)
-          VALUES ($1, $2, CURRENT_TIMESTAMP, $3, 'Open')
-        `, [tagRes.rows[0].tag_id, userId || 4, location_details]).catch(e => console.warn('Could not record incident location:', e.message));
       }
     }
 
@@ -689,18 +623,12 @@ export const recordScan = async (req, res, next) => {
     const tag = tagRes.rows[0];
     const cleanLocation = (location_details || '').trim() || 'מיקום לא צוין';
 
-    // Insert into found_incidents
-    await query(`
-      INSERT INTO found_incidents (tag_id, finder_user_id, scan_date, location, status)
-      VALUES ($1, $2, CURRENT_TIMESTAMP, $3, 'Open')
-    `, [tag.tag_id, finderId, cleanLocation]);
-
-    // Update item status to 'Waiting_for_pickup' for any scanned item not yet returned
-    await query(`
-      UPDATE items 
-      SET status = 'Waiting_for_pickup'
-      WHERE item_id = $1 AND status != 'Returned'
-    `, [tag.item_id]);
+    // Input Stored Procedure #2: sp_record_found_scan (atomic scan log + status update)
+    const scanSpRes = await query(
+      'SELECT * FROM sp_record_found_scan($1, $2, $3)',
+      [tag.tag_id, finderId, cleanLocation]
+    );
+    const incidentId = scanSpRes.rows[0]?.incident_id || null;
 
     // FR-02 (US-02): Resolve parent user (owner or owner's parent_id) and send immediate SMS/Push/Email alert
     let parentUser = {

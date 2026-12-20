@@ -193,7 +193,7 @@ document.addEventListener('DOMContentLoaded', () => {
     studentClassInput.value = user.student_class || "ד'2";
   }
 
-  // Handle Step 1 Form Submission -> POST /api/auth/onboarding-confirm
+  // Handle Step 1 Form Submission -> POST /api/auth/onboarding-confirm (with Client-Side Validation)
   const form = document.getElementById('onboardingDetailsForm');
   if (form) {
     form.addEventListener('submit', async (e) => {
@@ -203,6 +203,23 @@ document.addEventListener('DOMContentLoaded', () => {
       const updatedPhone = parentPhoneInput.value.trim();
       const studentName = studentNameInput.value.trim();
       const studentClass = studentClassInput.value.trim();
+
+      const digitsPhone = updatedPhone.replace(/[-\s]/g, '');
+      if (updatedName.length < 2 || updatedName.length > 80) {
+        alert('נא להזין שם מלא תקין של ההורה (לפחות 2 תווים)');
+        parentNameInput.focus();
+        return;
+      }
+      if (!/^05\d{8}$/.test(digitsPhone)) {
+        alert('נא להזין מספר טלפון נייד ישראלי תקין (למשל: 052-7654321)');
+        parentPhoneInput.focus();
+        return;
+      }
+      if (studentName.length < 2 || studentName.length > 80) {
+        alert('נא להזין שם תלמיד/ה תקין (לפחות 2 תווים)');
+        studentNameInput.focus();
+        return;
+      }
 
       if (!isPreviewDemo && currentToken) {
         try {
@@ -307,8 +324,9 @@ document.addEventListener('DOMContentLoaded', () => {
   if (submitManualCodeBtn && manualSheetCodeInput) {
     submitManualCodeBtn.addEventListener('click', () => {
       const code = manualSheetCodeInput.value.trim().toUpperCase();
-      if (!code) {
-        alert('נא להזין קוד גיליון תקין (למשל: SHUVI-SHEET-8942)');
+      if (!/^SHUVI-SHEET-[A-Z0-9]{3,12}$/.test(code) && !/^[A-Z0-9-]{5,30}$/.test(code)) {
+        alert('פורמט קוד גיליון לא תקין — נא להזין קוד באנגלית ומספרים (למשל: SHUVI-SHEET-8942)');
+        manualSheetCodeInput.focus();
         return;
       }
       triggerBulkAssociation(code);

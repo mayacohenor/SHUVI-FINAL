@@ -1590,13 +1590,29 @@ function setupEventListeners() {
     }
   });
 
-  // Add Child Form Submit
+  // Add Child Form Submit (with client-side validation)
   document.getElementById('addChildForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const first_name = document.getElementById('childFirstName').value.trim();
     const last_name = document.getElementById('childLastName').value.trim();
     const gender = document.getElementById('childGenderSelect')?.value || 'male';
     const school_id = document.getElementById('childSchoolSelect').value;
+
+    if (first_name.length < 2 || first_name.length > 50) {
+      showToast('נא להזין שם פרטי תקין של הילד/ה (2–50 תווים)', 'error');
+      document.getElementById('childFirstName')?.focus();
+      return;
+    }
+    if (last_name && (last_name.length < 2 || last_name.length > 50)) {
+      showToast('שם המשפחה חייב להכיל בין 2 ל-50 תווים', 'error');
+      document.getElementById('childLastName')?.focus();
+      return;
+    }
+    if (!school_id) {
+      showToast('נא לבחור מוסד חינוכי מהרשימה', 'error');
+      document.getElementById('childSchoolSelect')?.focus();
+      return;
+    }
 
     const selectedSchool = cachedSchools.find(s => String(s.id) === String(school_id));
     const isKindergarten = selectedSchool && (selectedSchool.name.includes('גן') || selectedSchool.name.includes('פעוטון') || selectedSchool.name.includes('צהרון'));
@@ -1659,7 +1675,7 @@ function setupEventListeners() {
     addItemModal?.classList.add('active');
   });
 
-  // Modal 4: Edit Item Form Submit
+  // Modal 4: Edit Item Form Submit (with client-side validation)
   document.getElementById('editItemForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const id = document.getElementById('editItemId').value;
@@ -1667,6 +1683,17 @@ function setupEventListeners() {
     const category = document.getElementById('editItemCategory').value;
     const status = document.getElementById('editItemStatus').value;
     const image_url = document.getElementById('editItemImageUrl').value.trim();
+
+    if (name.length < 2 || name.length > 100) {
+      showToast('שם הפריט חייב להכיל בין 2 ל-100 תווים', 'error');
+      document.getElementById('editItemName')?.focus();
+      return;
+    }
+    if (image_url && !/^(https?:\/\/|\/|data:image\/)/i.test(image_url)) {
+      showToast('כתובת התמונה אינה תקינה — יש להזין קישור המתחיל ב-https://', 'error');
+      document.getElementById('editItemImageUrl')?.focus();
+      return;
+    }
 
     try {
       await API.put(`/items/${id}`, { name, category, status, image_url });
@@ -1757,7 +1784,7 @@ function setupEventListeners() {
     if (itemFileUploadLabel) itemFileUploadLabel.textContent = 'בחר תמונה מהטלפון או המחשב';
   });
 
-  // Add Item Form Submit: Default status strictly set to 'Safe' ("אצל הילד/ה")
+  // Add Item Form Submit: Default status strictly set to 'Safe' ("אצל הילד/ה") + Client-side Validation
   document.getElementById('addItemForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = document.getElementById('newItemName').value.trim();
@@ -1765,6 +1792,22 @@ function setupEventListeners() {
     const category = document.getElementById('newItemCategory').value;
     const notes = document.getElementById('newItemNotes').value.trim();
     const image_url = currentNewItemImageData || '';
+
+    if (name.length < 2 || name.length > 100) {
+      showToast('נא להזין שם פריט תקין (2–100 תווים)', 'error');
+      document.getElementById('newItemName')?.focus();
+      return;
+    }
+    if (!category) {
+      showToast('נא לבחור קטגוריה לפריט', 'error');
+      document.getElementById('newItemCategory')?.focus();
+      return;
+    }
+    if (notes.length > 300) {
+      showToast('הערות לפריט מוגבלות לעד 300 תווים', 'error');
+      document.getElementById('newItemNotes')?.focus();
+      return;
+    }
 
     const submitBtn = document.getElementById('saveItemSubmitBtn');
     const origHtml = submitBtn.innerHTML;
