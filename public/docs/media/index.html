@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>גלריה ומרכז הדגמה חיה – פרויקט גמר SHUVI (שובי)</title>
+  <title>פורטל הדגמה אינטראקטיבי וגלריית תוצרים – SHUVI (שובי)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -185,55 +185,55 @@
 <body>
   <div class="wrap">
     <header>
-      <h1>🧸 מרכז ההגשה וההדגמה החיה – פרויקט גמר SHUVI (שובי)</h1>
-      <p>הטכניון – קורס ניתוח מערכות מידע (מחזור 33, תשפ״ז 2026) | מגישות: מורן ילין, מאיה כהן אור, אסתי טאובר</p>
+      <h1>🧸 מערכת SHUVI (שובי) — פורטל הדגמה אינטראקטיבי וגלריית תוצרים</h1>
+      <p>מערכת חכמה לאיתור והשבת אבדות במוסדות חינוך • הטכניון – פרויקט גמר בניתוח מערכות מידע (מחזור 33, תשפ״ז 2026) | מורן ילין, מאיה כהן אור, אסתי טאובר</p>
       <div class="top-actions">
-        <a class="btn btn-gold" href="/login.html" target="_blank" rel="noopener">🚀 פתיחת המערכת הפעילה</a>
-        <a class="btn" href="/onboarding.html?demo=1" target="_blank" rel="noopener">✨ הדגמת הצטרפות הורה</a>
-        <a class="btn" href="./playwright-report.html" target="_blank" rel="noopener">🧪 דוח Playwright E2E</a>
+        <a class="btn btn-gold" href="/login.html" target="_blank" rel="noopener">🚀 כניסה למערכת הפעילה</a>
+        <a class="btn" href="/onboarding.html?demo=1" target="_blank" rel="noopener">✨ תהליך הצטרפות הורה</a>
+        <a class="btn" href="./playwright-report.html" target="_blank" rel="noopener">🧪 דוח בדיקות Playwright E2E</a>
         <a class="btn" href="./SHUVI_PowerBI_Guide.html" target="_blank" rel="noopener">📊 דוח Power BI + DAX</a>
-        <a class="btn" href="./SHUVI_PowerBI_Dataset.xlsx" download>📥 נתוני Power BI (Excel)</a>
-        <a class="btn" href="./stored_procedures.sql" target="_blank" rel="noopener">🗄️ 5 פרוצדורות שמורות (SQL)</a>
+        <a class="btn" href="./SHUVI_PowerBI_Dataset.xlsx" download>📥 קובץ נתוני BI (Excel)</a>
+        <a class="btn" href="./stored_procedures.sql" target="_blank" rel="noopener">🗄️ פרוצדורות שמורות (SQL)</a>
       </div>
     </header>
 
     <!-- Primary Mode Switcher -->
     <div class="mode-tabs" role="tablist">
       <button type="button" class="mode-tab active" id="tabBtnDemo" data-view="demo" role="tab" aria-selected="true">
-        <span>🎯 הדגמה חיה לפי הנחיות ההגשה (הכל במקום אחד)</span>
-        <span class="tab-badge">8 שלבים + הרצות חיות</span>
+        <span>🎯 הדגמה חיה של רכיבי המערכת</span>
+        <span class="tab-badge">8 יכולות ליבה</span>
       </button>
       <button type="button" class="mode-tab" id="tabBtnGallery" data-view="gallery" role="tab" aria-selected="false">
         <span>🖼️ גלריית איורים, תרשימים ודוחות</span>
-        <span class="tab-badge">27 תוצרים</span>
+        <span class="tab-badge">28 תוצרים</span>
       </button>
     </div>
 
     <!-- ============================================================ -->
-    <!-- PANEL 1: INTERACTIVE LIVE DEMO COMMAND CENTER (RUBRIC GUIDE) -->
+    <!-- PANEL 1: EXECUTIVE LIVE SYSTEM SHOWCASE (AUDIENCE-FACING)    -->
     <!-- ============================================================ -->
-    <section id="viewDemo" class="view-panel active" aria-label="מרכז הדגמה חיה">
+    <section id="viewDemo" class="view-panel active" aria-label="פורטל הדגמה חיה של המערכת">
       <div class="demo-toolbar">
         <div class="demo-toolbar-top">
           <div>
-            <strong style="font-size:1.08rem; color:#4A3222;">📋 צ׳קליסט והרצה חיה ליום הצגת הפרויקט (לפי כל 9 הנחיות הטכניון)</strong>
-            <div style="font-size:0.86rem; color:#6E5544;">כל מסך נפתח בלשונית חדשה כדי שהעמוד הזה יישאר פתוח כ"שלט רחוק" שלכן. לחיצה על כפתורי <strong>▶ הרץ בדיקה חיה</strong> מדגימה בזמן אמת מול השרת וה-DB!</div>
+            <strong style="font-size:1.1rem; color:#4A3222;">🚀 מפת יכולות ואב-טיפוס פעיל בענן (End-to-End System Showcase)</strong>
+            <div style="font-size:0.88rem; color:#6E5544;">גישה ישירה לכל שכבות המערכת — ממשק משתמש, אבטחת JWT/RBAC, בסיס נתונים ופרוצדורות שמורות, REST API, סוכן AI, בינה עסקית ובדיקות אוטומטיות בזמן אמת.</div>
           </div>
           <div class="progress-wrap">
             <div class="progress-bar-bg"><div id="demoProgressFill" class="progress-bar-fill"></div></div>
-            <span id="demoProgressText" class="progress-text">0 / 8 שלבים הוצגו</span>
-            <button type="button" class="btn btn-soft" id="resetChecklistBtn" style="padding:5px 11px; font-size:0.78rem;">↺ איפוס סימונים</button>
+            <span id="demoProgressText" class="progress-text">0 / 8 מודולים</span>
+            <button type="button" class="btn btn-soft" id="resetChecklistBtn" style="padding:5px 11px; font-size:0.78rem;">↺ איפוס</button>
           </div>
         </div>
 
         <div class="copy-bar">
-          <span class="copy-label">🔑 העתקה בלחיצה (ללא צורך לזכור!):</span>
-          <button type="button" class="copy-chip" data-copy="shira_cohen">👩‍👧 הורה: <code>shira_cohen</code></button>
-          <button type="button" class="copy-chip" data-copy="ronen_katz">🔧 אב בית: <code>ronen_katz</code></button>
-          <button type="button" class="copy-chip" data-copy="david_cohen">🏫 מנהל: <code>david_cohen</code></button>
-          <button type="button" class="copy-chip" data-copy="Shuvi!2026">🔒 סיסמה קבועה: <code>Shuvi!2026</code></button>
-          <button type="button" class="copy-chip" data-copy="SHUVI-001">🏷️ קוד תגית: <code>SHUVI-001</code></button>
-          <button type="button" class="copy-chip" data-copy="SHUVI-SHEET-8942">📄 קוד גיליון: <code>SHUVI-SHEET-8942</code></button>
+          <span class="copy-label">👤 פרסונות ותגי בדיקה פעילים (לחיצה להעתקה):</span>
+          <button type="button" class="copy-chip" data-copy="shira_cohen">👩‍👧 הורה (שירה כהן): <code>shira_cohen</code></button>
+          <button type="button" class="copy-chip" data-copy="ronen_katz">🔧 אב בית (רונן כץ): <code>ronen_katz</code></button>
+          <button type="button" class="copy-chip" data-copy="david_cohen">🏫 מנהל מוסד (דוד כהן): <code>david_cohen</code></button>
+          <button type="button" class="copy-chip" data-copy="Shuvi!2026">🔑 סיסמת דמו: <code>Shuvi!2026</code></button>
+          <button type="button" class="copy-chip" data-copy="SHUVI-001">🏷️ תגית פעילה: <code>SHUVI-001</code></button>
+          <button type="button" class="copy-chip" data-copy="SHUVI-SHEET-8942">📄 גיליון מדבקות: <code>SHUVI-SHEET-8942</code></button>
         </div>
       </div>
 
@@ -244,22 +244,21 @@
             <div class="step-title-wrap">
               <div class="step-num">1</div>
               <div>
-                <h3>ממשק משתמש (Frontend), מסכי קלט/פלט וולידציה בצד הלקוח</h3>
-                <span class="rubric-tag">דרישות 1 + 3א׳: מסך ראשי, 2+ קלט, 2+ פלט וולידציה</span>
+                <h3>ממשק משתמש (Mobile-First), מסכי קלט/פלט וולידציה</h3>
+                <span class="rubric-tag">Frontend UX • מסך ראשי, קלט, פלט וולידציה בצד הלקוח</span>
               </div>
             </div>
-            <label class="check-toggle"><input type="checkbox" data-check="1" /> הוצג ✓</label>
+            <label class="check-toggle"><input type="checkbox" data-check="1" /> ✓</label>
           </div>
           <ul class="cue-list">
-            <li><strong>מסך ראשי:</strong> פתחו את <code>login.html</code> — הראו כניסה רגילה + כפתור ״כניסה ללא הרשמה״ למניעת חיכוך.</li>
-            <li><strong>קלט #1 + ולידציה בצד לקוח:</strong> ב-<code>scan.html</code> הקלידו קוד שגוי כמו <code>!!123</code> ➔ הראו שהמערכת <strong>חוסמת בצד הלקוח</strong> עם הודעה בעברית לפני פנייה לשרת.</li>
-            <li><strong>קלט #2 + פלט #1:</strong> היכנסו כ-<code>shira_cohen</code> למסך <strong>הפריטים שלי</strong> (<code>scans.html</code>) — הראו סינון לפי ילד/סטטוס והוספת פריט.</li>
-            <li><strong>בונוס הצטרפות הורה:</strong> פתחו את <code>onboarding.html?demo=1</code> להדגמת שיוך 10 מדבקות בלחיצה אחת.</li>
+            <li><strong>מסך כניסה דו-מסלולי:</strong> התחברות משתמשים רשומים לצד כניסה אנונימית מיידית (Zero Friction) לעוברי אורח.</li>
+            <li><strong>מסכי קלט ופלט:</strong> סריקה ודיווח אבדות (<code>scan.html</code>), קטלוג ציוד משפחתי לפי ילד וסטטוס (<code>scans.html</code>), ושיוך גורף של 10 מדבקות (<code>onboarding.html</code>).</li>
+            <li><strong>ולידציה בצד הלקוח:</strong> אימות שדות חובה, פורמט תגית (<code>A-Z / 0-9 / -</code>), טלפון ישראלי ואורכי קלט לפני שליחה לשרת.</li>
           </ul>
           <div class="demo-actions">
-            <a class="btn btn-dark" href="/login.html" target="_blank" rel="noopener">🚪 מסך כניסה (login)</a>
-            <a class="btn btn-soft" href="/scan.html" target="_blank" rel="noopener">📱 מסך סריקה (scan)</a>
-            <a class="btn btn-soft" href="/scans.html" target="_blank" rel="noopener">🎒 הפריטים שלי (scans)</a>
+            <a class="btn btn-dark" href="/login.html" target="_blank" rel="noopener">🚪 מסך כניסה</a>
+            <a class="btn btn-soft" href="/scan.html" target="_blank" rel="noopener">📱 מסך סריקה</a>
+            <a class="btn btn-soft" href="/scans.html" target="_blank" rel="noopener">🎒 הפריטים שלי</a>
             <a class="btn btn-soft" href="/onboarding.html?demo=1" target="_blank" rel="noopener">✨ הצטרפות הורה</a>
           </div>
         </article>
@@ -270,20 +269,19 @@
             <div class="step-title-wrap">
               <div class="step-num">2</div>
               <div>
-                <h3>אימות משתמשים, הנפקת JWT והגנת נתיבים (RBAC)</h3>
-                <span class="rubric-tag">דרישה 5: Login, jsonwebtoken ו-Route Protection</span>
+                <h3>אימות משתמשים, טוקן JWT ואכיפת הרשאות (RBAC)</h3>
+                <span class="rubric-tag">Security • bcrypt + jsonwebtoken + Route Protection</span>
               </div>
             </div>
-            <label class="check-toggle"><input type="checkbox" data-check="2" /> הוצג ✓</label>
+            <label class="check-toggle"><input type="checkbox" data-check="2" /> ✓</label>
           </div>
           <ul class="cue-list">
-            <li><strong>מה להסביר:</strong> סיסמאות מגובבות ב-<code>bcrypt</code>; בהתחברות השרת מנפיק <code>JWT</code> חתום עם תפקיד המשתמש.</li>
-            <li><strong>הוכחה חיה של הגנת נתיבים:</strong> לחצו למטה כדי להראות לבוחנים 3 קריאות אמיתיות ברצף מול <code>/api/items</code>:
-              <br/>① ללא טוקן ➔ <strong>HTTP 401</strong> | ② טוקן אורח (Guest) ➔ <strong>HTTP 403</strong> | ③ טוקן הורה מאומת ➔ <strong>HTTP 200</strong>!</li>
+            <li><strong>אבטחת גישה:</strong> גיבוב סיסמאות ב-<code>bcrypt</code>, הנפקת <code>JWT</code> חתום בהתחברות ואימות בכל בקשה לשרת.</li>
+            <li><strong>הפרדת הרשאות (RBAC):</strong> חסימה מלאה ללא טוקן (<code>401</code>), הגבלת אורח לסריקה בלבד (<code>403</code>), וסינון נתונים אישי לכל הורה (<code>200</code>).</li>
           </ul>
           <div class="demo-actions">
-            <button type="button" class="btn btn-primary" id="runLiveJwtBtn">▶ הרץ הוכחת JWT + 401/403 חיה</button>
-            <a class="btn btn-soft" href="/login.html" target="_blank" rel="noopener">🔐 פתיחת מסך Login</a>
+            <button type="button" class="btn btn-primary" id="runLiveJwtBtn">▶ בדיקת אבטחה חיה (401 / 403 / 200)</button>
+            <a class="btn btn-soft" href="/login.html" target="_blank" rel="noopener">🔐 מסך התחברות</a>
           </div>
           <div id="outJwt" class="live-output" aria-live="polite"></div>
         </article>
@@ -294,20 +292,19 @@
             <div class="step-title-wrap">
               <div class="step-num">3</div>
               <div>
-                <h3>בסיס נתונים (Neon PostgreSQL) ו-5 Stored Procedures</h3>
-                <span class="rubric-tag">דרישה 2: טבלאות 3NF + פרוצדורות קלט ופלט</span>
+                <h3>בסיס נתונים ענני (Neon PostgreSQL) ופרוצדורות שמורות</h3>
+                <span class="rubric-tag">Database • מודל 3NF + 5 Input/Output Stored Procedures</span>
               </div>
             </div>
-            <label class="check-toggle"><input type="checkbox" data-check="3" /> הוצג ✓</label>
+            <label class="check-toggle"><input type="checkbox" data-check="3" /> ✓</label>
           </div>
           <ul class="cue-list">
-            <li><strong>מבנה המסד:</strong> 10 טבלאות מנורמלות (3NF) ב-Neon PostgreSQL על AWS Frankfurt + תרשים ERD בעברית.</li>
-            <li><strong>5 פרוצדורות שמורות חיות במסד:</strong> <code>sp_create_item_with_tag</code>, <code>sp_record_found_scan</code>, <code>sp_update_item_status</code> (קלט) ו-<code>sp_get_items_by_scope</code>, <code>sp_get_dashboard_kpis</code> (פלט).</li>
-            <li><strong>הוכחה חיה:</strong> לחצו על הכפתור הירוק כדי להפעיל את <code>sp_get_dashboard_kpis()</code> בשידור חי מהענן.</li>
+            <li><strong>תשתית נתונים:</strong> 10 טבלאות מנורמלות (3NF) ב-PostgreSQL 16 על AWS Frankfurt (<code>eu-central-1</code>).</li>
+            <li><strong>שכבת Stored Procedures:</strong> פרוצדורות קלט (<code>sp_create_item_with_tag</code>, <code>sp_record_found_scan</code>, <code>sp_update_item_status</code>) ופרוצדורות פלט (<code>sp_get_items_by_scope</code>, <code>sp_get_dashboard_kpis</code>).</li>
           </ul>
           <div class="demo-actions">
-            <button type="button" class="btn btn-primary" id="runLiveSpBtn">▶ הפעל sp_get_dashboard_kpis() חי</button>
-            <a class="btn btn-soft" href="./stored_procedures.sql" target="_blank" rel="noopener">🗄️ צפייה ב-5 הפרוצדורות (SQL)</a>
+            <button type="button" class="btn btn-primary" id="runLiveSpBtn">▶ הרצת sp_get_dashboard_kpis() בשידור חי</button>
+            <a class="btn btn-soft" href="./stored_procedures.sql" target="_blank" rel="noopener">🗄️ סקריפט SQL</a>
             <a class="btn btn-soft" href="./Fig_9.2_ERD_Diagram_HE.png" target="_blank" rel="noopener">📐 תרשים ERD</a>
           </div>
           <div id="outSp" class="live-output" aria-live="polite"></div>
@@ -319,18 +316,18 @@
             <div class="step-title-wrap">
               <div class="step-num">4</div>
               <div>
-                <h3>פיתוח REST API ו-CRUD מלא (Create, Read, Update, Delete)</h3>
-                <span class="rubric-tag">דרישה 4: ארבע פעולות CRUD מלאות על ישות items</span>
+                <h3>ארכיטקטורת REST API ומימוש CRUD מלא</h3>
+                <span class="rubric-tag">Backend API • Create / Read / Update / Delete</span>
               </div>
             </div>
-            <label class="check-toggle"><input type="checkbox" data-check="4" /> הוצג ✓</label>
+            <label class="check-toggle"><input type="checkbox" data-check="4" /> ✓</label>
           </div>
           <ul class="cue-list">
-            <li><strong>מה מדגימים:</strong> יצירת פריט חדש (<code>POST /api/items</code> דרך SP), קריאה (<code>GET</code>), עדכון (<code>PUT</code> + <code>PATCH status</code>), ומחיקה נקייה (<code>DELETE</code>) — הכל בלי ללכלך את המסד!</li>
-            <li><strong>יתרון בהגשה:</strong> בלחיצה אחת הבוחנים רואים את כל 4 פעולות ה-REST עוברות בהצלחה בזמן אמת כולל קודי HTTP ומזהה תגית שנוצר.</li>
+            <li><strong>מחזור חיים מלא על ישות <code>items</code>:</strong> יצירה אטומית עם תגית (<code>POST</code>), שליפה מסוננת (<code>GET</code>), עריכת פרטים ועדכון סטטוס (<code>PUT / PATCH</code>) ומחיקה מבוקרת (<code>DELETE</code>).</li>
+            <li><strong>בדיקה בזמן אמת:</strong> הרצה חיה של 4 פעולות ה-REST מול בסיס הנתונים בענן עם ניקוי אוטומטי בסיום.</li>
           </ul>
           <div class="demo-actions">
-            <button type="button" class="btn btn-primary" id="runLiveCrudBtn">▶ הרץ הדגמת CRUD מלאה (POST→GET→PUT→DELETE)</button>
+            <button type="button" class="btn btn-primary" id="runLiveCrudBtn">▶ הדגמת מחזור CRUD חי (POST→GET→PUT→DELETE)</button>
           </div>
           <div id="outCrud" class="live-output" aria-live="polite"></div>
         </article>
@@ -341,21 +338,20 @@
             <div class="step-title-wrap">
               <div class="step-num">5</div>
               <div>
-                <h3>התהליך העסקי המרכזי: סריקת תג אנונימית (0 PII) וצ׳אט מאובטח</h3>
-                <span class="rubric-tag">דרישה 9: הצגת התהליך העסקי והערך (Privacy-by-Design)</span>
+                <h3>סריקת תג אנונימית (Privacy-by-Design) וצ׳אט מאובטח</h3>
+                <span class="rubric-tag">Core Value • 0 PII + התראת מציאה + צ׳אט אנונימי</span>
               </div>
             </div>
-            <label class="check-toggle"><input type="checkbox" data-check="5" /> הוצג ✓</label>
+            <label class="check-toggle"><input type="checkbox" data-check="5" /> ✓</label>
           </div>
           <ul class="cue-list">
-            <li><strong>תרחיש מוצא אקראי:</strong> פתחו <code>scan.html</code>, הקלידו <code>SHUVI-001</code> ➔ מוצגים רק שם הפריט ותמונתו <strong>ללא טלפון או מייל של ההורה</strong>, ונפתח צ׳אט אנונימי.</li>
-            <li><strong>תרחיש חריג (תג לא רשום):</strong> הקלידו <code>UNKNOWN-999</code> ➔ נפתח טופס צילום ומיקום ללוח האבדות המוסדי (ושולח לסוכן ה-AI!).</li>
-            <li><strong>הדמיית מדבקות:</strong> הציגו את גיליון המדבקות הקומפקטי (איור 4.2ג) להמחשת החיבור הפיזי-דיגיטלי.</li>
+            <li><strong>הגנה מלאה על פרטיות קטינים:</strong> בסריקת תג פעיל (QR / NFC / קוד ידני) מוצגים שם הפריט ותמונתו בלבד — ללא חשיפת טלפון או מייל של ההורה.</li>
+            <li><strong>סגירת מעגל מהירה:</strong> תיעוד מיקום, שליחת התראה להורה ופתיחת צ׳אט אנונימי הנסגר אוטומטית עם השבת הפריט.</li>
           </ul>
           <div class="demo-actions">
-            <button type="button" class="btn btn-primary" id="runLiveZeroPiiBtn">▶ בדוק סריקת SHUVI-001 (הוכחת 0 PII)</button>
-            <a class="btn btn-dark" href="/scan.html" target="_blank" rel="noopener">📱 פתח מסך סריקה</a>
-            <a class="btn btn-soft" href="./Fig_4.2c_Smart_Sticker_Sheet_Mockup.png?v=2" target="_blank" rel="noopener">🏷️ גיליון המדבקות</a>
+            <button type="button" class="btn btn-primary" id="runLiveZeroPiiBtn">▶ אימות סריקת SHUVI-001 (0 PII)</button>
+            <a class="btn btn-dark" href="/scan.html" target="_blank" rel="noopener">📱 מסך סריקה</a>
+            <a class="btn btn-soft" href="./Fig_4.2c_Smart_Sticker_Sheet_Mockup.png?v=2" target="_blank" rel="noopener">🏷️ גיליון מדבקות חכמות</a>
           </div>
           <div id="outPii" class="live-output" aria-live="polite"></div>
         </article>
@@ -366,20 +362,20 @@
             <div class="step-title-wrap">
               <div class="step-num">6</div>
               <div>
-                <h3>שילוב יכולות AI — סוכן Shuvi Vision Agent (Gemini API)</h3>
-                <span class="rubric-tag">דרישה 6: רכיב AI פעיל בתהליך עסקי + Human-in-the-Loop</span>
+                <h3>סוכן AI מולטי-מודאלי – Shuvi Vision Agent</h3>
+                <span class="rubric-tag">Generative AI • Gemini 2.5 Flash + Human-in-the-Loop</span>
               </div>
             </div>
-            <label class="check-toggle"><input type="checkbox" data-check="6" /> הוצג ✓</label>
+            <label class="check-toggle"><input type="checkbox" data-check="6" /> ✓</label>
           </div>
           <ul class="cue-list">
-            <li><strong>איפה מראים במערכת:</strong> התחברו כ-<code>david_cohen</code> / <code>Shuvi!2026</code> ➔ <code>admin.html</code> ➔ לשונית <strong>״פריטים אבודים שאינם במאגר״</strong>.</li>
-            <li><strong>מה מדגישים:</strong> הסוכן מזהה פריט שצולם ללא תגית, משווה מול רשימת ה-Lost, מחזיר <strong>אחוז ביטחון ונימוק בעברית</strong>, ומאפשר לאב הבית <strong>לאשר או לדחות</strong> (Human-in-the-Loop) עם מנגנון Fallback ל-100% זמינות.</li>
+            <li><strong>פתרון לפריטים ללא תגית:</strong> זיהוי אוטומטי מתמונה ותיאור, סיווג קטגוריה והצלבה מול אבדות פתוחות (Lost) עם ציון ביטחון ונימוק בעברית.</li>
+            <li><strong>אמינות ובקרה:</strong> אפס פרטים אישיים נשלחים למודל (0 PII), מנגנון אישור אנושי לצוות המוסד וגיבוי היוריסטי ל-100% זמינות.</li>
           </ul>
           <div class="demo-actions">
-            <a class="btn btn-dark" href="/admin.html" target="_blank" rel="noopener">🤖 מסך ניהול + סוכן AI</a>
-            <a class="btn btn-soft" href="./Fig_14.2_AI_Agent_Live_v2.png" target="_blank" rel="noopener">🖼️ צילום חי של הסוכן</a>
-            <a class="btn btn-soft" href="./Fig_14.1_AI_Flowchart_HE.png" target="_blank" rel="noopener">🔀 תרשים ארכיטקטורת AI</a>
+            <a class="btn btn-dark" href="/admin.html#unregistered" target="_blank" rel="noopener">🤖 מסך פריטים ללא תג + AI</a>
+            <a class="btn btn-soft" href="./Fig_14.2_AI_Agent_Live_v2.png" target="_blank" rel="noopener">🖼️ תצוגת הסוכן בפעולה</a>
+            <a class="btn btn-soft" href="./Fig_14.1_AI_Flowchart_HE.png" target="_blank" rel="noopener">🔀 ארכיטקטורת ה-AI</a>
           </div>
         </article>
 
@@ -389,20 +385,20 @@
             <div class="step-title-wrap">
               <div class="step-num">7</div>
               <div>
-                <h3>דוחות BI, דשבורד KPI לחיץ (GA4) ודוח Power BI</h3>
-                <span class="rubric-tag">דרישה 7: Business Intelligence + Power BI</span>
+                <h3>בינה עסקית (BI), דשבורד KPI בזמן אמת ודוח Power BI</h3>
+                <span class="rubric-tag">Analytics &amp; BI • Drill-Down + GA4 + Power BI + DAX</span>
               </div>
             </div>
-            <label class="check-toggle"><input type="checkbox" data-check="7" /> הוצג ✓</label>
+            <label class="check-toggle"><input type="checkbox" data-check="7" /> ✓</label>
           </div>
           <ul class="cue-list">
-            <li><strong>דשבורד חי במערכת:</strong> ב-<code>admin.html</code> לחצו על כרטיסיית <strong>״13 פריטים אבודים״</strong> ➔ נפתחת טבלת Drill-Down מפורטת + כפתור ייצוא לאקסל (CSV) + סקציית <strong>GA4</strong> (משפך הצטרפות ונטישה במובייל).</li>
-            <li><strong>דוח Power BI:</strong> פתחו את עמוד ה-Power BI למטה — מציג את הדוח הניהולי מנתוני אמת ב-Neon, נוסחאות DAX, וקובץ <code>.xlsx</code> מובנה לטעינה ב-Power BI Desktop.</li>
+            <li><strong>דשבורד מוסדי חי:</strong> כיסוי 100% מהסריקות, כרטיסי KPI לחיצים עם טבלת Drill-Down וייצוא CSV, לצד אנליטיקת משפך הצטרפות ונטישה במובייל (GA4).</li>
+            <li><strong>דוח Power BI:</strong> ניתוח אגרגטיבי מנתוני אמת ב-Neon PostgreSQL כולל קובץ Dataset מובנה (6 טבלאות) ומדדי DAX.</li>
           </ul>
           <div class="demo-actions">
-            <a class="btn btn-gold" href="./SHUVI_PowerBI_Guide.html" target="_blank" rel="noopener">📊 פתיחת דוח Power BI + DAX</a>
+            <a class="btn btn-gold" href="./SHUVI_PowerBI_Guide.html" target="_blank" rel="noopener">📊 דוח Power BI + DAX</a>
             <a class="btn btn-dark" href="/admin.html" target="_blank" rel="noopener">📈 דשבורד KPI חי</a>
-            <a class="btn btn-soft" href="./SHUVI_PowerBI_Dataset.xlsx" download>📥 הורדת Dataset ל-Power BI</a>
+            <a class="btn btn-soft" href="./SHUVI_PowerBI_Dataset.xlsx" download>📥 הורדת Excel ל-Power BI</a>
           </div>
         </article>
 
@@ -412,20 +408,20 @@
             <div class="step-title-wrap">
               <div class="step-num">8</div>
               <div>
-                <h3>בדיקות אוטומטיות (Playwright E2E) ופריסה לענן (Render + Git + Docker)</h3>
-                <span class="rubric-tag">דרישות 3ב׳ + 8: דוח בדיקות E2E + ענן פעיל + CI/CD</span>
+                <h3>בדיקות אוטומטיות (Playwright E2E) ופריסה בענן</h3>
+                <span class="rubric-tag">QA &amp; DevOps • Playwright 6/6 PASS + Render + Docker + Git</span>
               </div>
             </div>
-            <label class="check-toggle"><input type="checkbox" data-check="8" /> הוצג ✓</label>
+            <label class="check-toggle"><input type="checkbox" data-check="8" /> ✓</label>
           </div>
           <ul class="cue-list">
-            <li><strong>דוח בדיקות Playwright:</strong> פתחו את <code>playwright-report.html</code> — מציג <strong>6/6 PASS (100%)</strong> מול הענן החי ללא Mocks (ולידציה, JWT/RBAC, CRUD, 0 PII ו-KPI).</li>
-            <li><strong>פריסת ענן ו-CI/CD:</strong> לחצו לבדיקת תקינות חיה (<code>/api/health</code>) והציגו את תרשים הארכיטקטורה העננית (<code>Render + Neon AWS Frankfurt + Docker + Jenkins</code>).</li>
+            <li><strong>אימות מקצה לקצה (E2E):</strong> 6 תרחישי Playwright מלאים בדפדפן אמיתי מול הענן (ולידציה, JWT/RBAC, CRUD, 0 PII ודשבורד KPI) — 100% הצלחה.</li>
+            <li><strong>פריסה ו-CI/CD:</strong> ניהול קוד ב-Git, אריזה ב-Docker ופריסה רציפה בענן Render מחובר ל-Neon PostgreSQL.</li>
           </ul>
           <div class="demo-actions">
-            <button type="button" class="btn btn-primary" id="runLiveHealthBtn">▶ בדיקת /api/health חיה</button>
+            <button type="button" class="btn btn-primary" id="runLiveHealthBtn">▶ בדיקת זמינות ענן (/api/health)</button>
             <a class="btn btn-dark" href="./playwright-report.html" target="_blank" rel="noopener">🧪 דוח Playwright (6/6 PASS)</a>
-            <a class="btn btn-soft" href="./Fig_15.1_Cloud_Architecture_DevOps.png" target="_blank" rel="noopener">☁️ תרשים ענן ו-CI/CD</a>
+            <a class="btn btn-soft" href="./Fig_15.1_Cloud_Architecture_DevOps.png" target="_blank" rel="noopener">☁️ ארכיטקטורה ו-CI/CD</a>
             <a class="btn btn-soft" href="https://github.com/mayacohenor/SHUVI-FINAL" target="_blank" rel="noopener">🐙 GitHub</a>
           </div>
           <div id="outHealth" class="live-output" aria-live="polite"></div>
@@ -773,7 +769,7 @@
         const done = checkboxes.filter((c) => c.checked).length;
         const total = checkboxes.length;
         progressFill.style.width = Math.round((done / total) * 100) + '%';
-        progressText.textContent = `${done} / ${total} שלבים הוצגו`;
+        progressText.textContent = `${done} / ${total} מודולים`;
       }
 
       checkboxes.forEach((cb) => cb.addEventListener('change', saveChecklist));

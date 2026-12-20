@@ -459,6 +459,21 @@ export function setupNavigation(activePage = '') {
               <span class="offcanvas-link-desc">משתמשים, בתי ספר וכלל הפריטים ⚙️</span>
             </div>
           </a>
+
+          <!-- Interactive Demo Portal & Cloud Gallery (Admin Shortcut) -->
+          <a href="/docs/media/index.html" target="_blank" rel="noopener" class="offcanvas-link" id="sidebarAdminGalleryLink">
+            <div class="offcanvas-link-icon-box">
+              <svg class="retro-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2E7D5B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                <line x1="8" y1="21" x2="16" y2="21"></line>
+                <line x1="12" y1="17" x2="12" y2="21"></line>
+              </svg>
+            </div>
+            <div class="offcanvas-link-text">
+              <span class="offcanvas-link-label">מרכז הדגמות וגלריית תוצרים</span>
+              <span class="offcanvas-link-desc">אב-טיפוס, API, Power BI ודוחות בדיקה 🎯</span>
+            </div>
+          </a>
         ` : ''}
       </nav>
 
