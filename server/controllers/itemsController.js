@@ -54,14 +54,17 @@ export function getSmartFallbackImage(name = '', category = '') {
   if (text.includes('אוזניות') || text.includes('headphone') || text.includes('airpod') || text.includes('earbud')) {
     return 'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=500&auto=format&fit=crop&q=80';
   }
+  if (text.includes('ז\'קט') || text.includes('זקט') || text.includes('ג\'קט') || text.includes('גקט')) {
+    return '/assets/images/sheet-sportjacket.jpg';
+  }
   if (text.includes('מעיל') || text.includes('גשם') || text.includes('חורף')) {
-    return 'https://images.unsplash.com/photo-1544022613-e87ca75a784a?w=500&auto=format&fit=crop&q=80';
+    return '/assets/images/sheet-coat.jpg';
   }
   if (text.includes('סוודר') || text.includes('סווטשירט') || text.includes('קפוצ') || text.includes('פוקס')) {
-    return 'https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=500&auto=format&fit=crop&q=80';
+    return '/assets/images/sheet-sweatshirt.jpg';
   }
   if (text.includes('כובע') || text.includes('צמר')) {
-    return 'https://images.unsplash.com/photo-1576871337622-98d48d1cf531?w=500&auto=format&fit=crop&q=80';
+    return '/assets/images/sheet-sunhat.jpg';
   }
   if (text.includes('צעיף')) {
     return 'https://images.unsplash.com/photo-1608256246200-53e635b5b65f?w=500&auto=format&fit=crop&q=80';
@@ -70,10 +73,10 @@ export function getSmartFallbackImage(name = '', category = '') {
     return 'https://images.unsplash.com/photo-1584285418504-0051b3d37704?w=500&auto=format&fit=crop&q=80';
   }
   if (text.includes('בקבוק') || text.includes('תרמי') || text.includes('תרמוס')) {
-    return 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=500&auto=format&fit=crop&q=80';
+    return '/assets/images/sheet-bottle.jpg';
   }
   if (text.includes('קלמר')) {
-    return 'https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=500&auto=format&fit=crop&q=80';
+    return '/assets/images/sheet-pencilcase.jpg';
   }
   if (text.includes('מחשבון')) {
     return 'https://images.unsplash.com/photo-1594980596870-8aa52a78d8cd?w=500&auto=format&fit=crop&q=80';
@@ -82,10 +85,10 @@ export function getSmartFallbackImage(name = '', category = '') {
     return 'https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?w=500&auto=format&fit=crop&q=80';
   }
   if (text.includes('מחברת') || text.includes('יומן') || text.includes('פנקס') || text.includes('קלסר')) {
-    return 'https://images.unsplash.com/photo-1531346878377-a5be20888e57?w=500&auto=format&fit=crop&q=80';
+    return '/assets/images/sheet-notebook.jpg';
   }
   if (text.includes('תיק') || text.includes('ילקוט') || text.includes('פאוץ')) {
-    return 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=500&auto=format&fit=crop&q=80';
+    return '/assets/images/sheet-backpack.jpg';
   }
   if (text.includes('מפתח') || text.includes('מפתחות')) {
     return 'https://images.unsplash.com/photo-1582139329536-e7284fece509?w=500&auto=format&fit=crop&q=80';
@@ -103,7 +106,7 @@ export function getSmartFallbackImage(name = '', category = '') {
     return 'https://images.unsplash.com/photo-1524805444758-089113d48a6d?w=500&auto=format&fit=crop&q=80';
   }
   if (text.includes('מטריה') || text.includes('מטרייה')) {
-    return 'https://images.unsplash.com/photo-1517685352821-92cf88aee5a5?w=500&auto=format&fit=crop&q=80';
+    return '/assets/images/sheet-umbrella.jpg';
   }
   if (text.includes('אופניים') || text.includes('bike')) {
     return '/assets/images/אופניים.jpeg';
@@ -124,10 +127,10 @@ export function getSmartFallbackImage(name = '', category = '') {
     return '/assets/images/תיק גב כוכבים.jpeg';
   }
   if (text.includes('אוכל') || text.includes('בנטו')) {
-    return 'https://images.unsplash.com/photo-1590496793929-36417d3117de?w=500&auto=format&fit=crop&q=80';
+    return '/assets/images/sheet-lunchbox.jpg';
   }
 
-  return 'https://images.unsplash.com/photo-1544022613-e87ca75a784a?w=500&auto=format&fit=crop&q=80';
+  return '/assets/images/sheet-backpack.jpg';
 }
 
 export function getItemImages(primaryImage, itemExplicitImages = null) {

@@ -428,18 +428,18 @@ export const associateStickers = async (req, res, next) => {
       WHERE user_id = $2
     `, [sheetCode, userId]);
 
-    // 2. Generate 10 standard items/stickers linked to user
-    const stickerNames = [
-      'בקבוק מים אישי',
-      'קופסת אוכל',
-      'מעיל חורף',
-      'סווטשירט בית ספר',
-      'קלמר מאובזר',
-      'תיק בית ספר',
-      'יומן ומחברת קשר',
-      'מטריה',
-      'כובע שמש',
-      'ז\'קט ספורט'
+    // 2. Generate 10 standard items/stickers linked to user (each with a realistic matching kid-school photo)
+    const stickerPresets = [
+      { name: 'בקבוק מים אישי', category: 'בקבוקים', pictureUrl: '/assets/images/sheet-bottle.jpg' },
+      { name: 'קופסת אוכל', category: 'ציוד בית ספר', pictureUrl: '/assets/images/sheet-lunchbox.jpg' },
+      { name: 'מעיל חורף', category: 'ביגוד', pictureUrl: '/assets/images/sheet-coat.jpg' },
+      { name: 'סווטשירט בית ספר', category: 'ביגוד', pictureUrl: '/assets/images/sheet-sweatshirt.jpg' },
+      { name: 'קלמר מאובזר', category: 'קלמרים ותכולתם', pictureUrl: '/assets/images/sheet-pencilcase.jpg' },
+      { name: 'תיק בית ספר', category: 'תיקים', pictureUrl: '/assets/images/sheet-backpack.jpg' },
+      { name: 'יומן ומחברת קשר', category: 'מחברות', pictureUrl: '/assets/images/sheet-notebook.jpg' },
+      { name: 'מטריה', category: 'שונות/אחר', pictureUrl: '/assets/images/sheet-umbrella.jpg' },
+      { name: 'כובע שמש', category: 'ביגוד', pictureUrl: '/assets/images/sheet-sunhat.jpg' },
+      { name: 'ז\'קט ספורט', category: 'ביגוד', pictureUrl: '/assets/images/sheet-sportjacket.jpg' }
     ];
 
     const cleanSheet = sheetCode.replace(/[^A-Z0-9-]/gi, '');
@@ -448,7 +448,12 @@ export const associateStickers = async (req, res, next) => {
     for (let i = 1; i <= count; i++) {
       const padNum = String(i).padStart(2, '0');
       const trackingCode = `${cleanSheet}-${padNum}`;
-      const defaultName = stickerNames[i - 1] || `חפץ אישי ${i}`;
+      const preset = stickerPresets[i - 1] || {
+        name: `חפץ אישי ${i}`,
+        category: 'ציוד בית ספר',
+        pictureUrl: '/assets/images/sheet-backpack.jpg'
+      };
+      const defaultName = preset.name;
 
       try {
         // Idempotent check: if this sheet tag already exists for this user, reuse it instead of duplicating
@@ -473,9 +478,9 @@ export const associateStickers = async (req, res, next) => {
 
         const itemRes = await query(`
           INSERT INTO items (user_id, name, category, status, picture_url)
-          VALUES ($1, $2, 'ציוד בית ספר', 'In possession', 'https://images.unsplash.com/photo-1544816155-12df9643f363?w=200')
+          VALUES ($1, $2, $3, 'In possession', $4)
           RETURNING item_id, user_id, name, category, status
-        `, [userId, defaultName]);
+        `, [userId, defaultName, preset.category, preset.pictureUrl]);
 
         if (itemRes.rows.length > 0) {
           const inserted = itemRes.rows[0];
